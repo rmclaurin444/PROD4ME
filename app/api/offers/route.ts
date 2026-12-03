@@ -10,6 +10,7 @@ import {
   shapeOffer,
 } from '@/lib/offers'
 import { afterResponse } from '@/lib/emails/after'
+import { acceptsPayments, NOT_ACCEPTING_PAYMENTS } from '@/lib/payouts'
 import { sendOfferEmail } from '@/lib/emails/send'
 
 export async function GET() {
@@ -69,6 +70,12 @@ export async function POST(request: Request) {
   if (beat.producerId === session.user.id) {
     return bad('You cannot make offers on your own beat', 403)
   }
+  // Prompt 17: offers end in a payment, which needs the producer's payouts
+  const producerPayouts = await prisma.user.findUnique({
+    where: { id: beat.producerId },
+    select: { stripeAccountId: true, payoutsStatus: true },
+  })
+  if (!producerPayouts || !acceptsPayments(producerPayouts)) return bad(NOT_ACCEPTING_PAYMENTS, 409)
 
   const listingPriceCents =
     licenseType === 'EXCLUSIVE' ? beat.exclusivePriceCents : dollarsToCents(beat.price)

@@ -11,6 +11,7 @@ import { computePeaksFromBuffer } from '@/lib/upload-client'
 import { trackEvent } from '@/lib/recommendations/track'
 import { formatMoney } from '@/lib/money'
 import { STUDIO_ENABLED } from '@/lib/studio/flags'
+import { NOT_ACCEPTING_PAYMENTS_NOTE } from '@/components/app/purchase-modal'
 
 const peaksCache = new Map<string, number[]>()
 
@@ -647,16 +648,24 @@ export function Feed({
                 <>
                   <button
                     onClick={onBuy}
-                    className="rounded-full bg-white px-3 py-2 text-[10px] font-black text-black"
+                    disabled={beat.producerAcceptsPayments === false}
+                    className="rounded-full bg-white px-3 py-2 text-[10px] font-black text-black disabled:opacity-40"
                   >
                     BUY NOW
                   </button>
                   <button
                     onClick={onOffer}
-                    className="rounded-full border border-white/25 px-3 py-2 text-[10px] font-black text-white"
+                    disabled={beat.producerAcceptsPayments === false}
+                    className="rounded-full border border-white/25 px-3 py-2 text-[10px] font-black text-white disabled:opacity-40"
                   >
                     MAKE OFFER
                   </button>
+                  {beat.producerAcceptsPayments === false && (
+                    // Prompt 17: the price still shows; buying waits for the producer's payouts
+                    <span className="max-w-[9rem] rounded-xl bg-surface/90 px-2.5 py-1.5 text-center text-[9px] font-bold leading-tight text-muted-foreground">
+                      {NOT_ACCEPTING_PAYMENTS_NOTE}
+                    </span>
+                  )}
                   {STUDIO_ENABLED && (
                     <Link
                       href={`/studio?beat=${beat.id}`}

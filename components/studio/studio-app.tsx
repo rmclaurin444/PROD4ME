@@ -45,6 +45,7 @@ function shapeFromReal(
       price: beat.price,
       exclusivePriceCents: beat.exclusivePriceCents,
       exclusiveSold: beat.exclusiveSold,
+      producerAcceptsPayments: beat.producerAcceptsPayments,
     },
     isDemo: false,
   }

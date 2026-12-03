@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { isAdmin } from '@/lib/admin'
 import { getAnalytics, parseRange } from '@/lib/analytics'
+import { emailProviderLabel } from '@/lib/email'
 
 /**
  * Admin-only engagement analytics (Prompt 0: available to admins in EVERY
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     const data = await getAnalytics(range, includeDev)
     // Stripe mode label (test vs live) without leaking the key itself
     const stripeTestMode = (process.env.STRIPE_SECRET_KEY ?? '').startsWith('sk_test_')
-    return NextResponse.json({ ...data, stripeTestMode })
+    return NextResponse.json({ ...data, stripeTestMode, emailProvider: emailProviderLabel() })
   } catch (error) {
     console.error('Analytics error:', error)
     return NextResponse.json({ error: 'Analytics failed' }, { status: 500 })

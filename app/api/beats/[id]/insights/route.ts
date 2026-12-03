@@ -48,9 +48,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
       }),
       prisma.offer.count({ where: { beatId: id, ...(start ? { createdAt: { gte: start } } : {}) } }),
       prisma.license.count({ where: { beatId: id, ...(start ? { createdAt: { gte: start } } : {}) } }),
+      // SUCCEEDED only: refunded payments (status REFUNDED) are excluded
       prisma.payment.aggregate({
         where: { beatId: id, status: 'SUCCEEDED', ...(start ? { createdAt: { gte: start } } : {}) },
-        _sum: { amountCents: true },
+        _sum: { amountCents: true, producerAmountCents: true },
       }),
       prisma.engagementEvent.findMany({
         where: { ...eventWhere, type: 'STREAM' },
@@ -90,6 +91,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
       licensesSold,
       revenueCents: revenueAgg._sum.amountCents ?? 0,
       revenueLabel: formatMoney(revenueAgg._sum.amountCents ?? 0),
+      // Prompt 17: the producer's share after the platform fee (payments
+      // from before Stripe Connect have no split and count as 0)
+      earningsCents: revenueAgg._sum.producerAmountCents ?? 0,
+      earningsLabel: formatMoney(revenueAgg._sum.producerAmountCents ?? 0),
     },
     dailyStreams,
     bestRank: bestRankRow._min.rank ?? null,

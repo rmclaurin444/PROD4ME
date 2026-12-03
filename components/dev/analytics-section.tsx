@@ -5,6 +5,142 @@ import { Loader2 } from 'lucide-react'
 
 type DailyPoint = { date: string; count: number }
 
+type PaymentRow = {
+  id: string
+  createdAt: string
+  beatTitle: string
+  buyer: string
+  producer: string
+  amountCents: number
+  applicationFeeCents: number | null
+  producerAmountCents: number | null
+  status: 'SUCCEEDED' | 'REFUNDED'
+  refundedAt: string | null
+}
+
+const cents2 = (cents: number) => `$${(cents / 100).toFixed(2)}`
+
+/**
+ * Prompt 17: admin-only Refund. Two clicks (Refund → Confirm refund) instead
+ * of a browser dialog. POST /api/dev/payments/[id]/refund refunds through
+ * Stripe (reversing the producer transfer and the platform fee) and revokes
+ * the license.
+ */
+function RefundButton({ paymentId, onRefunded }: { paymentId: string; onRefunded: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const refund = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/dev/payments/${encodeURIComponent(paymentId)}/refund`, { method: 'POST' })
+      const body = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(body.error ?? `Refund failed (${res.status})`)
+      onRefunded()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Refund failed')
+      setConfirming(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {confirming ? (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void refund()}
+            disabled={busy}
+            className="flex items-center gap-1 rounded-md bg-error px-2 py-1 text-[10px] font-black text-background disabled:opacity-50"
+          >
+            {busy && <Loader2 size={10} className="animate-spin" />}
+            Confirm refund
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            disabled={busy}
+            className="rounded-md border border-border px-2 py-1 text-[10px] font-black text-muted-foreground"
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="rounded-md border border-error/40 px-2 py-1 text-[10px] font-black text-error hover:bg-error/10"
+        >
+          Refund
+        </button>
+      )}
+      {error && <span className="max-w-[14rem] text-right text-[10px] font-bold text-error">{error}</span>}
+    </div>
+  )
+}
+
+function PaymentsTable({ rows, onRefunded }: { rows: PaymentRow[]; onRefunded: () => void }) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-4">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Payments</h3>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-center text-xs text-muted-foreground/60">No payments in range</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <th className="pb-2 pr-2 font-bold">Date</th>
+                <th className="pb-2 pr-2 font-bold">Beat</th>
+                <th className="pb-2 pr-2 font-bold">Buyer → producer</th>
+                <th className="pb-2 pr-2 text-right font-bold">Gross</th>
+                <th className="pb-2 pr-2 text-right font-bold">Producer</th>
+                <th className="pb-2 pr-2 text-right font-bold">Fee</th>
+                <th className="pb-2 text-right font-bold" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(row => (
+                <tr key={row.id} className="border-t border-border align-middle">
+                  <td className="whitespace-nowrap py-2 pr-2 text-muted-foreground">{row.createdAt.slice(0, 10)}</td>
+                  <td className="max-w-[10rem] truncate py-2 pr-2 font-semibold">{row.beatTitle}</td>
+                  <td className="py-2 pr-2 text-muted-foreground">
+                    @{row.buyer} → @{row.producer}
+                  </td>
+                  <td className="whitespace-nowrap py-2 pr-2 text-right font-bold tabular-nums">{cents2(row.amountCents)}</td>
+                  <td className="whitespace-nowrap py-2 pr-2 text-right tabular-nums">
+                    {row.producerAmountCents === null ? '—' : cents2(row.producerAmountCents)}
+                  </td>
+                  <td className="whitespace-nowrap py-2 pr-2 text-right tabular-nums">
+                    {row.applicationFeeCents === null ? '—' : cents2(row.applicationFeeCents)}
+                  </td>
+                  <td className="py-2 text-right">
+                    {row.status === 'REFUNDED' ? (
+                      <span className="rounded-md bg-surface-2 px-2 py-1 text-[10px] font-black text-muted-foreground">
+                        Refunded
+                      </span>
+                    ) : (
+                      <RefundButton paymentId={row.id} onRefunded={onRefunded} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[10px] text-muted-foreground/70">
+            Refunds return the full amount: the producer&apos;s transfer is reversed and the platform fee refunded. The
+            license is removed, so downloads stop. — = paid before Stripe Connect (no split).
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 type AnalyticsData = {
   range: string
   includeDev: boolean
@@ -12,12 +148,62 @@ type AnalyticsData = {
   activeUsers: number
   beats: { total: number; newInRange: number }
   engagement: { streams: number; completions: number; likes: number; comments: number; saves: number; shares: number }
-  commerce: { offersMade: number; offerAcceptanceRate: number | null; purchases: number; freeClaims: number; revenueCents: number }
+  commerce: {
+    offersMade: number
+    offerAcceptanceRate: number | null
+    purchases: number
+    freeClaims: number
+    revenueCents: number
+    producerEarningsCents: number
+    platformFeesCents: number
+    refunds: number
+  }
+  payoutsStatusCounts: Record<'NOT_STARTED' | 'PENDING' | 'ACTIVE' | 'ACTION_REQUIRED', number>
+  recentPayments: PaymentRow[]
   series: { signups: DailyPoint[]; streams: DailyPoint[]; purchases: DailyPoint[] }
   topBeats: Array<{ id: string; title: string; producer: string; streams: number }>
   topProducers: Array<{ id: string; name: string; streams: number }>
   feedRefreshes: number
   stripeTestMode: boolean
+  emailProvider: 'resend' | 'freeresend'
+}
+
+/** Admin-only: POST /api/dev/test-email sends a test message to the admin. */
+function TestEmailButton() {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const send = async () => {
+    setBusy(true)
+    setResult(null)
+    try {
+      const res = await fetch('/api/dev/test-email', { method: 'POST' })
+      const body = (await res.json()) as { sent?: boolean; message?: string; error?: string }
+      if (!res.ok) throw new Error(body.error ?? `Send failed (${res.status})`)
+      setResult({ ok: Boolean(body.sent), text: body.message ?? 'Done' })
+    } catch (err) {
+      setResult({ ok: false, text: err instanceof Error ? err.message : 'Send failed' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => void send()}
+        disabled={busy}
+        className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-[11px] font-black hover:text-brand disabled:opacity-50"
+      >
+        {busy && <Loader2 size={12} className="animate-spin" />}
+        Send test email
+      </button>
+      {result && (
+        <span className={`text-[11px] font-bold ${result.ok ? 'text-brand' : 'text-error'}`}>{result.text}</span>
+      )}
+    </div>
+  )
 }
 
 const RANGES = ['7d', '30d', 'all'] as const
@@ -175,9 +361,15 @@ export function AnalyticsSection() {
         </div>
       ) : data ? (
         <>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            {data.includeDev ? 'Including' : 'Excluding'} dev-* seeded accounts · active = any engagement event
-          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">
+              {data.includeDev ? 'Including' : 'Excluding'} dev-* seeded accounts · active = any engagement event ·{' '}
+              <span className="font-bold text-foreground">
+                Email: {data.emailProvider === 'freeresend' ? 'FreeResend' : 'Resend'}
+              </span>
+            </p>
+            <TestEmailButton />
+          </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <StatCard
@@ -193,9 +385,28 @@ export function AnalyticsSection() {
             />
             <StatCard label="Streams" value={data.engagement.streams.toLocaleString()} sub="STREAM events" />
             <StatCard
-              label="Revenue"
+              label="Gross sales"
               value={dollars(data.commerce.revenueCents)}
               sub={`${data.commerce.purchases} purchases${data.stripeTestMode ? ' · Stripe test mode' : ''}`}
+            />
+          </div>
+
+          {/* Prompt 17: revenue split + payout setup */}
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label="Producer earnings"
+              value={dollars(data.commerce.producerEarningsCents)}
+              sub="paid out through Stripe Connect"
+            />
+            <StatCard
+              label="Platform fees"
+              value={dollars(data.commerce.platformFeesCents)}
+              sub={`${data.commerce.refunds} refunded (excluded)`}
+            />
+            <StatCard
+              label="Producers by payouts"
+              value={data.payoutsStatusCounts.ACTIVE.toLocaleString()}
+              sub={`active · ${data.payoutsStatusCounts.PENDING} pending · ${data.payoutsStatusCounts.ACTION_REQUIRED} action needed · ${data.payoutsStatusCounts.NOT_STARTED} not set up`}
             />
           </div>
 
@@ -228,6 +439,10 @@ export function AnalyticsSection() {
               title="Top producers by streams"
               rows={data.topProducers.map(p => ({ key: p.id, primary: p.name, secondary: '', value: p.streams }))}
             />
+          </div>
+
+          <div className="mt-4">
+            <PaymentsTable rows={data.recentPayments} onRefunded={() => void load()} />
           </div>
         </>
       ) : null}

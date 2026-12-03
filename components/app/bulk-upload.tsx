@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { TagInput } from '@/components/app/tag-input'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { validateExclusivePrice } from '@/components/app/upload'
+import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 
@@ -88,6 +89,14 @@ export function BulkUploadView() {
 
   const busy = publishing
   const allValid = rows.length > 0 && rows.every(row => rowError(row) === '')
+
+  // Prompt 17: paid beats need active payouts (the server checks too)
+  const payouts = usePayouts()
+  const anyPaid =
+    pricingMode === 'same'
+      ? sharedPrice > 0 || sharedExclusive.trim() !== ''
+      : rows.some(row => row.status !== 'done' && (row.price > 0 || row.exclusivePrice.trim() !== ''))
+  const paidBlocked = payouts.info !== null && payouts.info.status !== 'ACTIVE' && anyPaid
 
   const updateRow = (id: string, patch: Partial<BulkRow>) =>
     setRows(prev => prev.map(row => (row.id === id ? { ...row, ...patch } : row)))
@@ -689,7 +698,7 @@ export function BulkUploadView() {
             </div>
             <Button
               onClick={() => void publish(false)}
-              disabled={busy || !allValid || !playlistTitle.trim()}
+              disabled={busy || !allValid || !playlistTitle.trim() || paidBlocked}
               className="bg-brand font-black text-brand-foreground disabled:opacity-50"
             >
               {busy ? (
@@ -702,6 +711,7 @@ export function BulkUploadView() {
             </Button>
           </div>
           {publishError && <p className="text-sm font-semibold text-error">{publishError}</p>}
+          {paidBlocked && <PayoutsRequiredNotice />}
           {!allValid && rows.length > 0 && (
             <p className="text-xs text-muted-foreground">
               Publishing unlocks when every row has a title and valid prices.

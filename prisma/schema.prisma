@@ -11,6 +11,14 @@ enum Role {
   ARTIST
 }
 
+// Prompt 17: producer payouts through Stripe Connect (Accounts v2)
+enum PayoutsStatus {
+  NOT_STARTED
+  PENDING
+  ACTIVE
+  ACTION_REQUIRED
+}
+
 enum LicenseType {
   NON_EXCLUSIVE
   EXCLUSIVE
@@ -74,6 +82,10 @@ model User {
   // Prompt 15: transactional email preferences (receipts are always sent)
   emailOffers        Boolean  @default(true)
   emailSales         Boolean  @default(true)
+  // Prompt 17: Stripe Connect connected account (producers). Identity and
+  // bank details live only at Stripe.
+  stripeAccountId    String?  @unique
+  payoutsStatus      PayoutsStatus @default(NOT_STARTED)
 
   verificationTokens VerificationToken[]
   interests  Tag[] @relation("UserInterests")
@@ -97,7 +109,8 @@ model User {
   leaderboardEntries LeaderboardSnapshot[]
   offersMade Offer[] @relation("ArtistOffers")
   offersReceived Offer[] @relation("ProducerOffers")
-  payments  Payment[]
+  payments  Payment[] @relation("ArtistPayments")
+  sales     Payment[] @relation("ProducerSales")
   licenses  License[]
   emailLogs EmailLog[]
 }
@@ -252,7 +265,7 @@ model Payment {
   beatId                String
   beat                  Beat          @relation(fields: [beatId], references: [id], onDelete: Cascade)
   artistId              String
-  artist                User          @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  artist                User          @relation("ArtistPayments", fields: [artistId], references: [id], onDelete: Cascade)
   licenseType           LicenseType
   offerId               String?       @unique
   offer                 Offer?        @relation(fields: [offerId], references: [id])
@@ -260,7 +273,16 @@ model Payment {
   // Prompt 15: each email is sent once even if Stripe redelivers the webhook
   receiptSentAt         DateTime?
   saleNoticeSentAt      DateTime?
+  // Prompt 17: destination-charge split (cents). Null on payments made
+  // before Stripe Connect.
+  applicationFeeCents   Int?
+  producerAmountCents   Int?
+  producerId            String?
+  producer              User?         @relation("ProducerSales", fields: [producerId], references: [id], onDelete: SetNull)
+  refundedAt            DateTime?
   createdAt             DateTime      @default(now())
+
+  @@index([producerId, status])
 }
 
 model License {

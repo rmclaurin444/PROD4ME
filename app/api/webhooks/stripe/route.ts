@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getStripe, stripeConfigError } from '@/lib/stripe'
 import { finalizeCheckoutSession } from '@/lib/finalize'
+import { recordRefund } from '@/lib/refunds'
 
 export const runtime = 'nodejs'
 
@@ -42,6 +43,24 @@ export async function POST(request: Request) {
         where: { stripeSessionId: event.data.object.id, status: 'PENDING' },
         data: { status: 'FAILED' },
       })
+      break
+    }
+    case 'charge.refunded': {
+      // Prompt 17: refunds made in the Stripe Dashboard (or by the admin
+      // Refund button) are recorded the same way. Only full refunds revoke
+      // the license; partial refunds are left to the admin.
+      const charge = event.data.object
+      const intentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id
+      if (!intentId) break
+      if (!charge.refunded) {
+        console.warn(`charge.refunded: partial refund on ${intentId} not recorded`)
+        break
+      }
+      const payment = await prisma.payment.findFirst({
+        where: { stripePaymentIntentId: intentId },
+        select: { id: true },
+      })
+      if (payment) await recordRefund(payment.id)
       break
     }
     default:

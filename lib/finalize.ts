@@ -6,6 +6,7 @@ import { WAITING_OFFER_STATUSES } from '@/lib/offers'
 import { recordEngagementEvent } from '@/lib/recommendations/record.ts'
 import { afterResponse } from '@/lib/emails/after'
 import { sendExclusiveSoldEmails, sendPaymentEmails } from '@/lib/emails/send'
+import { refundParams } from '@/lib/refunds'
 
 export class UnpurchaseableError extends Error {}
 
@@ -120,8 +121,15 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
       const stripe = getStripe()
       if (stripe && intentId) {
         try {
-          await stripe.refunds.create({ payment_intent: intentId })
-          await prisma.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED' } })
+          // Prompt 17: a destination charge also reverses the producer's
+          // transfer and refunds the platform fee
+          await stripe.refunds.create(refundParams({ stripePaymentIntentId: intentId, producerId: payment.producerId }), {
+            idempotencyKey: `refund_${payment.id}`,
+          })
+          await prisma.payment.update({
+            where: { id: payment.id },
+            data: { status: 'REFUNDED', refundedAt: new Date() },
+          })
         } catch (refundError) {
           console.error('Refund failed:', refundError)
           return { handled: true, refunded: false, reason: error.message }

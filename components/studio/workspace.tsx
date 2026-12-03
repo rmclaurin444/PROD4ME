@@ -426,6 +426,7 @@ export function Workspace({
       price: p?.price ?? beat.price,
       exclusivePriceCents: p?.exclusivePriceCents ?? null,
       exclusiveSold: p?.exclusiveSold ?? false,
+      producerAcceptsPayments: p?.producerAcceptsPayments,
       licenseCount: 0,
       streams: 0,
       likes: 0,

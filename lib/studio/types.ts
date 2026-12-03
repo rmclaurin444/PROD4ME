@@ -30,6 +30,8 @@ export type StudioBeat = {
     price: number
     exclusivePriceCents: number | null
     exclusiveSold: boolean
+    /** Prompt 17: false when the producer's payouts aren't active yet */
+    producerAcceptsPayments?: boolean
   } | null
   isDemo: boolean
 }

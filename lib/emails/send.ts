@@ -68,6 +68,7 @@ const paymentSelect = {
   stripeSessionId: true,
   status: true,
   amountCents: true,
+  producerAmountCents: true,
   licenseType: true,
   offerId: true,
   createdAt: true,
@@ -154,6 +155,7 @@ export async function sendPaymentEmails(paymentId: string): Promise<void> {
           buyerUsername: payment.artist.username,
           licenseType: payment.licenseType,
           amountCents: payment.amountCents,
+          producerAmountCents: payment.producerAmountCents,
           date: payment.createdAt,
           testMode: paymentWasTestMode(payment.stripeSessionId),
         })

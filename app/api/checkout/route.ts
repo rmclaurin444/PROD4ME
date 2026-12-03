@@ -10,6 +10,7 @@ import {
   expireStaleOffers,
 } from '@/lib/offers'
 import { getAppUrl } from '@/lib/app-url'
+import { acceptsPayments, NOT_ACCEPTING_PAYMENTS, splitPayment } from '@/lib/payouts'
 
 const SESSION_PAGE = '/checkout/success'
 
@@ -141,6 +142,16 @@ export async function POST(request: Request) {
   offerExpiresAt = null
   }
 
+  // Prompt 17: the producer is paid through Stripe Connect (destination
+  // charge), so they need an active connected account before anyone can pay.
+  // Same path for accepted offers: the final paid amount sets the fee.
+  const producer = await prisma.beat
+    .findUnique({ where: { id: beatId }, select: { producer: { select: { id: true, stripeAccountId: true, payoutsStatus: true } } } })
+    .then(row => row?.producer ?? null)
+  if (!producer || !acceptsPayments(producer)) return bad(NOT_ACCEPTING_PAYMENTS, 409)
+  const destination = producer.stripeAccountId!
+  const { applicationFeeCents, producerAmountCents } = splitPayment(amountCents)
+
   // expire any open session for this offer so the artist cannot pay twice
   // expire any open session for this offer (and for this beat+license) so the artist cannot pay twice
   const openPayments = await prisma.payment.findMany({
@@ -189,6 +200,9 @@ export async function POST(request: Request) {
       artistId: session.user.id,
       licenseType,
       offerId,
+      producerId: producer.id,
+      applicationFeeCents,
+      producerAmountCents,
     },
   })
 
@@ -197,11 +211,26 @@ export async function POST(request: Request) {
   // one and is always sent.
   const buyer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true } })
 
+  const metadata = {
+    paymentId: payment.id,
+    beatId,
+    artistId: session.user.id,
+    licenseType,
+    offerId: offerId ?? '',
+  }
+
   try {
     const checkoutSession = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
-        ...(buyer?.email ? { payment_intent_data: { receipt_email: buyer.email } } : {}),
+        payment_intent_data: {
+          ...(buyer?.email ? { receipt_email: buyer.email } : {}),
+          // Prompt 17: destination charge — Stripe transfers the payment to
+          // the producer's connected account and keeps the platform fee
+          transfer_data: { destination },
+          application_fee_amount: applicationFeeCents,
+          metadata,
+        },
         line_items: [
           {
             quantity: 1,
@@ -215,13 +244,7 @@ export async function POST(request: Request) {
         success_url: `${origin}${SESSION_PAGE}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/?checkout=canceled`,
         client_reference_id: payment.id,
-        metadata: {
-          paymentId: payment.id,
-          beatId,
-          artistId: session.user.id,
-          licenseType,
-          offerId: offerId ?? '',
-        },
+        metadata,
         expires_at: expiresAt,
       },
       { idempotencyKey: `checkout_${payment.id}` }

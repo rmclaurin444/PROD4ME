@@ -10,6 +10,9 @@ import { StripeTestNotice } from '@/components/app/stripe-test-notice'
 
 export type PurchaseMode = 'buy' | 'offer'
 
+/** Shown wherever Buy / Make offer are disabled (Prompt 17). */
+export const NOT_ACCEPTING_PAYMENTS_NOTE = "This producer isn't accepting payments yet."
+
 type LicenseType = 'NON_EXCLUSIVE' | 'EXCLUSIVE'
 
 const LICENSE_LABEL: Record<LicenseType, string> = {
@@ -45,6 +48,9 @@ export function PurchaseModal({
 
   const exclusiveOffered = beat.exclusivePriceCents !== null && !beat.exclusiveSold
   const licenseOwned = owned.includes(licenseType)
+  // Prompt 17: paid licenses need the producer's Stripe payouts (the server
+  // checks too); free claims are unaffected
+  const paymentsBlocked = beat.producerAcceptsPayments === false
 
   const options = useMemo(() => {
     const opts: LicenseType[] = ['NON_EXCLUSIVE']
@@ -205,6 +211,12 @@ export function PurchaseModal({
               </div>
             </div>
 
+            {paymentsBlocked && (
+              <p className="mt-5 rounded-2xl border border-border bg-surface-2 p-3 text-sm font-semibold text-muted-foreground">
+                {NOT_ACCEPTING_PAYMENTS_NOTE}
+              </p>
+            )}
+
             {mode === 'buy' ? (
               <div className="mt-5 rounded-2xl border border-border bg-surface p-4">
                 <p className="text-xs font-bold uppercase tracking-widest text-brand">Confirm purchase</p>
@@ -215,7 +227,7 @@ export function PurchaseModal({
                 <StripeTestNotice className="mt-3" />
                 <Button
                   onClick={buyNow}
-                  disabled={busy || listing === null || licenseOwned}
+                  disabled={busy || listing === null || licenseOwned || paymentsBlocked}
                   className="mt-4 w-full bg-brand font-black text-brand-foreground disabled:opacity-50"
                 >
                   {busy ? (
@@ -262,7 +274,7 @@ export function PurchaseModal({
                 </label>
                 <Button
                   onClick={sendOffer}
-                  disabled={busy || !amount || !!offerError}
+                  disabled={busy || !amount || !!offerError || paymentsBlocked}
                   className="bg-brand font-black text-brand-foreground disabled:opacity-50"
                 >
                   {busy ? (

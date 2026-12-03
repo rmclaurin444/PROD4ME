@@ -1,13 +1,39 @@
 import { Resend } from 'resend'
+import { bareAddress } from './env.ts'
 
 /**
- * Email via Resend. Without RESEND_API_KEY in non-production, emails are
- * logged to the console instead of sent (matching the old devLink pattern);
- * in production a missing key throws so failures are loud.
+ * Email via the Resend API. Without RESEND_API_KEY in non-production, emails
+ * are logged to the console instead of sent (matching the old devLink
+ * pattern); in production a missing key throws so failures are loud.
+ *
+ * Provider switch (Prompt 16), environment variables only:
+ *   RESEND_BASE_URL unset → Resend (https://api.resend.com)
+ *   RESEND_BASE_URL=http://freeresend.railway.internal:3000/api
+ *                         → self-hosted FreeResend (Amazon SES), which speaks
+ *                           the same API (POST {base}/emails) with an frs_ key.
+ * The resend package (v6) accepts a `baseUrl` option and appends `/emails`
+ * itself; lib/env.ts validates the URL/key combination at startup.
+ *
+ * The two services do NOT accept the same request body. Resend takes `to` as
+ * a string or an array and allows a display name in `from`; FreeResend
+ * validates the body with zod (`src/app/api/emails/route.ts`) and requires
+ * `to` to be an ARRAY and `from` to be a BARE address — a display name is
+ * rejected with 400 "Invalid request data", and its own From-domain check
+ * (`from.split("@")[1]`) would read the domain as "mail.example.com>"
+ * anyway. sendEmail() therefore always sends `to` as an array (which Resend
+ * also accepts) and strips the display name when the target is FreeResend.
  */
 
 const apiKey = process.env.RESEND_API_KEY
-const client = apiKey ? new Resend(apiKey) : null
+const baseUrl = process.env.RESEND_BASE_URL?.trim() || undefined
+const client = apiKey ? new Resend(apiKey, baseUrl ? { baseUrl } : undefined) : null
+
+export type EmailProvider = 'resend' | 'freeresend'
+
+/** Which service the API calls go to — derived from RESEND_BASE_URL. */
+export function emailProviderLabel(): EmailProvider {
+  return baseUrl ? 'freeresend' : 'resend'
+}
 
 export function emailEnabled(): boolean {
   return client !== null
@@ -36,6 +62,11 @@ export function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
+}
+
+/** Replaces anything shaped like an email address with "[address]". */
+export function redactEmails(text: string): string {
+  return text.replace(/[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[^\s@<>()"',;:]+/g, '[address]')
 }
 
 function rowsHtml(rows: [string, string][]): string {
@@ -70,6 +101,68 @@ export function templateHtml({ heading, lines, ctaLabel, link, rows, notice, foo
     .join('')
 }
 
+export const DEFAULT_EMAIL_FROM = 'PROD4ME <onboarding@resend.dev>'
+
+/**
+ * The two providers report failures in different shapes, and the resend
+ * package passes whichever one it got through untouched:
+ *   Resend      → { name: "validation_error", message: "..." }
+ *   FreeResend  → { error: "Domain not verified", details?: [...] }
+ * Reading only `name`/`message` turns every FreeResend failure into
+ * "error: send failed", which hides exactly the messages you need while
+ * setting SES up ("Domain not verified", "Invalid API key").
+ */
+type ProviderError = {
+  name?: string
+  message?: string
+  error?: string
+  details?: unknown
+}
+
+/** Best available name and message from either provider's error body. */
+export function providerErrorText(error: ProviderError): { name: string; message: string } {
+  const name = error.name?.trim() || 'error'
+  if (error.message?.trim()) return { name, message: error.message.trim() }
+
+  const parts: string[] = []
+  if (error.error?.trim()) parts.push(error.error.trim())
+  if (error.details !== undefined && error.details !== null) {
+    parts.push(
+      Array.isArray(error.details)
+        ? error.details.map(String).join('; ')
+        : typeof error.details === 'string'
+          ? error.details
+          : JSON.stringify(error.details)
+    )
+  }
+  return { name, message: parts.length > 0 ? parts.join(': ') : 'send failed' }
+}
+
+/**
+ * The From header to send, per provider.
+ *
+ * Resend gets EMAIL_FROM unchanged, so mail keeps the "PROD4ME" display name.
+ * FreeResend only accepts a bare address, so the display name is stripped;
+ * mail sent through SES then shows the address alone in the inbox. (To keep
+ * the display name there, the `from` field in `sendEmailSchema` of your
+ * FreeResend fork has to accept it — see DEPLOY.md 5c.)
+ *
+ * Throws rather than sending a From that FreeResend will reject with a 400
+ * that reads as a generic "Invalid request data". lib/env.ts makes the same
+ * check at startup, so this only fires if EMAIL_FROM changed since boot.
+ */
+export function fromHeader(provider: EmailProvider = emailProviderLabel()): string {
+  const configured = process.env.EMAIL_FROM?.trim() || DEFAULT_EMAIL_FROM
+  if (provider !== 'freeresend') return configured
+  const address = bareAddress(configured)
+  if (!address) {
+    throw new Error(
+      'EMAIL_FROM must contain one email address to send through FreeResend (e.g. "PROD4ME <no-reply@mail.prod4me.studio>")'
+    )
+  }
+  return address
+}
+
 /** Sends an email when Resend is configured; otherwise logs it in dev. */
 export async function sendEmail(content: EmailContent): Promise<{ sent: boolean }> {
   const html = templateHtml(content)
@@ -82,15 +175,24 @@ export async function sendEmail(content: EmailContent): Promise<{ sent: boolean 
     }
     throw new Error('RESEND_API_KEY is required in production')
   }
+  const provider = emailProviderLabel()
   // Resend reports failures in the result instead of throwing — surface them
   // so callers (and the send-once markers in lib/emails/send.ts) see them.
   const { error } = await client.emails.send({
-    from: process.env.EMAIL_FROM ?? 'PROD4ME <onboarding@resend.dev>',
-    to: content.to,
+    from: fromHeader(provider),
+    // Always an array: required by FreeResend, accepted by Resend.
+    to: [content.to],
     subject: content.subject,
     html,
   })
-  if (error) throw new Error(`Resend error: ${error.name ?? 'error'}: ${error.message ?? 'send failed'}`)
+  if (error) {
+    const providerName = provider === 'freeresend' ? 'FreeResend' : 'Resend'
+    const { name, message } = providerErrorText(error as ProviderError)
+    // Provider messages can quote the recipient (e.g. the SES sandbox's "Email
+    // address is not verified … x@y.com"); callers log this error, so strip
+    // addresses to keep them out of the logs.
+    throw new Error(`${providerName} error: ${name}: ${redactEmails(message)}`)
+  }
   return { sent: true }
 }
 

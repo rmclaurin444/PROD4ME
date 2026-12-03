@@ -4,6 +4,7 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
+import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -59,6 +60,21 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
 
   if (beat.exclusiveSold && exclusivePriceCents !== beat.exclusivePriceCents) {
     return bad('Exclusive price cannot be changed once the exclusive has sold', 409)
+  }
+
+  // Prompt 17: setting a paid price needs active payouts. Making a beat free
+  // (or leaving an existing price untouched) is always allowed.
+  const setsPaidPrice =
+    (body.price !== undefined && price > 0) ||
+    (body.exclusivePrice !== undefined && exclusivePriceCents !== null)
+  if (setsPaidPrice) {
+    const me = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { stripeAccountId: true, payoutsStatus: true },
+    })
+    if (!me || !acceptsPayments(me)) {
+      return NextResponse.json({ error: SET_UP_PAYOUTS_FIRST, code: 'PAYOUTS_REQUIRED' }, { status: 409 })
+    }
   }
 
   const updated = await prisma.beat.update({

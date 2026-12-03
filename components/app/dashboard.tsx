@@ -9,6 +9,7 @@ import type { ShapedBeat } from '@/lib/beats'
 import type { ShapedPlaylist } from '@/lib/playlists'
 import { PlaylistEditor } from '@/components/app/playlist-editor'
 import { OffersInbox } from '@/components/app/offers-inbox'
+import { PayoutsCard } from '@/components/app/payouts'
 
 export function Dashboard({
   userName,
@@ -16,12 +17,15 @@ export function Dashboard({
   openOffers,
   playlists = [],
   onEditPrice,
+  payoutsReturn = false,
 }: {
   userName: string
   beats: ShapedBeat[]
   openOffers: number
   playlists?: ShapedPlaylist[]
   onEditPrice: (beat: ShapedBeat) => void
+  /** true right after returning from Stripe onboarding */
+  payoutsReturn?: boolean
 }) {
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
   const router = useRouter()
@@ -37,6 +41,9 @@ export function Dashboard({
     <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Producer dashboard</p>
       <h1 className="mt-2 text-4xl font-black">Good morning, {firstName}.</h1>
+
+      {/* Prompt 17: Stripe Connect payouts; re-checks the status on every open */}
+      <PayoutsCard returning={payoutsReturn} />
 
       <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="rounded-2xl border border-border bg-surface p-4">

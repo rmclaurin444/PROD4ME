@@ -7,6 +7,7 @@ import { TagInput } from '@/components/app/tag-input'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { BulkUploadView } from '@/components/app/bulk-upload'
+import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 
 const AUDIO_MAX = 250 * 1024 * 1024
@@ -56,6 +57,13 @@ export function UploadView() {
   const [done, setDone] = useState(false)
 
   const busy = stage !== null
+
+  // Prompt 17: paid beats need active payouts (the server checks too)
+  const payouts = usePayouts()
+  const paidBlocked =
+    payouts.info !== null &&
+    payouts.info.status !== 'ACTIVE' &&
+    (price > 0 || exclusivePrice.trim() !== '')
 
   const handleAudio = async (file: File) => {
     setError('')
@@ -343,9 +351,11 @@ export function UploadView() {
 
           {error && <p className="text-sm font-semibold text-error">{error}</p>}
 
+          {paidBlocked && <PayoutsRequiredNotice />}
+
           <Button
             onClick={handlePublish}
-            disabled={busy}
+            disabled={busy || paidBlocked}
             className="bg-brand font-black text-brand-foreground disabled:opacity-50"
           >
             {busy ? (

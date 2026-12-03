@@ -3,7 +3,7 @@ import { prisma } from './prisma.ts'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, publicUrl, presignDownload } from './storage.ts'
 
 export const beatInclude = {
-  producer: { select: { id: true, name: true, avatar: true } },
+  producer: { select: { id: true, name: true, avatar: true, payoutsStatus: true } },
   tags: { select: { id: true, name: true, slug: true } },
   _count: { select: { licenses: true } },
 }
@@ -33,6 +33,10 @@ export type ShapedBeat = {
   audioUrl: string
   /** Prompt 13: Following feed only — posted after the user's last visit */
   isNew?: boolean
+  /** Prompt 17: false when the producer's payouts aren't active yet, so paid
+   *  licenses can't be bought or offered on (the price still shows). Absent
+   *  on shapes that don't know (the server still checks). */
+  producerAcceptsPayments?: boolean
 }
 
 export type BeatWithRelations = Prisma.BeatGetPayload<{ include: typeof beatInclude }>
@@ -64,6 +68,7 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
     artPreset: beat.artPreset,
     peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
     audioUrl: await presignDownload(BUCKET_AUDIO, beat.audioKey, 3600),
+    producerAcceptsPayments: beat.producer.payoutsStatus === 'ACTIVE',
   }
 }
 

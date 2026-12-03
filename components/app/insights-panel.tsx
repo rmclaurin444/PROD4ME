@@ -20,6 +20,8 @@ type InsightsData = {
     licensesSold: number
     revenueCents: number
     revenueLabel: string
+    earningsCents: number
+    earningsLabel: string
   }
   dailyStreams: DailyPoint[]
   bestRank: number | null
@@ -228,10 +230,16 @@ export function InsightsPanel({
       <StreamsChart points={data?.dailyStreams ?? []} loading={loadingCards} />
 
       <div className="rounded-2xl border border-border bg-surface p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Revenue</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Your earnings</p>
         <p className="mt-1 text-xl font-black tabular-nums">
-          {loadingCards ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : totals?.revenueLabel}
+          {loadingCards ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : totals?.earningsLabel}
         </p>
+        {!loadingCards && totals && totals.revenueCents > 0 && (
+          // Prompt 17: the producer's share, not just the sale price
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            You earned {totals.earningsLabel} after the PROD4ME fee · {totals.revenueLabel} in sales
+          </p>
+        )}
       </div>
 
       <div className="rounded-2xl border border-border bg-surface p-3">

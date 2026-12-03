@@ -67,6 +67,99 @@ services:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
+  # ─── Self-hosted email: FreeResend + Amazon SES (DEPLOY.md 5c) ──────────────
+  # Opt-in — these three only start with:
+  #     docker compose --profile freeresend up -d
+  # FreeResend (MIT, github.com/eibrahim/freeresend) is a separate Next.js app,
+  # not a library, so nothing is vendored into this repo: the image is built
+  # straight from git at a PINNED COMMIT. Point FREERESEND_CONTEXT at your own
+  # fork (see DEPLOY.md 5c-1) to control when you take upstream changes.
+  #
+  # Locally this gives you FreeResend's dashboard on http://localhost:3100 to
+  # add a domain and mint an frs_ key. Actually DELIVERING mail still needs AWS
+  # SES credentials and a domain SES has verified — see DEPLOY.md 5c-3.
+  freeresend-db:
+    image: postgres:17-alpine
+    container_name: prod4me-freeresend-db
+    profiles: ["freeresend"]
+    environment:
+      POSTGRES_USER: freeresend
+      POSTGRES_PASSWORD: ${FREERESEND_DB_PASSWORD:-freeresend}
+      POSTGRES_DB: freeresend
+    ports:
+      # 5432 is PROD4ME's own Postgres; keep FreeResend's separate.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - freeresend-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freeresend -d freeresend"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Loads FreeResend's database.sql once.
+  #   - It is NOT safe to re-run: its CREATE TRIGGER statements have no
+  #     IF NOT EXISTS, so a second pass dies with "trigger already exists".
+  #     This checks for the `users` table and skips instead.
+  #   - It also deletes the admin@freeresend.com row that database.sql seeds.
+  #     That row is not wanted here: POST /api/setup creates the real admin
+  #     from ADMIN_EMAIL / ADMIN_PASSWORD.
+  freeresend-db-init:
+    image: postgres:17-alpine
+    container_name: prod4me-freeresend-db-init
+    profiles: ["freeresend"]
+    depends_on:
+      freeresend-db:
+        condition: service_healthy
+    environment:
+      PGURL: postgresql://freeresend:${FREERESEND_DB_PASSWORD:-freeresend}@freeresend-db:5432/freeresend
+      SCHEMA_URL: ${FREERESEND_SCHEMA_URL:-https://raw.githubusercontent.com/eibrahim/freeresend/90b92fc13bc4a07da4323286a7a128ef5c28bebd/database.sql}
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if psql "$$PGURL" -tAc "select to_regclass('public.users')" | grep -q users; then
+          echo "FreeResend schema already present - nothing to do"
+          exit 0
+        fi
+        wget -qO /tmp/database.sql "$$SCHEMA_URL"
+        psql "$$PGURL" -v ON_ERROR_STOP=1 -f /tmp/database.sql
+        psql "$$PGURL" -v ON_ERROR_STOP=1 \
+          -c "delete from users where email = 'admin@freeresend.com'"
+        echo "FreeResend schema loaded"
+
+  freeresend:
+    build:
+      context: ${FREERESEND_CONTEXT:-https://github.com/eibrahim/freeresend.git#90b92fc13bc4a07da4323286a7a128ef5c28bebd}
+    container_name: prod4me-freeresend
+    profiles: ["freeresend"]
+    depends_on:
+      freeresend-db-init:
+        condition: service_completed_successfully
+    environment:
+      # ?sslmode=disable is REQUIRED locally: FreeResend's src/lib/database.ts
+      # hardcodes ssl:{rejectUnauthorized:false}, and a local Postgres speaks
+      # no SSL, so without it every query fails with "The server does not
+      # support SSL connections". Hosted Postgres (Railway) needs no override.
+      DATABASE_URL: postgresql://freeresend:${FREERESEND_DB_PASSWORD:-freeresend}@freeresend-db:5432/freeresend?sslmode=disable
+      NEXTAUTH_SECRET: ${FREERESEND_NEXTAUTH_SECRET:-local-only-not-a-secret}
+      NEXTAUTH_URL: http://localhost:3100
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      ADMIN_EMAIL: ${FREERESEND_ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${FREERESEND_ADMIN_PASSWORD:-freeresend-local-admin}
+      PORT: "3000"
+      # Next.js standalone listens on $$HOSTNAME, which Docker otherwise sets
+      # to the container id — the same trap as on Railway (DEPLOY.md 5c-4).
+      HOSTNAME: "0.0.0.0"
+    ports:
+      # 3000 is `next dev`; reach FreeResend on 3100. Bound to localhost only:
+      # POST /api/setup has no auth check, so it must never be public.
+      - "127.0.0.1:3100:3000"
+    restart: unless-stopped
+
 volumes:
   minio-data:
   postgres-data:
+  freeresend-db-data:

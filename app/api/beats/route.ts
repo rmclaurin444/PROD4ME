@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { beatInclude, getBeats } from '@/lib/beats'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
+import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
 
 function slugify(value: string) {
@@ -116,6 +117,18 @@ export async function POST(request: Request) {
       )
     }
     exclusivePriceCents = dollarsToCents(exclusive)
+  }
+
+  // Prompt 17: paid beats need active payouts (the sale is paid out through
+  // Stripe Connect). Free beats can always be published.
+  if (price > 0 || exclusivePriceCents !== null) {
+    const me = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { stripeAccountId: true, payoutsStatus: true },
+    })
+    if (!me || !acceptsPayments(me)) {
+      return NextResponse.json({ error: SET_UP_PAYOUTS_FIRST, code: 'PAYOUTS_REQUIRED' }, { status: 409 })
+    }
   }
 
   const cleanTags = Array.from(

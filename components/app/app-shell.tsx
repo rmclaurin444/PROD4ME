@@ -294,14 +294,19 @@ export function AppShell({
    *  appLinks). Handled once on load; the query is then removed so a reload
    *  doesn't re-trigger it. */
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null)
+  const [payoutsReturn, setPayoutsReturn] = useState(false)
   const deepLinkHandled = useRef(false)
   useEffect(() => {
     if (deepLinkHandled.current) return
     deepLinkHandled.current = true
     const params = new URLSearchParams(window.location.search)
-    const open = params.get('open')
+    // Prompt 17: Stripe onboarding returns to /?view=dashboard&payouts=return
+    const open = params.get('open') ?? (params.get('view') === 'dashboard' ? 'dashboard' : null)
     if (!open) return
+    if (params.get('payouts') === 'return') setPayoutsReturn(true)
     params.delete('open')
+    params.delete('view')
+    params.delete('payouts')
     const beatId = params.get('id')
     params.delete('id')
     const section = params.get('section')
@@ -960,6 +965,7 @@ export function AppShell({
                   openOffers={openOffers}
                   playlists={playlists}
                   onEditPrice={b => setEditPriceBeat(b)}
+                  payoutsReturn={payoutsReturn}
                 />
                 <div className="mx-auto w-full max-w-5xl px-5 pb-28 md:px-12">
                   <InboxView

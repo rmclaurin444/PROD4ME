@@ -26,8 +26,29 @@ export type AnalyticsResult = {
     offerAcceptanceRate: number | null
     purchases: number
     freeClaims: number
+    /** gross sales (SUCCEEDED only — refunds are excluded) */
     revenueCents: number
+    /** Prompt 17: the split of revenueCents. Payments from before Stripe
+     *  Connect have no split, so these two can sum to less than revenueCents. */
+    producerEarningsCents: number
+    platformFeesCents: number
+    refunds: number
   }
+  /** Prompt 17: producers by Stripe payout status */
+  payoutsStatusCounts: Record<'NOT_STARTED' | 'PENDING' | 'ACTIVE' | 'ACTION_REQUIRED', number>
+  /** Prompt 17: newest paid/refunded payments in range (admin Refund button) */
+  recentPayments: Array<{
+    id: string
+    createdAt: string
+    beatTitle: string
+    buyer: string
+    producer: string
+    amountCents: number
+    applicationFeeCents: number | null
+    producerAmountCents: number | null
+    status: 'SUCCEEDED' | 'REFUNDED'
+    refundedAt: string | null
+  }>
   feedRefreshes: number
   series: { signups: DailyPoint[]; streams: DailyPoint[]; purchases: DailyPoint[] }
   topBeats: Array<{ id: string; title: string; producer: string; streams: number }>
@@ -115,7 +136,7 @@ export async function getAnalytics(
     }),
     prisma.payment.aggregate({
       where: { status: 'SUCCEEDED', artist: userWhere, ...(start ? { createdAt: { gte: start } } : {}) },
-      _sum: { amountCents: true },
+      _sum: { amountCents: true, producerAmountCents: true, applicationFeeCents: true },
     }),
     // lightweight Prompt 12 counter (one FeedRefresh row per refresh)
     prisma.feedRefresh.count({
@@ -129,7 +150,54 @@ export async function getAnalytics(
     purchases,
     freeClaims,
     revenueCents: revenueAgg._sum.amountCents ?? 0,
+    producerEarningsCents: revenueAgg._sum.producerAmountCents ?? 0,
+    platformFeesCents: revenueAgg._sum.applicationFeeCents ?? 0,
+    refunds: await prisma.payment.count({
+      where: { status: 'REFUNDED', artist: userWhere, ...(start ? { createdAt: { gte: start } } : {}) },
+    }),
   }
+
+  // ---- Prompt 17: payouts + recent payments ----
+  const payoutsGroups = await prisma.user.groupBy({
+    by: ['payoutsStatus'],
+    where: { role: 'PRODUCER', ...userWhere },
+    _count: { _all: true },
+  })
+  const payoutsStatusCounts = { NOT_STARTED: 0, PENDING: 0, ACTIVE: 0, ACTION_REQUIRED: 0 }
+  for (const group of payoutsGroups) payoutsStatusCounts[group.payoutsStatus] = group._count._all
+
+  const recentPaymentRows = await prisma.payment.findMany({
+    where: {
+      status: { in: ['SUCCEEDED', 'REFUNDED'] },
+      artist: userWhere,
+      ...(start ? { createdAt: { gte: start } } : {}),
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: {
+      id: true,
+      createdAt: true,
+      amountCents: true,
+      applicationFeeCents: true,
+      producerAmountCents: true,
+      status: true,
+      refundedAt: true,
+      artist: { select: { username: true } },
+      beat: { select: { title: true, producer: { select: { username: true } } } },
+    },
+  })
+  const recentPayments = recentPaymentRows.map(row => ({
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    beatTitle: row.beat.title,
+    buyer: row.artist.username,
+    producer: row.beat.producer.username,
+    amountCents: row.amountCents,
+    applicationFeeCents: row.applicationFeeCents,
+    producerAmountCents: row.producerAmountCents,
+    status: row.status as 'SUCCEEDED' | 'REFUNDED',
+    refundedAt: row.refundedAt?.toISOString() ?? null,
+  }))
 
   // ---- daily series (signups / streams / purchases) ----
   const signupsRows = await prisma.user.findMany({
@@ -207,6 +275,8 @@ export async function getAnalytics(
     beats: { total: totalBeats, newInRange: newBeats },
     engagement,
     commerce,
+    payoutsStatusCounts,
+    recentPayments,
     feedRefreshes,
     series,
     topBeats,

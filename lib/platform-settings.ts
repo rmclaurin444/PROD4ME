@@ -65,18 +65,32 @@ function feeBpsFromEnv(): number {
   return Math.round(percent * 100)
 }
 
-/** Reads both settings from the database, falling back per row. */
+/** Reads both settings from the database, falling back per row. If the
+ *  database is unreachable — e.g. `next build` prerendering /terms on
+ *  Railway, where the build has no DATABASE_URL — the env fallbacks are
+ *  served instead of throwing, so pages and sales never block. */
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.settings
 
-  const rows = await prisma.platformSetting.findMany({
-    where: { key: { in: [FEE_BPS_KEY, MIN_PAID_PRICE_KEY] } },
-  })
   const settings: PlatformSettings = {
     // no fee row → the Prompt 17 env var (default 12%) is the fallback
     feeBps: feeBpsFromEnv(),
     minPaidPriceCents: DEFAULT_MIN_PAID_PRICE_CENTS,
   }
+
+  let rows: Array<{ key: string; value: string }>
+  try {
+    rows = await prisma.platformSetting.findMany({
+      where: { key: { in: [FEE_BPS_KEY, MIN_PAID_PRICE_KEY] } },
+    })
+  } catch (error) {
+    // Same fail-open spirit as the per-row fallbacks below: a database
+    // outage must never break rendering or sales. Not cached — the next
+    // call retries the database.
+    console.error('platform settings: database unreachable, using env fallbacks:', error)
+    return settings
+  }
+
   for (const row of rows) {
     if (row.key === FEE_BPS_KEY) {
       // corrupt value → keep the env fallback, never block sales

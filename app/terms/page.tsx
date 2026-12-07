@@ -7,6 +7,11 @@ export const metadata: Metadata = {
   description: 'The terms that apply when you use PROD4ME.',
 }
 
+// getFeeBps() reads the database (lib/platform-settings), so this page cannot
+// be prerendered at build time — on Railway the build has no reachable
+// DATABASE_URL (PrismaClientInitializationError: empty host).
+export const dynamic = 'force-dynamic'
+
 // TODO: review — placeholder text. Replace every section with reviewed terms
 // before launch.
 function sections(feePercent: string): LegalSection[] {

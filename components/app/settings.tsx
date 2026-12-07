@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/app/theme-toggle'
 import { signOut } from 'next-auth/react'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
 import { EmailNotificationsSection, ReceiptsSection } from '@/components/app/settings-email'
+import { PayoutsCard } from '@/components/app/payouts'
 
 type Account = {
   role: string
@@ -214,6 +215,9 @@ export function SettingsView({
           )}
         </div>
       </section>
+
+      {/* ---- payouts (producers only): Stripe Connect setup from settings ---- */}
+      {acct.role === 'PRODUCER' && <PayoutsCard />}
 
       {/* ---- change email ---- */}
       <section className="mt-6 rounded-3xl border border-border bg-surface p-6">

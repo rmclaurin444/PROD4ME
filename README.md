@@ -395,7 +395,6 @@ Open `lib/recommendations/constants.ts` — `EVENT_WEIGHTS`, `DECAY_HALF_LIFE_DA
 These currently work as local/in-memory state only, not saved to the database:
 
 - Profile edits (bio, theme, banner)
-- Likes, saves, shares, comments
 - Linked tracks, purchase offers, and inbox messages
 
 ## A note on this Next.js version

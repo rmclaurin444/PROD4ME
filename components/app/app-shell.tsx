@@ -141,8 +141,12 @@ export function AppShell({
   const [editPriceBeat, setEditPriceBeat] = useState<ShapedBeat | null>(null)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [commentDraft, setCommentDraft] = useState('')
-  const [addedComments, setAddedComments] = useState<
-    Record<string, { name: string; avatar: string; text: string }[]>
+  const [commentError, setCommentError] = useState('')
+  // Real comments, persisted in the database (Comment table). Fetched when
+  // the comments modal opens; a freshly posted comment is appended without a
+  // refetch. Keyed by beat id.
+  const [comments, setComments] = useState<
+    Record<string, { id: string; name: string; avatar: string; text: string }[]>
   >({})
   const [edit, setEdit] = useState(false)
   const [theme, setTheme] = useState(initialTheme)
@@ -631,12 +635,48 @@ export function AppShell({
     trackEvent(beatId, 'SHARE', { feed: feedMode })
   }
 
-  const currentComments = [
-    { name: 'Kai Rivers', avatar: 'KR', text: 'This one has such a clean pocket.' },
-    { name: 'Nia Saint', avatar: 'NS', text: 'The texture on the drums is perfect.' },
-    ...(addedComments[beatId] ?? []),
-  ]
-  const commentCount = (beat?.comments ?? 0) + (addedComments[beatId]?.length ?? 0)
+  // Real comments only — no demo data. The list comes from
+  // GET /api/comments/[beatId] when the modal opens.
+  const currentComments = comments[beatId] ?? []
+  const commentCount = comments[beatId]?.length ?? (beat?.comments ?? 0)
+
+  useEffect(() => {
+    if (!commentsOpen || !beatId) return
+    setCommentError('')
+    let cancelled = false
+    fetch(`/api/comments/${beatId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (!cancelled && Array.isArray(data.comments)) {
+          setComments(prev => ({ ...prev, [beatId]: data.comments }))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [commentsOpen, beatId])
+
+  const postComment = async () => {
+    const text = commentDraft.trim()
+    if (!text || !beat) return
+    try {
+      const res = await fetch(`/api/comments/${beat.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Could not post comment')
+      setComments(prev => ({ ...prev, [beat.id]: [...(prev[beat.id] ?? []), data.comment] }))
+      trackEvent(beatId, 'COMMENT', { feed: feedMode })
+      setCommentDraft('')
+      setCommentError('')
+    } catch (err) {
+      // keep the draft so the user can retry without retyping
+      setCommentError(err instanceof Error ? err.message : 'Could not post comment')
+    }
+  }
 
   const roleLabel = isArtist ? 'Artist' : 'Producer'
 
@@ -1261,19 +1301,8 @@ export function AppShell({
               comments={currentComments}
               draft={commentDraft}
               setDraft={setCommentDraft}
-              onPost={() => {
-                if (commentDraft.trim()) {
-                  trackEvent(beatId, 'COMMENT', { feed: feedMode })
-                  setAddedComments(prev => ({
-                    ...prev,
-                    [beatId]: [
-                      ...(prev[beatId] ?? []),
-                      { name: user.name, avatar: avatarText, text: commentDraft.trim() },
-                    ],
-                  }))
-                  setCommentDraft('')
-                }
-              }}
+              error={commentError}
+              onPost={postComment}
               onClose={() => setCommentsOpen(false)}
             />
           )}

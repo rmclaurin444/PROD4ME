@@ -142,6 +142,7 @@ model User {
   licenses  License[]
   emailLogs EmailLog[]
   payouts   Payout[]
+  comments  Comment[]
 }
 
 model Beat {
@@ -175,6 +176,7 @@ model Beat {
   payments   Payment[]
   events     EngagementEvent[]
   messages   Message[]
+  commentList   Comment[]
   leaderboardEntries LeaderboardSnapshot[]
 
   tagVector  Unsupported("vector(256)")?
@@ -185,6 +187,21 @@ model Beat {
 
   @@index([producerId])
   @@index([createdAt])
+}
+
+/// Real comments on a beat, written from the comments modal. The
+/// `Beat.comments` integer is the denormalized display counter.
+model Comment {
+  id        String   @id @default(cuid())
+  beatId    String
+  beat      Beat     @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([beatId, createdAt])
+  @@index([authorId])
 }
 
 model Playlist {

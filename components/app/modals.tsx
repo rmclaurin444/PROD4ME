@@ -5,7 +5,7 @@ import { Check, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/app/ui'
 import type { ShapedBeat } from '@/lib/beats'
-export function Comments({ beat, comments, draft, setDraft, onPost, onClose }: any) {
+export function Comments({ beat, comments, draft, setDraft, error, onPost, onClose }: any) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-5 md:items-center">
       <div className="w-full max-w-lg rounded-3xl border border-border bg-surface p-6">
@@ -20,16 +20,24 @@ export function Comments({ beat, comments, draft, setDraft, onPost, onClose }: a
         </div>
 
         <div className="mt-6 flex max-h-72 flex-col gap-4 overflow-y-auto">
-          {comments.map((comment: any, i: number) => (
-            <div key={`${comment.name}-${i}`} className="flex gap-3">
-              <Avatar text={comment.avatar} />
-              <div className="rounded-2xl bg-surface-2 px-4 py-3">
-                <p className="text-xs font-black">{comment.name}</p>
-                <p className="mt-1 text-sm text-foreground/80">{comment.text}</p>
+          {comments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No comments yet — be the first.</p>
+          ) : (
+            comments.map((comment: any, i: number) => (
+              <div key={comment.id ?? `${comment.name}-${i}`} className="flex gap-3">
+                <Avatar text={comment.avatar} />
+                <div className="rounded-2xl bg-surface-2 px-4 py-3">
+                  <p className="text-xs font-black">{comment.name}</p>
+                  <p className="mt-1 text-sm text-foreground/80">{comment.text}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
+
+        {error ? (
+          <p className="mt-2 text-xs font-semibold text-error">{error}</p>
+        ) : null}
 
         <div className="mt-6 flex gap-2">
           <input

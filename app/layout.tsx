@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Providers } from '@/components/providers'
 import { TestModeBanner } from '@/components/app/test-mode-banner'
 import { tryGetAppUrl } from '@/lib/app-url'
@@ -58,6 +59,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
+        {/* Stripe.js for the embedded Checkout payment form (purchase modal).
+            Loaded straight from the CDN — never bundled or self-hosted (PCI).
+            'dahlia' track: required by initCheckoutFormSdk. */}
+        <Script src="https://js.stripe.com/dahlia/stripe.js" strategy="afterInteractive" />
         <Providers stripeTestMode={isStripeTestMode()}>
           <TestModeBanner />
           {children}

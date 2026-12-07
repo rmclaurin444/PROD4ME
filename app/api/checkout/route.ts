@@ -227,6 +227,17 @@ export async function POST(request: Request) {
   try {
     const checkoutSession = await stripe.checkout.sessions.create(
       {
+        // Embedded payment form (Checkout Studio): rendered in an iframe by
+        // Stripe.js — see the purchase modal. Requires API version
+        // 2026-03-25.dahlia or later (the SDK's pinned version is newer).
+        ui_mode: 'form',
+        billing_address_collection: 'auto',
+        phone_number_collection: { enabled: false },
+        automatic_tax: { enabled: false },
+        submit_type: 'auto',
+        integration_identifier: 'custom_embedded_web_0001',
+        // payment_method_collection ('always') applies only to subscription
+        // mode — this is a one-time payment, so it is intentionally omitted.
         mode: 'payment',
         payment_intent_data: {
           ...(buyer?.email ? { receipt_email: buyer.email } : {}),
@@ -246,8 +257,10 @@ export async function POST(request: Request) {
             },
           },
         ],
-        success_url: `${origin}${SESSION_PAGE}?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/?checkout=canceled`,
+        // The embedded form redirects here after confirmation — the same
+        // return page the hosted flow used; {CHECKOUT_SESSION_ID} expands
+        // automatically and /checkout/success finalizes the payment.
+        return_url: `${origin}${SESSION_PAGE}?session_id={CHECKOUT_SESSION_ID}`,
         client_reference_id: payment.id,
         metadata,
         expires_at: expiresAt,
@@ -260,7 +273,12 @@ export async function POST(request: Request) {
       data: { stripeSessionId: checkoutSession.id },
     })
 
-    return NextResponse.json({ url: checkoutSession.url, paymentId: payment.id }, { status: 201 })
+    // ui_mode 'form': the client initializes the embedded form from the
+    // client secret — no redirect URL exists anymore.
+    return NextResponse.json(
+      { client_secret: checkoutSession.client_secret, paymentId: payment.id },
+      { status: 201 }
+    )
   } catch (error) {
     console.error('Checkout session error:', error)
     await prisma.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } })

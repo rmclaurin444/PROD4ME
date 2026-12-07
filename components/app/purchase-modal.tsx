@@ -1,12 +1,67 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { dollarsToCents, formatMoney, MIN_PURCHASE_CENTS } from '@/lib/money'
 import { trackEvent } from '@/lib/recommendations/track'
 import type { ShapedBeat } from '@/lib/beats'
 import { StripeTestNotice } from '@/components/app/stripe-test-notice'
+
+// ─── Embedded Stripe Checkout (ui_mode: 'form') ───────────────────────────────
+// Stripe.js is loaded once from the CDN in app/layout.tsx — never bundled or
+// self-hosted (PCI). The server (POST /api/checkout) returns a client_secret;
+// initCheckoutFormSdk renders the Stripe-hosted payment form in an iframe and
+// confirms the payment; on success Stripe redirects to /checkout/success.
+type StripeForm = {
+  mount(target: HTMLElement | string): void
+  on(event: 'confirm', handler: (event: unknown) => void): void
+}
+
+type CheckoutFormSdk = {
+  createForm(options: { layout: string }): StripeForm
+  loadActions(): Promise<
+    | { type: 'success'; actions: { confirm(input: { formConfirmEvent: unknown }): Promise<void> } }
+    | { type: string; actions?: undefined }
+  >
+}
+
+type StripeCtor = (publishableKey: string) => {
+  initCheckoutFormSdk(options: { clientSecret: string; appearance: unknown }): Promise<CheckoutFormSdk>
+}
+
+declare global {
+  interface Window {
+    Stripe?: StripeCtor
+  }
+}
+
+/** Stripe.js is loaded after hydration (next/script) — wait briefly for it. */
+async function waitForStripeJs(): Promise<StripeCtor> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (window.Stripe) return window.Stripe
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  throw new Error('Stripe.js failed to load')
+}
+
+/** Checkout Studio appearance, passed to initCheckoutFormSdk. */
+const APPEARANCE = {
+  theme: 'stripe',
+  labels: 'auto',
+  inputs: 'spaced',
+  variables: {
+    borderRadius: '4px',
+    colorBackground: '#ffffff',
+    colorDanger: '#df1b41',
+    colorPrimary: '#0570de',
+    colorSuccess: '#00c853',
+    colorText: '#30313d',
+    fontFamily: 'default',
+    fontSizeBase: '16px',
+    spacingUnit: '4px',
+  },
+}
 
 export type PurchaseMode = 'buy' | 'offer'
 
@@ -46,6 +101,11 @@ export function PurchaseModal({
   const [errorText, setErrorText] = useState('')
   const [info, setInfo] = useState('')
 
+  // Embedded checkout state: the Stripe-hosted form replaces the "Pay with
+  // card" button once the client secret arrives.
+  const [paymentSdk, setPaymentSdk] = useState<CheckoutFormSdk | null>(null)
+  const formRef = useRef<HTMLDivElement | null>(null)
+
   const exclusiveOffered = beat.exclusivePriceCents !== null && !beat.exclusiveSold
   const licenseOwned = owned.includes(licenseType)
   // Prompt 17: paid licenses need the producer's Stripe payouts (the server
@@ -75,6 +135,7 @@ export function PurchaseModal({
   async function buyNow() {
     setBusy(true)
     setErrorText('')
+    setPaymentSdk(null)
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST',
@@ -83,12 +144,44 @@ export function PurchaseModal({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not start checkout')
-      if (data.url) window.location.assign(data.url)
+      // Embedded form: initialize the Checkout Form SDK from the client
+      // secret. On confirm, Stripe redirects to /checkout/success.
+      const StripeJs = await waitForStripeJs()
+      const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      if (!publishableKey) throw new Error('Stripe publishable key is not configured')
+      const stripe = StripeJs(publishableKey)
+      const sdk = await stripe.initCheckoutFormSdk({ clientSecret: data.client_secret, appearance: APPEARANCE })
+      setPaymentSdk(sdk)
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Could not start checkout')
       setBusy(false)
     }
   }
+
+  // Mount the payment form once the SDK is initialized, and wire the confirm
+  // event to the Stripe-hosted actions.
+  useEffect(() => {
+    if (!paymentSdk || !formRef.current) return
+    let disposed = false
+    const form = paymentSdk.createForm({ layout: 'expanded' })
+    form.mount(formRef.current)
+    void paymentSdk.loadActions().then(loadActionsResult => {
+      if (disposed) return
+      const actions = loadActionsResult.type === 'success' ? loadActionsResult.actions : null
+      if (!actions) return
+      form.on('confirm', async event => {
+        try {
+          await actions.confirm({ formConfirmEvent: event })
+          // On success Stripe redirects to return_url (/checkout/success).
+        } catch (error) {
+          console.error('Payment confirmation error:', error)
+        }
+      })
+    })
+    return () => {
+      disposed = true
+    }
+  }, [paymentSdk])
 
   async function getFree() {
     setBusy(true)
@@ -220,28 +313,42 @@ export function PurchaseModal({
             {mode === 'buy' ? (
               <div className="mt-5 rounded-2xl border border-border bg-surface p-4">
                 <p className="text-xs font-bold uppercase tracking-widest text-brand">Confirm purchase</p>
-                <div className="mt-3 flex justify-between text-sm">
-                  <span className="text-muted-foreground">{LICENSE_LABEL[licenseType]} license</span>
-                  <span className="font-black">{listing !== null ? formatMoney(listing) : '—'}</span>
-                </div>
-                <StripeTestNotice className="mt-3" />
-                <Button
-                  onClick={buyNow}
-                  disabled={busy || listing === null || licenseOwned || paymentsBlocked}
-                  className="mt-4 w-full bg-brand font-black text-brand-foreground disabled:opacity-50"
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className="mr-2 animate-spin" size={16} /> Opening checkout…
-                    </>
-                  ) : licenseOwned ? (
-                    'Already licensed'
-                  ) : (
-                    'Pay with card'
-                  )}
-                </Button>
+                {paymentSdk ? (
+                  <>
+                    <div className="mt-3" ref={formRef} />
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      You&apos;ll return here to finish after payment.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-3 flex justify-between text-sm">
+                      <span className="text-muted-foreground">{LICENSE_LABEL[licenseType]} license</span>
+                      <span className="font-black">{listing !== null ? formatMoney(listing) : '—'}</span>
+                    </div>
+                    <StripeTestNotice className="mt-3" />
+                    <Button
+                      onClick={buyNow}
+                      disabled={busy || listing === null || licenseOwned || paymentsBlocked}
+                      className="mt-4 w-full bg-brand font-black text-brand-foreground disabled:opacity-50"
+                    >
+                      {busy ? (
+                        <>
+                          <Loader2 className="mr-2 animate-spin" size={16} /> Opening checkout…
+                        </>
+                      ) : licenseOwned ? (
+                        'Already licensed'
+                      ) : (
+                        'Pay with card'
+                      )}
+                    </Button>
+                  </>
+                )}
                 <button
-                  onClick={() => setMode('offer')}
+                  onClick={() => {
+                    setPaymentSdk(null)
+                    setMode('offer')
+                  }}
                   disabled={busy}
                   className="mt-2 w-full rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground disabled:opacity-50"
                 >

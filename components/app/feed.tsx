@@ -237,6 +237,40 @@ export function Feed({
     onPrev?.()
   }
 
+  // ---- double-tap (or double-click) to like, TikTok-style ------------------
+  // Always LIKES — it never un-likes (the heart button is the toggle), so an
+  // accidental extra double-tap can't undo a like. Skips taps that land on
+  // buttons, links, the waveform, etc. (same ignore list as the swipe
+  // gestures), and is inert in owner preview mode.
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null)
+  // touch double-taps also make mobile browsers fire dblclick — swallow that
+  // one so the like isn't toggled twice
+  const suppressDblClickRef = useRef(false)
+  const burstTimerRef = useRef<number | null>(null)
+  const [heartBurst, setHeartBurst] = useState<{ x: number; y: number; key: number } | null>(null)
+
+  const isGestureIgnoredTarget = (target: HTMLElement) =>
+    Boolean(target.closest('button, a, input, textarea, select, [role="dialog"], [data-waveform]'))
+
+  const handleCardDoubleTap = (x: number, y: number) => {
+    if (previewMode) return
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+    setHeartBurst({ x, y, key: Date.now() })
+    // clear the burst after the animation (longer timeouts keep the newest)
+    burstTimerRef.current = window.setTimeout(() => setHeartBurst(null), 700)
+    if (!liked) onLike()
+  }
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    if (suppressDblClickRef.current) {
+      // this dblclick is the tail of a touch double-tap — already liked
+      suppressDblClickRef.current = false
+      return
+    }
+    if (isGestureIgnoredTarget(e.target as HTMLElement)) return
+    handleCardDoubleTap(e.clientX, e.clientY)
+  }
+
   // touch: vertical swipe (>50px) navigates; a pull-down on the first beat
   // (when allowed) primes pull-to-refresh instead. Swipes that start on the
   // waveform, buttons, links, inputs, or modals are ignored.
@@ -264,6 +298,25 @@ export function Feed({
       return
     }
     setPullReady(false)
+    // a small-movement tap: two quick ones = double-tap like
+    if (dx < 15 && dy < 15) {
+      const x = e.changedTouches[0]?.clientX ?? 0
+      const y = e.changedTouches[0]?.clientY ?? 0
+      const now = Date.now()
+      const last = lastTapRef.current
+      if (last && now - last.time < 300) {
+        lastTapRef.current = null
+        // swallow the native dblclick mobile browsers fire afterwards
+        suppressDblClickRef.current = true
+        setTimeout(() => {
+          suppressDblClickRef.current = false
+        }, 400)
+        handleCardDoubleTap(x, y)
+      } else {
+        lastTapRef.current = { time: now, x, y }
+      }
+      return
+    }
     if (dx > 60) return // horizontal scroll — not a feed swipe
     if (dy < -50) goNext()
     else if (dy > 50) goPrev()
@@ -334,6 +387,7 @@ export function Feed({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onDoubleClick={handleDoubleClick}
     >
       {/* Prompt 12: refresh button, top right (next to the tag chip row) */}
       {onRefresh && (
@@ -413,6 +467,17 @@ export function Feed({
         className="absolute inset-0"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/10" />
+
+      {/* double-tap-to-like burst (pointer-events-none, fires where tapped) */}
+      {heartBurst && (
+        <div
+          key={heartBurst.key}
+          className="pointer-events-none absolute z-20"
+          style={{ left: heartBurst.x, top: heartBurst.y }}
+        >
+          <Heart size={110} className="heart-burst text-error drop-shadow-lg" fill="currentColor" aria-hidden />
+        </div>
+      )}
 
       {/* keyed on the beat so navigation replays the directional slide
           (250ms; disabled by prefers-reduced-motion in globals.css) */}

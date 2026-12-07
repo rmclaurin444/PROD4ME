@@ -1,6 +1,7 @@
 import type Stripe from 'stripe'
-import type { PayoutsStatus } from '@prisma/client'
+import type { PayoutsStatus, PayoutStatus } from '@prisma/client'
 import { prisma } from './prisma.ts'
+import { formatMoney } from './money.ts'
 
 /**
  * Prompt 17: paying producers with Stripe Connect.
@@ -20,17 +21,17 @@ import { prisma } from './prisma.ts'
 
 // ─── Platform fee ───────────────────────────────────────────────────────────
 
-export const DEFAULT_PLATFORM_FEE_PERCENT = 10
+/**
+ * Prompt 19: PROD4ME's share of each paid sale is 12% by default, editable in
+ * the dev panel (lib/platform-settings.ts, 0–30%). The percent env var from
+ * Prompt 17 is only the fallback when no database row exists.
+ */
+export const DEFAULT_PLATFORM_FEE_PERCENT = 12
 export const MAX_PLATFORM_FEE_PERCENT = 50
 
 /**
- * PLATFORM_FEE_PERCENT: PROD4ME's share of each paid sale, 0–50 (default 10).
- *
- * With destination charges, Stripe's processing fee (about 2.9% + 30¢ per US
- * card payment) is taken from the PLATFORM's balance, not the producer's.
- * The platform fee has to cover it: a fee that's too low (or 0%) means
- * PROD4ME loses money on every sale. For example, at 3% a $10 sale earns
- * 30¢ while Stripe charges about 59¢.
+ * PLATFORM_FEE_PERCENT: fallback percent 0–50 (default 12). Only used when
+ * the PlatformSetting row is missing — the dev panel setting wins.
  */
 export function parsePlatformFeePercent(raw: string | undefined): number | null {
   if (raw === undefined || raw.trim() === '') return DEFAULT_PLATFORM_FEE_PERCENT
@@ -39,22 +40,20 @@ export function parsePlatformFeePercent(raw: string | undefined): number | null 
   return value
 }
 
-export function platformFeePercent(): number {
-  const value = parsePlatformFeePercent(process.env.PLATFORM_FEE_PERCENT)
-  // lib/env.ts refuses to start with an invalid value; fall back defensively
-  return value ?? DEFAULT_PLATFORM_FEE_PERCENT
-}
-
-/** The platform fee for a payment, rounded to whole cents (never more than the amount). */
-export function platformFeeCents(amountCents: number, percent = platformFeePercent()): number {
+/**
+ * The platform fee for a payment, in basis points (Prompt 19: 1200 = 12%),
+ * rounded to whole cents and never more than the amount.
+ */
+export function platformFeeCents(amountCents: number, bps: number): number {
   if (!Number.isFinite(amountCents) || amountCents <= 0) return 0
-  const fee = Math.round((amountCents * percent) / 100)
+  if (!Number.isFinite(bps) || bps <= 0) return 0
+  const fee = Math.round((amountCents * bps) / 10000)
   return Math.min(Math.max(fee, 0), amountCents)
 }
 
-/** Fee and producer share for a paid amount (cents). */
-export function splitPayment(amountCents: number, percent = platformFeePercent()) {
-  const applicationFeeCents = platformFeeCents(amountCents, percent)
+/** Fee and producer share for a paid amount (cents) at a rate in basis points. */
+export function splitPayment(amountCents: number, bps: number) {
+  const applicationFeeCents = platformFeeCents(amountCents, bps)
   return { applicationFeeCents, producerAmountCents: amountCents - applicationFeeCents }
 }
 
@@ -172,9 +171,34 @@ export async function ensureConnectedAccount(
 
 /** Account Links require HTTPS return/refresh URLs, even in test mode. */
 export function assertHttpsAppUrl(appUrl: string): string | null {
-  return appUrl.startsWith('https://')
-    ? null
-    : `Stripe onboarding needs an https:// app URL (APP_URL is ${appUrl}). Test it on Railway or through an HTTPS tunnel.`
+  if (appUrl.startsWith('https://')) return null
+  // Outside production, let http://localhost through and let STRIPE decide.
+  // Refusing it here made payout setup impossible on a dev machine, which is
+  // the one place it most needs exercising. If Stripe rejects the return URL,
+  // the onboard route turns that into the tunnel advice instead (see
+  // onboardingUrlHelp).
+  if (process.env.NODE_ENV !== 'production' && isLocalAppUrl(appUrl)) return null
+  return `Stripe onboarding needs an https:// app URL (APP_URL is ${appUrl}). Test it on Railway or through an HTTPS tunnel.`
+}
+
+/** http://localhost[:port] or http://127.0.0.1[:port], trailing slash ignored. */
+export function isLocalAppUrl(appUrl: string): boolean {
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(appUrl.replace(/\/+$/, ''))
+}
+
+/**
+ * Stripe rejects some return URLs (notably non-HTTPS ones). Turn that into
+ * advice rather than a bare "try again in a moment", which is what the
+ * generic handler would say.
+ */
+export function onboardingUrlHelp(error: unknown, appUrl: string): string | null {
+  const message = (error as { message?: string }).message ?? ''
+  if (!/url/i.test(message)) return null
+  return (
+    `Stripe would not accept ${appUrl} as the return URL. ` +
+    'Run an HTTPS tunnel (e.g. `stripe listen` is not enough — use ngrok or cloudflared) ' +
+    'and set APP_URL to the https:// address, or finish payout setup on the deployed site.'
+  )
 }
 
 /** Single-use Stripe-hosted onboarding link (expires after a few minutes). */
@@ -237,4 +261,304 @@ export async function producerEarnings(producerId: string, now = new Date()) {
     thisMonthCents: thisMonth._sum.producerAmountCents ?? 0,
     thisMonthSales: thisMonth._count._all,
   }
+}
+
+// ─── Prompt 18: balance, schedule, bank account, cash-out ───────────────────
+//
+// PROD4ME never collects, sees, or stores bank account or card numbers.
+// Producers add and change bank accounts only on Stripe-hosted pages; the app
+// reads back only what Stripe returns (bank name, last 4 digits, currency,
+// status). Stripe account objects are never logged in full.
+
+/** Instant payouts are opt-in: set INSTANT_PAYOUTS_ENABLED=1 to show them. */
+export function parseInstantPayoutsEnabled(raw: string | undefined): boolean {
+  return raw?.trim() === '1'
+}
+
+export function instantPayoutsEnabled(): boolean {
+  return parseInstantPayoutsEnabled(process.env.INSTANT_PAYOUTS_ENABLED)
+}
+
+/**
+ * PAYOUT_DELAY_DAYS (optional, 0–31): holds money a few extra days before it
+ * becomes available, so a refund can land before a payout leaves. Unset =
+ * Stripe's default. Tradeoff: slower payouts vs. less refund risk — see
+ * DEPLOY.md, Stripe Connect.
+ */
+export function parsePayoutDelayDays(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === '') return null
+  const value = Number(raw.trim())
+  if (!Number.isInteger(value) || value < 0 || value > 31) return null
+  return value
+}
+
+export function payoutDelayDays(): number | null {
+  const value = parsePayoutDelayDays(process.env.PAYOUT_DELAY_DAYS)
+  return value ?? null
+}
+
+/** The Payouts API `status` → the Payout row's status. */
+export function stripePayoutStatus(status: string | null | undefined): PayoutStatus {
+  switch (status) {
+    case 'in_transit':
+      return 'IN_TRANSIT'
+    case 'paid':
+      return 'PAID'
+    case 'failed':
+      return 'FAILED'
+    case 'canceled':
+      return 'CANCELED'
+    default:
+      return 'PENDING'
+  }
+}
+
+/** "$12.34 failed: insufficient_funds — account_closed" style, short. */
+export function payoutFailureMessage(payout: { failure_message?: string | null; failure_code?: string | null }): string | null {
+  return payout.failure_message ?? payout.failure_code ?? null
+}
+
+// ─── Balance (cached 30s per producer) ──────────────────────────────────────
+
+export type StripeBalance = {
+  /** Funds that can be paid out now (can be negative after a refund). */
+  availableCents: number
+  /** Recent sales that still have to clear. */
+  pendingCents: number
+  /** Funds available for an instant payout, or null when Stripe returns none. */
+  instantAvailableCents: number | null
+}
+
+const BALANCE_CACHE_MS = 30_000
+const balanceCache = new Map<string, { at: number; balance: StripeBalance }>()
+
+/** Drops the cached balance for one producer (schedule changes, payouts). */
+export function invalidateBalanceCache(producerId: string): void {
+  balanceCache.delete(producerId)
+}
+
+type UsdBalanceEntry = { amount?: number; currency?: string } | null | undefined
+
+function usdCents(entries: UsdBalanceEntry[] | undefined): number | null {
+  const usd = (entries ?? []).find(entry => entry?.currency === 'usd')
+  return usd ? (usd.amount ?? 0) : null
+}
+
+/** GET /v1/balance on the connected account, USD amounts only. */
+export async function retrieveStripeBalance(stripe: Stripe, stripeAccountId: string): Promise<StripeBalance> {
+  const balance = await stripe.balance.retrieve({}, { stripeAccount: stripeAccountId })
+  return {
+    availableCents: usdCents(balance.available as UsdBalanceEntry[]) ?? 0,
+    pendingCents: usdCents(balance.pending as UsdBalanceEntry[]) ?? 0,
+    instantAvailableCents: usdCents(balance.instant_available as UsdBalanceEntry[] | undefined),
+  }
+}
+
+/** Cached retrieveStripeBalance (30 seconds per producer). */
+export async function retrieveStripeBalanceCached(
+  stripe: Stripe,
+  producerId: string,
+  stripeAccountId: string
+): Promise<StripeBalance> {
+  const hit = balanceCache.get(producerId)
+  if (hit && Date.now() - hit.at < BALANCE_CACHE_MS) return hit.balance
+  const balance = await retrieveStripeBalance(stripe, stripeAccountId)
+  balanceCache.set(producerId, { at: Date.now(), balance })
+  return balance
+}
+
+// ─── Bank account summary ───────────────────────────────────────────────────
+
+/** What the app shows about the producer's bank — Stripe's summary only. */
+export type BankAccountSummary = {
+  bankName: string | null
+  last4: string | null
+  /** Stripe's bank account status: new | validated | verified | errored. */
+  status: string
+  currency: string
+  /** True when Stripe lists `instant` in the account's available payout methods. */
+  instantEligible: boolean
+}
+
+interface ExternalBankAccount {
+  bank_name?: string | null
+  last4?: string | null
+  status?: string | null
+  currency?: string | null
+  default_for_currency?: boolean | null
+  available_payout_methods?: string[] | null
+}
+
+/**
+ * The connected account's default (or first) USD bank account, from the
+ * External Accounts API — which Stripe documents as the way to manage payout
+ * accounts for both Accounts v1 and Accounts v2. Returns null when the
+ * producer hasn't added a bank account yet.
+ */
+export async function retrieveBankAccount(stripe: Stripe, stripeAccountId: string): Promise<BankAccountSummary | null> {
+  const list = await stripe.accounts.listExternalAccounts(
+    stripeAccountId,
+    { object: 'bank_account' },
+    { stripeAccount: stripeAccountId }
+  )
+  const accounts = list.data as ExternalBankAccount[]
+  if (accounts.length === 0) return null
+  const bank = accounts.find(account => account.default_for_currency) ?? accounts[0]!
+  return {
+    bankName: bank.bank_name ?? null,
+    last4: bank.last4 ?? null,
+    status: bank.status ?? 'new',
+    currency: bank.currency ?? 'usd',
+    instantEligible: (bank.available_payout_methods ?? []).includes('instant'),
+  }
+}
+
+// ─── Payout schedule (Balance Settings API) ─────────────────────────────────
+
+export type ScheduleName = 'DAILY' | 'WEEKLY' | 'MANUAL'
+
+/**
+ * The Balance Settings API parameters for the app's schedule choice.
+ * WEEKLY = every Monday. With PAYOUT_DELAY_DAYS set, automatic schedules also
+ * get `delay_days_override` so refunds have time to land first.
+ */
+export function scheduleParams(
+  schedule: ScheduleName,
+  delayDays: number | null = payoutDelayDays()
+): { interval: 'daily' | 'weekly' | 'manual'; weekly_payout_days?: Array<'monday'> } {
+  const base =
+    schedule === 'DAILY'
+      ? { interval: 'daily' as const }
+      : schedule === 'WEEKLY'
+        ? { interval: 'weekly' as const, weekly_payout_days: ['monday'] as Array<'monday'> }
+        : { interval: 'manual' as const }
+  return base
+}
+
+/** Reads the connected account's schedule back as the app's name. */
+export function mapBalanceSettingsSchedule(interval: string | null | undefined): ScheduleName {
+  if (interval === 'manual') return 'MANUAL'
+  if (interval === 'weekly') return 'WEEKLY'
+  return 'DAILY'
+}
+
+/** GET /v1/balance_settings on the connected account. */
+export async function retrievePayoutSchedule(stripe: Stripe, stripeAccountId: string): Promise<ScheduleName> {
+  const settings = await stripe.balanceSettings.retrieve({}, { stripeAccount: stripeAccountId })
+  const schedule = (settings as { payments?: { payouts?: { schedule?: { interval?: string | null } | null } | null } | null })
+    .payments?.payouts?.schedule
+  return mapBalanceSettingsSchedule(schedule?.interval)
+}
+
+/**
+ * PATCH /v1/balance_settings on the connected account, then mirrored to
+ * User.payoutSchedule by the caller. `delayDaysOverride` holds funds a few
+ * extra days on automatic schedules (PAYOUT_DELAY_DAYS); Stripe ignores it
+ * for the manual interval.
+ */
+export async function setPayoutSchedule(
+  stripe: Stripe,
+  stripeAccountId: string,
+  schedule: ScheduleName,
+  delayDays: number | null = payoutDelayDays()
+): Promise<void> {
+  const params: Record<string, unknown> = {
+    payments: {
+      payouts: { schedule: scheduleParams(schedule, delayDays) },
+    },
+  }
+  if (delayDays !== null && schedule !== 'MANUAL') {
+    ;(params.payments as Record<string, unknown>).settlement_timing = { delay_days_override: delayDays }
+  }
+  await stripe.balanceSettings.update(params as never, { stripeAccount: stripeAccountId })
+}
+
+// ─── Cash-out (Payouts API) ─────────────────────────────────────────────────
+
+/** Minimum cash-out: $1.00 (Prompt 18). */
+export const MIN_CASHOUT_CENTS = 100
+
+/**
+ * Creates a payout on the connected account (acting as the connected account
+ * with the Stripe-Account header). Only valid while the account is on the
+ * MANUAL schedule — Stripe refuses payouts on automatic ones. Callers pass
+ * the idempotency key so a retried request can never pay out twice.
+ */
+export async function createProducerPayout(
+  stripe: Stripe,
+  stripeAccountId: string,
+  amountCents: number,
+  options: { method?: 'STANDARD' | 'INSTANT'; idempotencyKey: string }
+) {
+  return stripe.payouts.create(
+    {
+      amount: amountCents,
+      currency: 'usd',
+      method: options.method === 'INSTANT' ? 'instant' : 'standard',
+    },
+    { stripeAccount: stripeAccountId, idempotencyKey: options.idempotencyKey }
+  )
+}
+
+/** Saves one Payout row per Stripe payout (idempotent on stripePayoutId). */
+export async function savePayout(
+  producerId: string,
+  payout: {
+    id: string
+    amount?: number | null
+    currency?: string | null
+    method?: string | null
+    status?: string | null
+    arrival_date?: number | null
+    failure_message?: string | null
+    failure_code?: string | null
+  },
+  bankLast4: string | null
+) {
+  const data = {
+    amountCents: payout.amount ?? 0,
+    currency: payout.currency ?? 'usd',
+    method: payout.method === 'instant' ? ('INSTANT' as const) : ('STANDARD' as const),
+    status: stripePayoutStatus(payout.status),
+    arrivalDate: payout.arrival_date ? new Date(payout.arrival_date * 1000) : null,
+    failureMessage: payoutFailureMessage(payout),
+    bankLast4,
+  }
+  return prisma.payout.upsert({
+    where: { stripePayoutId: payout.id },
+    create: { producerId, stripePayoutId: payout.id, ...data },
+    update: data,
+  })
+}
+
+// ─── Bank account link (Stripe-hosted) ──────────────────────────────────────
+
+/**
+ * Single-use Stripe-hosted link for adding or changing the bank account
+ * (Account Link, `account_update` use case). Bank details are collected and
+ * stored by Stripe alone; the app only sees the summary afterwards.
+ */
+export async function createBankUpdateLink(stripe: Stripe, stripeAccountId: string, appUrl: string): Promise<string> {
+  const link = await stripe.v2.core.accountLinks.create({
+    account: stripeAccountId,
+    use_case: {
+      type: 'account_update',
+      account_update: {
+        refresh_url: `${appUrl}/api/payouts/onboard/refresh`,
+        return_url: `${appUrl}/?view=dashboard&payouts=bank`,
+        collection_options: { fields: 'eventually_due' },
+      },
+    },
+  })
+  return link.url
+}
+
+// ─── Notification text (shared by webhooks and derived notifications) ───────
+
+export function payoutFailedText(amountCents: number, reason: string | null): string {
+  return `Your payout of ${formatMoney(amountCents)} failed${reason ? `: ${reason}` : ''}. Update your bank account.`
+}
+
+export function payoutPaidText(amountCents: number, last4: string | null): string {
+  return `${formatMoney(amountCents)} is on its way to your bank${last4 ? ` ending in ${last4}` : ''}.`
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { timeLeftLabel, formatMoney, dollarsToCents, MIN_PURCHASE_CENTS } from '@/lib/money'
 import type { ShapedOffer } from '@/lib/offers'
+import { EarningsPreview, useProducerFees, earningsCents } from '@/components/app/fees'
 import { StripeTestNotice } from '@/components/app/stripe-test-notice'
 
 function licenseLabel(licenseType: string) {
@@ -36,6 +37,9 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
   const [counterMessage, setCounterMessage] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [filter, setFilter] = useState<'waiting' | 'completed' | 'closed'>('waiting')
+
+  // Prompt 19: live fee for the producer's earnings previews
+  const fees = useProducerFees()
 
   const FILTERS = [
     { id: 'waiting', label: 'Waiting' },
@@ -115,6 +119,10 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
     if (!counterAmount.trim()) return ''
     const cents = dollarsToCents(Number(counterAmount))
     if (!Number.isFinite(cents) || cents < MIN_PURCHASE_CENTS) return 'Minimum $0.50'
+    // Prompt 19: counters must meet the minimum paid price too
+    if (cents < fees.minPaidPriceCents) {
+      return `Counters must be at least ${formatMoney(fees.minPaidPriceCents)}.`
+    }
     return ''
   })()
 
@@ -214,6 +222,13 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
               </span>
             </div>
 
+            {/* Prompt 19: what the producer earns if they accept this offer */}
+            {isProducer && (offer.status === 'PENDING' || offer.status === 'AWAITING_PAYMENT') && (
+              <p className="mt-1 text-xs font-semibold text-brand">
+                <EarningsPreview amountCents={offer.amountCents} feePercent={fees.feePercent} />
+              </p>
+            )}
+
             {offer.message && (
               <p className="mt-2 rounded-xl bg-surface px-3 py-2 text-sm text-foreground/80">“{offer.message}”</p>
             )}
@@ -270,6 +285,12 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                   />
                 </label>
                 {counterError ? <p className="mt-1 text-xs font-semibold text-error">{counterError}</p> : null}
+                {Number(counterAmount) > 0 && (
+                  <p className="mt-1 text-xs font-semibold text-brand">
+                    You&apos;ll earn {formatMoney(earningsCents(dollarsToCents(Number(counterAmount)), fees.feePercent))}{' '}
+                    after the {fees.feePercent.toLocaleString(undefined, { maximumFractionDigits: 2 })}% PROD4ME fee.
+                  </p>
+                )}
                 <label className="mt-2 block text-xs font-bold text-muted-foreground">
                   Message (optional)
                   <input

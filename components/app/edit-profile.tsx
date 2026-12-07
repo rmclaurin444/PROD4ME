@@ -52,10 +52,10 @@ export function EditProfile({
     try {
       // uploads: presign → PUT → return the object key
       const presign = async (kind: 'avatar' | 'banner', file: File) => {
-        const res = await fetch('/api/uploads/presign', {
+        const res = await fetch('/api/uploads/sign', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind, contentType: file.type || 'image/webp' }),
+          body: JSON.stringify({ kind, contentType: file.type || 'image/webp', size: file.size }),
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error ?? 'Could not prepare upload')

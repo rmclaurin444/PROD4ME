@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Bell,
+  Banknote,
   Bookmark,
   CheckCircle2,
   ChevronLeft,
@@ -40,6 +42,8 @@ const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   OFFER_PAID: Zap,
   OFFER_EXPIRED: Clock,
   LICENSE: Download,
+  PAYOUT_FAILED: AlertTriangle,
+  PAYOUT_PAID: Banknote,
 }
 
 export type InboxTab = 'notifications' | 'messages'

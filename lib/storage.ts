@@ -1,21 +1,68 @@
-import * as Minio from 'minio'
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { getAppUrl } from './app-url.ts'
 
-// MINIO_ENDPOINT may be given as a bare host or a full URL (Railway bucket
-// variables are URLs) — strip the scheme and any path.
-const endPoint = (process.env.MINIO_ENDPOINT ?? 'localhost').replace(/^https?:\/\//, '').replace(/\/.*$/, '')
-const port = Number(process.env.MINIO_PORT ?? 9000)
-const useSSL = process.env.MINIO_USE_SSL === 'true'
-// Railway Buckets: region from the bucket's credentials, virtual-hosted-style
-// URLs (MINIO_PATH_STYLE=false). Local MinIO: us-east-1, path-style.
-const region = process.env.MINIO_REGION || 'us-east-1'
-const pathStyle = process.env.MINIO_PATH_STYLE !== 'false'
-// MEDIA_PROXY=1 (Railway): buckets are private, so images are served through
-// the /api/media redirect route instead of direct bucket URLs.
+// ─── Cloudflare R2 — the only storage backend (S3-compatible) ─────────────────
+// SERVER-ONLY module: the S3 client holds the R2 credentials, so this file
+// must never be imported by a client component ("use client") — secrets would
+// ship to the browser. All uploads go browser → presigned URL → R2 directly;
+// the server only signs, verifies and deletes.
+//
+// R2 always uses HTTPS, path-style URLs and the region string "auto".
+
+// R2_ENDPOINT may be given as a bare host or a full URL — strip the scheme
+// and any path.
+const endPoint = (process.env.R2_ENDPOINT ?? '').replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+const region = process.env.R2_REGION || 'auto'
+// MEDIA_PROXY=1: images are served through the /api/media redirect route
+// instead of direct bucket URLs (for deployments whose public bucket has no
+// public host).
 const mediaProxy = process.env.MEDIA_PROXY === '1'
 
-export const BUCKET_AUDIO = process.env.MINIO_BUCKET_AUDIO ?? 'beat-audio'
-export const BUCKET_ARTWORK = process.env.MINIO_BUCKET_ARTWORK ?? 'beat-artwork'
+let client: S3Client | null = null
+
+function getClient(): S3Client {
+  if (!client) {
+    if (!endPoint || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+      throw new Error(
+        'R2 storage is not configured — set R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (see .env.example)'
+      )
+    }
+    client = new S3Client({
+      region,
+      endpoint: `https://${endPoint}`,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+      forcePathStyle: true,
+    })
+  }
+  return client
+}
+
+// Private bucket for beat audio (served only through presigned URLs).
+export const BUCKET_AUDIO = process.env.R2_PRIVATE_BUCKET ?? ''
+// Public bucket for artwork, avatars, banners and playlist covers.
+export const BUCKET_ARTWORK = process.env.R2_PUBLIC_BUCKET ?? ''
+
+/** Cleaned base of R2_PUBLIC_URL (or the account endpoint as a fallback). */
+function publicBase(): string {
+  const raw = process.env.R2_PUBLIC_URL
+  if (raw) {
+    const host = raw.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '')
+    if (host) return `https://${host}`
+  }
+  return `https://${endPoint}/${BUCKET_ARTWORK}`
+}
 
 export const AUDIO_MIME_TYPES = [
   'audio/mpeg',
@@ -38,36 +85,61 @@ export const ARTWORK_MIME_TYPES = [
   'video/webm',
 ]
 
-export const MAX_AUDIO_BYTES = 250 * 1024 * 1024
-export const MAX_ARTWORK_BYTES = 20 * 1024 * 1024
-export const IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-
-let client: Minio.Client | null = null
-
-function getClient() {
-  if (!client) {
-    client = new Minio.Client({
-      endPoint,
-      port,
-      useSSL,
-      region,
-      pathStyle,
-      accessKey: process.env.MINIO_ACCESS_KEY ?? 'minioadmin',
-      secretKey: process.env.MINIO_SECRET_KEY ?? 'minioadmin',
-    })
-  }
-  return client
+/** Per-kind upload rules enforced by POST /api/uploads/sign. */
+interface UploadRule {
+  bucket: string
+  prefix: string
+  mimes: string[]
+  maxBytes: number
+  producersOnly: boolean
 }
 
-export function buildKey(kind: 'audio' | 'artwork' | 'avatars' | 'banners', userId: string, ext: string) {
+export type UploadKind = 'audio' | 'artwork' | 'avatar' | 'banner'
+
+export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
+  audio: {
+    get bucket() { return BUCKET_AUDIO },
+    prefix: 'audio',
+    mimes: ['audio/mpeg', 'audio/wav', 'audio/x-wav'],
+    maxBytes: 100 * 1024 * 1024,
+    producersOnly: true,
+  },
+  artwork: {
+    get bucket() { return BUCKET_ARTWORK },
+    prefix: 'artwork',
+    mimes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4'],
+    maxBytes: 25 * 1024 * 1024,
+    producersOnly: false,
+  },
+  avatar: {
+    get bucket() { return BUCKET_ARTWORK },
+    prefix: 'avatars',
+    mimes: ['image/jpeg', 'image/png', 'image/webp'],
+    maxBytes: 5 * 1024 * 1024,
+    producersOnly: false,
+  },
+  banner: {
+    get bucket() { return BUCKET_ARTWORK },
+    prefix: 'banners',
+    mimes: ['image/jpeg', 'image/png', 'image/webp'],
+    maxBytes: 5 * 1024 * 1024,
+    producersOnly: false,
+  },
+}
+
+export const MAX_AUDIO_BYTES = UPLOAD_RULES.audio.maxBytes
+export const MAX_ARTWORK_BYTES = UPLOAD_RULES.artwork.maxBytes
+export const IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
+export const MAX_IMAGE_BYTES = UPLOAD_RULES.avatar.maxBytes
+
+export function buildKey(kind: string, userId: string, ext: string) {
   const safeExt = ext.replace(/^\./, '').toLowerCase() || 'bin'
   const id = crypto.randomUUID()
   if (kind === 'avatars' || kind === 'banners') return `${kind}/${userId}/${id}.${safeExt}`
   return `${kind}/${userId}/${id}.${safeExt}`
 }
 
-/** Key prefixes the /api/media route may serve (artwork bucket only). */
+/** Key prefixes the /api/media route may serve (public bucket only). */
 export const MEDIA_KEY_PREFIXES = ['artwork/', 'avatars/', 'banners/'] as const
 
 export function isMediaKey(key: string): boolean {
@@ -79,39 +151,106 @@ export function isMediaKey(key: string): boolean {
   )
 }
 
+/** True when a key was minted by buildKey for this user and kind prefix
+ *  (`audio/{userId}/…`). Save routes use it to reject keys that point at
+ *  another user's objects. */
+export function keyBelongsTo(key: string, prefix: string, userId: string): boolean {
+  return (
+    key.startsWith(`${prefix}/${userId}/`) &&
+    !key.includes('..') &&
+    !key.includes('//') &&
+    !key.includes('\\')
+  )
+}
+
 /**
  * Browser-facing URL for a public image (artwork, avatars, banners, playlist
  * covers). Every caller goes through here.
- *  - MEDIA_PROXY=1 (Railway, private buckets): `${APP_URL}/api/media/<key>`,
- *    which 302-redirects to a short-lived presigned GET.
- *  - MINIO_PUBLIC_ENDPOINT: legacy public-host mode (bucket name in the path);
- *    not used on Railway.
- *  - otherwise: the local MinIO endpoint (artwork bucket is public-read).
+ *  - MEDIA_PROXY=1: `${APP_URL}/api/media/<key>`, which 302-redirects to a
+ *    short-lived presigned GET (for deployments whose public bucket has no
+ *    public host).
+ *  - otherwise: R2_PUBLIC_URL — the custom domain bound to the public bucket
+ *    (keys are served at the root of the domain), or the account endpoint as
+ *    a fallback.
  */
-export function publicUrl(bucket: string, key: string) {
+export function getPublicUrl(key: string): string {
   if (mediaProxy) {
     const encoded = key.split('/').map(encodeURIComponent).join('/')
     return `${getAppUrl()}/api/media/${encoded}`
   }
-  const publicHost = process.env.MINIO_PUBLIC_ENDPOINT
-  if (publicHost) return `https://${publicHost.replace(/^https?:\/\//, '')}/${bucket}/${key}`
-  const protocol = useSSL ? 'https' : 'http'
-  const portSuffix = useSSL && port === 443 ? '' : `:${port}`
-  return `${protocol}://${endPoint}${portSuffix}/${bucket}/${key}`
+  return `${publicBase()}/${key}`
 }
 
+/** Legacy alias — callers pass the (public) bucket plus the key. */
+export function publicUrl(_bucket: string, key: string): string {
+  return getPublicUrl(key)
+}
+
+/** Presigned PUT for a direct browser upload. The browser PUTs the file to
+ *  this URL within 10 minutes. Size and MIME are validated in the sign route
+ *  (a presigned PUT cannot itself bound the body size). */
+export async function getUploadUrl(options: {
+  bucket: string
+  key: string
+  contentType?: string
+  /** Validated by the caller (POST /api/uploads/sign); documented, not encoded in the URL. */
+  maxBytes?: number
+}): Promise<string> {
+  const command = new PutObjectCommand({
+    Bucket: options.bucket,
+    Key: options.key,
+    ContentType: options.contentType,
+  })
+  return getSignedUrl(getClient(), command, { expiresIn: 600 })
+}
+
+/** Presigned GET for a private object (beat audio). Feed playback uses 3600s;
+ *  downloads use shorter expiries. */
+export async function getPrivateUrl(
+  key: string,
+  expiresInSeconds = 3600,
+  bucket: string = BUCKET_AUDIO
+): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: bucket, Key: key })
+  return getSignedUrl(getClient(), command, { expiresIn: expiresInSeconds })
+}
+
+/** Legacy alias with the old argument order. */
+export async function presignDownload(bucket: string, key: string, expirySeconds = 3600) {
+  return getPrivateUrl(key, expirySeconds, bucket)
+}
+
+/** Presigned GET that forces a browser download with a friendly filename. */
+export async function presignAttachmentDownload(
+  bucket: string,
+  key: string,
+  expirySeconds = 300,
+  filename: string
+) {
+  const command = new GetObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${filename}"`,
+  })
+  return getSignedUrl(getClient(), command, { expiresIn: expirySeconds })
+}
+
+/** Legacy alias (15-minute expiry kept for existing callers). */
 export async function presignUpload(bucket: string, key: string, expirySeconds = 900) {
-  return getClient().presignedPutObject(bucket, key, expirySeconds)
+  const command = new PutObjectCommand({ Bucket: bucket, Key: key })
+  return getSignedUrl(getClient(), command, { expiresIn: expirySeconds })
 }
 
 /** Server-side direct upload (dev seeding tools); browsers use presigned PUTs. */
 export async function putObject(bucket: string, key: string, body: Buffer, contentType: string) {
-  return getClient().putObject(bucket, key, body, undefined, { 'Content-Type': contentType })
+  return getClient().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }))
 }
 
 /** Server-side copy within a bucket — no bytes flow through Node. */
 export async function copyObject(bucket: string, targetKey: string, sourceKey: string) {
-  return getClient().copyObject(bucket, targetKey, `/${bucket}/${sourceKey}`)
+  return getClient().send(
+    new CopyObjectCommand({ Bucket: bucket, Key: targetKey, CopySource: `/${bucket}/${sourceKey}` })
+  )
 }
 
 /** Lists object keys+sizes under a prefix (dev audio pool). */
@@ -119,39 +258,28 @@ export async function listObjectEntries(
   bucket: string,
   prefix: string
 ): Promise<{ key: string; size: number }[]> {
-  const stream = getClient().listObjectsV2(bucket, prefix, true)
   const out: { key: string; size: number }[] = []
-  for await (const obj of stream) {
-    if (obj.name) out.push({ key: obj.name, size: obj.size ?? 0 })
-  }
+  let token: string | undefined
+  do {
+    const res = await getClient().send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token })
+    )
+    for (const obj of res.Contents ?? []) {
+      if (obj.Key) out.push({ key: obj.Key, size: obj.Size ?? 0 })
+    }
+    token = res.IsTruncated ? res.NextContinuationToken : undefined
+  } while (token)
   return out
 }
 
-export async function presignDownload(bucket: string, key: string, expirySeconds = 3600) {
-  return getClient().presignedGetObject(bucket, key, expirySeconds)
+export async function deleteObject(options: { bucket: string; key: string }) {
+  return getClient().send(new DeleteObjectCommand({ Bucket: options.bucket, Key: options.key }))
 }
 
-export async function presignAttachmentDownload(
-  bucket: string,
-  key: string,
-  expirySeconds = 300,
-  filename: string
-) {
-  return getClient().presignedGetObject(
-    bucket,
-    key,
-    expirySeconds,
-    { 'response-content-disposition': `attachment; filename="${filename}"` }
-  )
-}
-
-export async function deleteObject(bucket: string, key: string) {
-  return getClient().removeObject(bucket, key)
-}
-
-export async function objectExists(bucket: string, key: string) {
+/** HeadObject — used to verify an uploaded object exists before saving its key. */
+export async function objectExists(bucket: string, key: string): Promise<boolean> {
   try {
-    await getClient().statObject(bucket, key)
+    await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
     return true
   } catch {
     return false
@@ -165,9 +293,7 @@ export function extensionFromMime(mime: string) {
     'audio/wav': 'wav',
     'audio/x-wav': 'wav',
     'audio/aiff': 'aiff',
-    'audio/x-aiff': 'aiff',
     'audio/flac': 'flac',
-    'audio/x-flac': 'flac',
     'image/png': 'png',
     'image/jpeg': 'jpg',
     'image/jpg': 'jpg',

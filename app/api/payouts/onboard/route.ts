@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAppUrl } from '@/lib/app-url'
-import { assertHttpsAppUrl, createOnboardingLink, ensureConnectedAccount } from '@/lib/payouts'
-import { requirePayoutsProducer, stripeFailure } from '@/lib/payouts-route'
+import { assertHttpsAppUrl, createOnboardingLink, ensureConnectedAccount, onboardingUrlHelp } from '@/lib/payouts'
+import { requirePayoutsProducer, stripeErrorSummary, stripeFailure } from '@/lib/payouts-route'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,6 +26,13 @@ export async function POST() {
     const url = await createOnboardingLink(stripe, accountId, appUrl, producer.payoutsStatus === 'ACTIVE')
     return NextResponse.json({ url })
   } catch (error) {
+    // A rejected return URL is a configuration problem, not a transient one:
+    // say what to change instead of "try again in a moment".
+    const help = onboardingUrlHelp(error, appUrl)
+    if (help) {
+      console.error(`Starting payout setup failed: ${stripeErrorSummary(error)}`)
+      return NextResponse.json({ error: help }, { status: 409 })
+    }
     return stripeFailure('Starting payout setup', error)
   }
 }

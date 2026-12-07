@@ -47,42 +47,39 @@ Outside Railway you'll use **Resend** (email), **Stripe** (test mode, with **Str
 
 ---
 
-## 2. Create the storage buckets
+## 2. Create the storage buckets (Cloudflare R2)
 
-Railway Buckets are **private**: there are no public bucket URLs. PROD4ME handles this:
+PROD4ME stores files in [Cloudflare R2](https://developers.cloudflare.com/r2/) (S3-compatible) through the AWS S3 SDK (`lib/storage.ts`):
 
-- **Images** (artwork, avatars, banners, playlist covers) load through `GET /api/media/<key>`, which replies with a 302 redirect to a presigned URL that's valid for 1 hour. This is turned on with `MEDIA_PROXY=1`.
-- **Audio** is never served by that route. It's only reachable through the existing presigned URLs for playback and license downloads.
+- **Audio** lives in a private bucket and is only reachable through presigned URLs (playback and license downloads).
+- **Images** (artwork, avatars, banners, playlist covers) live in a public bucket served through a custom domain (`R2_PUBLIC_URL`). If you skip the custom domain, set `MEDIA_PROXY=1` instead and images load through `GET /api/media/<key>`, which replies with a 302 redirect to a presigned URL valid for 1 hour.
 
-### 2a. Create two buckets
+### 2a. Create the buckets and token
 
-1. In the project, click **+ Create → Bucket**. Name it `prod4me-audio`. Pick the **same region** you'll run the web service in.
-2. Create a second bucket named `prod4me-artwork` in the same region.
-3. Open each bucket's **Credentials** tab. You'll see values such as the endpoint, access key ID, secret access key, region, and bucket name. The exact variable names are shown on that tab, typically `ENDPOINT`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `REGION`, and `BUCKET`.
-
-> **If each bucket has its own access key:** the app uses one key pair (`MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`) for both buckets. If the artwork bucket's key can't access the audio bucket (uploads of audio fail with `AccessDenied`), use **one bucket for both**: set `MINIO_BUCKET_AUDIO` and `MINIO_BUCKET_ARTWORK` to the same bucket name. This is safe. Audio keys start with `audio/` and the media route only serves `artwork/`, `avatars/`, and `banners/`, so audio stays private.
+1. Cloudflare dashboard → **R2** → **Create bucket**: `prod4me-private` (beat audio) and `prod4me-public` (images).
+2. On `prod4me-public`: **Settings → Public access → Custom domain** — connect a domain on your Cloudflare zone (e.g. `media.prod4me.win`). DNS is automatic, and keys are served at the root of that domain. This value becomes `R2_PUBLIC_URL`.
+3. **R2 → Manage R2 API tokens → Create API Token**, scope *Object Read & Write* to both buckets. Note the **Access Key ID**, **Secret Access Key**, and the account endpoint `https://<accountid>.r2.cloudflarestorage.com`.
 
 ### 2b. Apply the CORS rule
 
-Browsers upload directly to the bucket (presigned PUT) and play audio from it, so both buckets need a CORS rule. The rule is in [`docs/bucket-cors.json`](docs/bucket-cors.json).
+Browsers upload directly to the buckets (presigned PUT) and play audio from them, so both buckets need a CORS rule. The rule is in [`docs/bucket-cors.json`](docs/bucket-cors.json).
 
-1. Edit `docs/bucket-cors.json` and replace `https://prod4me.studio` with your real `APP_URL`. Add your `*.up.railway.app` domain as a second origin too if you'll use it. Keep `http://localhost:3000` only if you want to test against the production buckets from your computer.
-2. Apply it with the AWS CLI (it works with any S3-compatible storage). Install it from https://aws.amazon.com/cli/, then run this for **each** bucket (Git Bash or macOS/Linux terminal), with values from that bucket's Credentials tab:
+1. Edit `docs/bucket-cors.json` and replace `https://prod4me.studio` with your real `APP_URL`.
+2. Apply it with the AWS CLI (it works with any S3-compatible storage). Install it from https://aws.amazon.com/cli/, then run this for **each** bucket (Git Bash or macOS/Linux terminal), with the token's credentials:
    ```bash
    export AWS_ACCESS_KEY_ID="<access key id>"
    export AWS_SECRET_ACCESS_KEY="<secret access key>"
    aws s3api put-bucket-cors \
      --bucket "<bucket name>" \
      --cors-configuration file://docs/bucket-cors.json \
-     --endpoint-url "<endpoint, e.g. https://...>" \
-     --region "<region>"
+     --endpoint-url "https://<accountid>.r2.cloudflarestorage.com" \
+     --region auto
 
    # check it
-   aws s3api get-bucket-cors --bucket "<bucket name>" --endpoint-url "<endpoint>" --region "<region>"
+   aws s3api get-bucket-cors --bucket "<bucket name>" --endpoint-url "https://<accountid>.r2.cloudflarestorage.com" --region auto
    ```
-   If the bucket's page in Railway has its own CORS setting, you can enter the same rule there instead.
 
-> Buckets are created by hand here. The app never creates buckets or changes bucket policies at runtime. The `minio-init` container in `docker-compose.yml` is for local development only.
+> Buckets are created by hand here. The app never creates buckets or changes bucket policies at runtime.
 
 ---
 
@@ -118,7 +115,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ### 3c. Set the variables
 
-Open the `prod4me` service, go to the **Variables** tab, and use **Raw Editor** to paste the block below, then fill in the values. `${{ ... }}` are Railway references. Railway replaces them with the other service's value, so they stay in sync. Replace `ArtworkBucket` / `AudioBucket` with your bucket service names exactly as they appear in Railway, and use the variable names their Credentials tabs show.
+Open the `prod4me` service, go to the **Variables** tab, and use **Raw Editor** to paste the block below, then fill in the values. `${{ ... }}` are Railway references. Railway replaces them with the other service's value, so they stay in sync.
 
 ```env
 # core
@@ -129,17 +126,14 @@ APP_URL=https://prod4me.studio
 CRON_SECRET=<generated above>
 ADMIN_EMAILS=you@example.com
 
-# storage (Railway Buckets)
-MINIO_ENDPOINT=${{ ArtworkBucket.ENDPOINT }}
-MINIO_ACCESS_KEY=${{ ArtworkBucket.ACCESS_KEY_ID }}
-MINIO_SECRET_KEY=${{ ArtworkBucket.SECRET_ACCESS_KEY }}
-MINIO_REGION=${{ ArtworkBucket.REGION }}
-MINIO_BUCKET_AUDIO=${{ AudioBucket.BUCKET }}
-MINIO_BUCKET_ARTWORK=${{ ArtworkBucket.BUCKET }}
-MINIO_PORT=443
-MINIO_USE_SSL=true
-MINIO_PATH_STYLE=false
-MEDIA_PROXY=1
+# storage (Cloudflare R2 — step 2)
+R2_ENDPOINT=https://<accountid>.r2.cloudflarestorage.com
+R2_ACCESS_KEY_ID=<R2 token access key id>
+R2_SECRET_ACCESS_KEY=<R2 token secret>
+R2_PRIVATE_BUCKET=prod4me-private
+R2_PUBLIC_BUCKET=prod4me-public
+R2_PUBLIC_URL=https://media.prod4me.win
+# MEDIA_PROXY=1   # instead of R2_PUBLIC_URL, if the public bucket has no custom domain
 
 # email (step 5)
 RESEND_API_KEY=re_...
@@ -153,9 +147,12 @@ EMAIL_CHECK_URL=http://email-validator.railway.internal:8080
 # payments, test mode (step 6)
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
-# producer payouts, Stripe Connect (step 6b)
+# producer payouts, Stripe Connect (steps 6b-2 and 6b-3)
 STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
-PLATFORM_FEE_PERCENT=10
+STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET=whsec_...
+# optional: the platform fee is set in the dev panel (Platform fee section)
+# and stored in the database; this is only the fallback (default 12)
+PLATFORM_FEE_PERCENT=12
 
 # optional: phone verification
 # TWILIO_ACCOUNT_SID=AC...
@@ -169,7 +166,7 @@ PLATFORM_FEE_PERCENT=10
 
 Notes:
 - `DATABASE_URL` must be the **private** URL (`pgvector.DATABASE_URL`, not `DATABASE_PUBLIC_URL`). It's faster and doesn't cost egress.
-- `MINIO_ENDPOINT` can be a full URL. The app strips `https://` itself.
+- `R2_ENDPOINT` can be a full URL. The app strips `https://` itself.
 - Every variable is described in [`.env.example`](.env.example).
 - **If a required variable is missing, the server refuses to start** and the deploy log shows one message listing all of them, for example:
   ```
@@ -286,6 +283,12 @@ It doesn't prove an inbox exists. The verification link still does that. If the 
 
 ## 5c. Self-hosted email (FreeResend + Amazon SES)
 
+> **Status: evaluated, built, and deliberately not in use.** PROD4ME sends through **Resend** (step 5). The code path below is finished and tested, but switched off — `RESEND_BASE_URL` is unset, so nothing here runs and **no AWS account is required**. It was left in place as an escape hatch, not as work in progress.
+>
+> **Why Resend won.** FreeResend needs an always-on service plus its own Postgres (~$10–15/month on Railway) to save ~$0.10 per 1,000 emails. Resend's free tier covers a few thousand emails a month; the break-even is somewhere north of **100k emails/month**, which is far above current volume. The bigger objection is that SES bounce and complaint notifications can't reach FreeResend in this private setup (5c-5, note 6), and AWS suspends SES accounts over bounce rates — so the deliverability blind spot arrives exactly at the volume that would justify switching.
+>
+> **Revisit when** monthly volume approaches ~100k, or AWS is already in use for other infrastructure. If so, fix the bounce webhook first.
+
 This step is **optional**. Resend (step 5) works on its own. FreeResend is a self-hosted, open-source service that accepts the same API calls as Resend and delivers mail through **Amazon SES**, which is much cheaper at volume. Switching between the two only takes environment variables, so you can keep Resend running while SES is set up and approved, and switch back at any time.
 
 **How it fits together:**
@@ -313,7 +316,7 @@ The first build takes a few minutes (it runs `npm ci` and `next build` inside th
 | Where | What |
 |---|---|
 | `http://localhost:3100` | FreeResend's dashboard (port 3000 is `next dev`) |
-| `127.0.0.1:5433` | its Postgres, separate from PROD4ME's on 5432 |
+| `127.0.0.1:5434` | its Postgres, separate from PROD4ME's |
 
 1. Create the admin user once: `curl -X POST http://localhost:3100/api/setup`
 2. Log in with `FREERESEND_ADMIN_EMAIL` / `FREERESEND_ADMIN_PASSWORD` from your `.env` (defaults are in `docker-compose.yml`).
@@ -327,7 +330,13 @@ The first build takes a few minutes (it runs `npm ci` and `next build` inside th
 
 **What local mode can and cannot do.** The dashboard, the database, API keys and the request path are all real, so this is the cheapest way to confirm PROD4ME talks to FreeResend correctly. **Delivery is not local**: `POST /api/emails` refuses any domain SES hasn't verified (`{"error":"Domain not verified"}`), so sending still needs the AWS credentials from 5c-3 in your `.env`. Without them the dashboard runs fine and sends fail.
 
-Stop it again with `docker compose --profile freeresend down` (add `-v` to drop its database).
+Stop **just** these three again with:
+
+```bash
+docker compose --profile freeresend rm -sf freeresend freeresend-db freeresend-db-init
+```
+
+> Do **not** use `docker compose --profile freeresend down` for this. `down` is project-wide and ignores the profile: it tears down `postgres` and `email-validator` too. Add `docker volume rm prod4me_freeresend-db-data` if you also want FreeResend's database gone.
 
 Nothing from FreeResend is committed to this repo: the image is built straight from git. Set `FREERESEND_CONTEXT` and `FREERESEND_SCHEMA_URL` in `.env` to build from your own fork instead (see `.env.example`).
 
@@ -598,11 +607,32 @@ Producers' payout status is kept current by a second webhook with its own secret
    STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
    PLATFORM_FEE_PERCENT=10
    ```
-   This is a different secret from `STRIPE_WEBHOOK_SECRET` (the payment webhook in step 6). With `STRIPE_SECRET_KEY` set, the server refuses to start without `STRIPE_CONNECT_WEBHOOK_SECRET`. `PLATFORM_FEE_PERCENT` is optional (default 10, allowed 0–50); a value outside that range also stops the server at startup.
+   This is a different secret from `STRIPE_WEBHOOK_SECRET` (the payment webhook in step 6). With `STRIPE_SECRET_KEY` set, the server refuses to start without `STRIPE_CONNECT_WEBHOOK_SECRET`. `PLATFORM_FEE_PERCENT` is optional (default 12, allowed 0–50); a value outside that range also stops the server at startup. The live fee is edited in the dev panel (**Platform fee** section) and stored in the database — this variable is only the fallback when no value has been saved there yet.
 6. Make sure the **payment** webhook from step 6 also sends `charge.refunded`.
 7. Redeploy.
 
-### 6b-3. Test producer onboarding (test data)
+### 6b-3. Create the payout event destination
+
+Payouts — automatic ones from Stripe's schedule and manual cash-outs alike — are tracked by a **third** webhook. Payouts don't trigger Accounts v2 (thin) events; they only trigger classic `payout.*` events, and they happen **on connected accounts**, so the destination needs the scope **Connected accounts**.
+
+1. In **Developers → Webhooks** (Workbench), click **Create an event destination** again.
+2. **Payload style:** **Classic** (the full event JSON, not thin notifications).
+3. **Events from:** **Connected accounts**.
+4. **Events to send** (these are the events `app/api/webhooks/stripe-connect-payouts/route.ts` handles):
+   - `payout.created`
+   - `payout.updated`
+   - `payout.paid`
+   - `payout.failed`
+   - `payout.canceled`
+5. **Destination type:** Webhook endpoint. **Endpoint URL:** `https://prod4me.studio/api/webhooks/stripe-connect-payouts` (your `APP_URL` + `/api/webhooks/stripe-connect-payouts`).
+6. Reveal the **Signing secret** (`whsec_...`) and set it next to the other Stripe variables:
+   ```env
+   STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET=whsec_...
+   ```
+   With `STRIPE_SECRET_KEY` set, the server refuses to start without it too. Webhooks don't move money — they report it; these events keep each producer's payout history, notifications and status current.
+7. Optional: set the platform fee and the minimum paid price in the dev panel (**Platform fee** section). Default: 12% fee, $5 minimum. The fee applies to new checkouts only.
+
+### 6b-4. Test producer onboarding (test data)
 
 1. Log in as a **producer** and open **Dashboard**. The **Payouts** card shows **Not set up**.
 2. Click **Set up payouts**. You're sent to Stripe's onboarding page. Use Stripe's test values:
@@ -616,7 +646,26 @@ Producers' payout status is kept current by a second webhook with its own secret
 5. Back in the app, **Open Stripe dashboard** opens the producer's Express dashboard (payouts, bank account, tax info). If Stripe doesn't support that link for the account, the button hides itself.
 6. Upload a **paid** beat as this producer. It should publish. A second producer who hasn't set up payouts sees **Set up payouts to sell paid beats** instead, and can still publish free beats.
 
-### 6b-4. Test a purchase end to end
+### 6b-4a. Testing payouts on localhost
+
+Stripe hosts onboarding and sends the producer back to a return URL, so the flow needs a reachable `APP_URL`. Two ways to exercise it on a dev machine:
+
+**Real onboarding through a tunnel (closest to production).** `http://localhost:3000` is accepted as `APP_URL` outside production, and Stripe is left to decide. If it refuses the return URL, the app says so and tells you to tunnel instead of failing with "try again in a moment". Run an HTTPS tunnel (ngrok, cloudflared — the Stripe CLI's `listen` does not tunnel inbound pages), point `APP_URL` at the `https://` address, restart dev, and follow 6b-4 with the test values above.
+
+**Dev panel shortcut (no Stripe, no tunnel).** `/dev` → **Payouts (dev)** lists accounts with their payout state and these per-producer actions:
+
+| Action | What it does |
+|---|---|
+| **Verify email** | Marks the email verified. Payout setup is gated on a verified email, and in dev the verification mail only goes to the console. |
+| **Enable payouts** | Sets `ACTIVE` with a fake `acct_dev_…` id. Enough to publish and list **paid** beats. |
+| **Create real Stripe test account** | The only action that calls Stripe — creates a genuine test connected account. |
+| **Reset** | Back to `NOT_STARTED`, clearing the account id. |
+
+> **"Enable payouts" does not make checkout work.** Paid checkout sends `transfer_data.destination` to Stripe, and Stripe rejects an account it doesn't know — so a fake id gets you past the publish gate only. To take a test payment end to end, do real onboarding through a tunnel.
+
+The section is hidden unless the dev tools are on (`NODE_ENV !== "production"`, or `DEV_PANEL=1`) **and** you're an admin, and every action is re-checked server-side in `app/api/dev/payouts/route.ts`.
+
+### 6b-5. Test a purchase end to end
 
 1. As an **artist**, buy the paid beat with card `4242 4242 4242 4242`.
 2. In Stripe (test mode), open **Payments** → the new payment:
@@ -626,7 +675,29 @@ Producers' payout status is kept current by a second webhook with its own secret
 4. In the app: the producer's **Payouts** card shows the earnings ("Earned this month"), the beat's **Insights** says "You earned $X after the PROD4ME fee", and the sale email shows "You earned".
 5. Repeat with an offer: artist offers → producer accepts → artist pays. The split uses the accepted amount.
 
-### 6b-5. Test a refund
+### 6b-6. Test payouts: balance, schedules and cash out (test data)
+
+After the producer has a balance (from 6b-5's purchase, which transfers their share to their connected account):
+
+1. **Balance.** The producer's Payouts card shows **Available now** and **Pending**. Recent sales sit in Pending for a few days (Stripe's rolling availability) before they can be cashed out.
+2. **Bank account.** The card shows the bank name and `•••• 1234` from Stripe's summary — the app never sees account numbers. **Change bank account** opens Stripe's hosted update page (use the test values below again).
+3. **Schedules.** The card offers **Daily (automatic)**, **Weekly on Mondays (automatic)**, and **Manual (I'll cash out)**.
+   - On **Daily/Weekly**, Stripe pays the available balance out on its own schedule. Every payout still appears in **Payout history** because the `payout.*` webhook records it.
+   - Switch to **Manual**, then **Cash out** → Confirm. The payout shows as **Pending**, then **In transit**, then **Paid** through the webhook (test mode moves fast; you can also click **Pay out** in Stripe's Dashboard under Connect → the account → Balances to force it).
+4. **Failed payouts.** During onboarding (or in the change-bank flow), enter one of Stripe's failure-test accounts — routing `110000000`:
+   - account `000111111116` → payout fails with `no_account`
+   - account `000111111113` → `account_closed`
+   - account `000222222227` → `insufficient_funds`
+   - account `000333333335` → `debit_not_authorized`
+   - account `000444444440` → `invalid_currency`
+   - account `000888888883` → **not eligible for instant payouts** (the normal test account, `000123456789`, is fine)
+   
+   Expected: the payout turns **Failed** with the reason in the producer's Payout history and inbox, the producer gets the payout-failed email (unless **Sales emails** are off in Settings), the bank shows **Needs attention**, and the card prompts them to update their bank account (payouts status becomes **Action needed**).
+5. **Instant payouts.** Only with `INSTANT_PAYOUTS_ENABLED=1` (and after the platform's instant payout daily limit is enabled in Stripe). The cash-out dialog shows the **Instant** option with Stripe's fee note; on the `000888888883` test bank it's hidden. Unset the flag and the option disappears entirely.
+6. **Optional payout hold.** Set `PAYOUT_DELAY_DAYS=2` and switch to an automatic schedule: funds then take two extra days to become available, giving a refund time to land before the money leaves. Tradeoff: producers get paid slower; PROD4ME carries less refund risk. Unset it to return to Stripe's default.
+7. **Refund after a cash-out.** Cash out the whole available balance, then refund the purchase (6b-7). The producer's balance goes negative: the card shows "You owe $X from a refund" and cash out stays blocked until new sales cover it.
+
+### 6b-7. Test a refund
 
 1. Open `/dev` as an admin → **Analytics → Payments**. Click **Refund** on the test purchase, then **Confirm refund**.
 2. Expected:
@@ -634,19 +705,21 @@ Producers' payout status is kept current by a second webhook with its own secret
    - In the app, the row shows **Refunded**, the artist no longer has the license (downloads stop), and the sale no longer counts toward revenue, earnings, receipts, leaderboard purchase points or analytics. An exclusive license goes back on sale.
 3. Refunds made directly in the Stripe Dashboard are recorded the same way through `charge.refunded`. Choose **Reverse transfer** and **Refund application fee** there too, or the platform covers the producer's share. Only **full** refunds are recorded automatically.
 
-### 6b-6. Going live
+### 6b-8. Going live
 
 1. **Activate** the Stripe account (business details, bank account for PROD4ME's own payouts).
 2. Turn **Test mode** off and complete the Connect platform profile in **live** mode as well (6b-1).
 3. Switch to live keys: set `STRIPE_SECRET_KEY=sk_live_...`. The test-mode notices disappear automatically.
-4. **Recreate both webhooks in live mode**, each with its new secret:
+4. **Recreate all three webhooks in live mode**, each with its new secret:
    - the payment endpoint (`/api/webhooks/stripe`, step 6) → `STRIPE_WEBHOOK_SECRET`
    - the Connect event destination (`/api/webhooks/stripe-connect`, 6b-2) → `STRIPE_CONNECT_WEBHOOK_SECRET`
-5. **Producers must onboard again in live mode.** Test connected accounts don't carry over to live mode. Before switching, reset every producer's test account in the database, then redeploy:
+   - the payout event destination (`/api/webhooks/stripe-connect-payouts`, 6b-3) → `STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET`
+5. **Producers must onboard again in live mode.** Test connected accounts don't carry over to live mode, and neither do payout schedules — producers reconnect and pick their schedule again. Before switching, reset every producer's test account in the database, then redeploy:
    ```sql
-   UPDATE "User" SET "stripeAccountId" = NULL, "payoutsStatus" = 'NOT_STARTED' WHERE "stripeAccountId" IS NOT NULL;
+   UPDATE "User" SET "stripeAccountId" = NULL, "payoutsStatus" = 'NOT_STARTED', "payoutSchedule" = 'DAILY' WHERE "stripeAccountId" IS NOT NULL;
+   DELETE FROM "Payout";
    ```
-   (Run it with `railway connect pgvector`.) Until a producer sets up payouts again, their paid beats show "This producer isn't accepting payments yet."
+   (Run them with `railway connect pgvector`.) Until a producer sets up payouts again, their paid beats show "This producer isn't accepting payments yet." — and their payout history starts empty in live mode.
 6. Make one small real purchase and refund it to confirm the live setup.
 
 ---
@@ -710,7 +783,7 @@ This checks presigned uploads, presigned downloads, and the media redirect again
 4. **Playback (presigned GET):** the beat plays in the feed.
 5. **License download (presigned GET with attachment):** buy the beat as an artist (step 8) and download the license file.
 
-If uploads fail with `SignatureDoesNotMatch` or the wrong host, check `MINIO_PATH_STYLE=false`, `MINIO_REGION`, `MINIO_PORT=443`, and `MINIO_USE_SSL=true`.
+If uploads fail with `SignatureDoesNotMatch` or the wrong host, check `R2_ENDPOINT` (the account-specific `https://<accountid>.r2.cloudflarestorage.com`), the token credentials, and the bucket names in `R2_PRIVATE_BUCKET` / `R2_PUBLIC_BUCKET`.
 
 ---
 
@@ -721,7 +794,7 @@ Use two browsers, or one normal and one private window, so you have a producer a
 - [ ] Signup email check: `name@gmial.com` suggests `name@gmail.com`; a made-up domain and a throwaway address (e.g. `@mailinator.com`) are rejected
 - [ ] Sign up and verify the email (link arrives; the pending screen moves on by itself)
 - [ ] Log out, then log in with **email**, then with **username**
-- [ ] Producer: **Dashboard → Payouts → Set up payouts**, finish Stripe's test onboarding, and the card shows **Active** (6b-3)
+- [ ] Producer: **Dashboard → Payouts → Set up payouts**, finish Stripe's test onboarding, and the card shows **Active** (6b-4)
 - [ ] Producer: upload a beat (audio and artwork both reach 100%)
 - [ ] A producer without payouts can publish a free beat but not a paid one; artists see "This producer isn't accepting payments yet." on that producer's paid beats
 - [ ] Feed loads; the beat plays; staying on it for 3+ seconds counts a stream (check Insights)
@@ -729,6 +802,8 @@ Use two browsers, or one normal and one private window, so you have a producer a
 - [ ] Like and comment on a beat
 - [ ] Artist makes an offer → producer counters → artist accepts → **Pay** with `4242 4242 4242 4242` → the license appears in the artist's library → license download works
 - [ ] In Stripe, that payment shows the **application fee** and a **transfer** to the producer's connected account; the producer's Payouts card shows the earnings
+- [ ] Producer: the Payouts card shows **Available now / Pending**, the bank's last 4 digits, and the schedule choice (6b-6); switching to **Manual** enables **Cash out**
+- [ ] Producer: a cash-out appears in **Payout history** as Pending, then Paid; a failed test payout (bank `000111111113`) shows the reason, the inbox notification, and the "update your bank account" prompt
 - [ ] Admin: `/dev` → Analytics → Payments → **Refund** the test purchase → Stripe shows the transfer reversed and fee refunded; the license download stops
 - [ ] The test-mode notice shows in the purchase modal and on the Pay screen
 - [ ] After paying: the artist gets one receipt email, and the producer gets one sale email (both say "Test mode: no real money was charged.")

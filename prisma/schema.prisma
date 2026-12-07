@@ -19,6 +19,32 @@ enum PayoutsStatus {
   ACTION_REQUIRED
 }
 
+// Prompt 18: how the producer gets paid out of their Stripe balance.
+// DAILY / WEEKLY are automatic (Stripe's rolling schedule); MANUAL keeps
+// funds in the balance until the producer cashes out through the Payouts API.
+// Default WEEKLY (Prompt 19): each payout costs PROD4ME a Stripe Connect fee,
+// so fewer payouts cost less — producers can still pick Daily or Manual.
+enum PayoutSchedule {
+  DAILY
+  WEEKLY
+  MANUAL
+}
+
+// Prompt 18: how a payout travels to the bank (Payouts API `method`).
+enum PayoutMethod {
+  STANDARD
+  INSTANT
+}
+
+// Prompt 18: the Payout object's lifecycle (Payouts API `status`).
+enum PayoutStatus {
+  PENDING
+  IN_TRANSIT
+  PAID
+  FAILED
+  CANCELED
+}
+
 enum LicenseType {
   NON_EXCLUSIVE
   EXCLUSIVE
@@ -86,6 +112,8 @@ model User {
   // bank details live only at Stripe.
   stripeAccountId    String?  @unique
   payoutsStatus      PayoutsStatus @default(NOT_STARTED)
+  // Prompt 18: payout schedule (mirrors the Balance Settings API schedule)
+  payoutSchedule     PayoutSchedule @default(WEEKLY)
 
   verificationTokens VerificationToken[]
   interests  Tag[] @relation("UserInterests")
@@ -113,6 +141,7 @@ model User {
   sales     Payment[] @relation("ProducerSales")
   licenses  License[]
   emailLogs EmailLog[]
+  payouts   Payout[]
 }
 
 model Beat {
@@ -277,12 +306,27 @@ model Payment {
   // before Stripe Connect.
   applicationFeeCents   Int?
   producerAmountCents   Int?
+  // Prompt 19: the fee rate (basis points) locked in when checkout started,
+  // so changing the fee later never changes past sales or receipts.
+  feeBps                Int?
   producerId            String?
   producer              User?         @relation("ProducerSales", fields: [producerId], references: [id], onDelete: SetNull)
   refundedAt            DateTime?
   createdAt             DateTime      @default(now())
 
   @@index([producerId, status])
+}
+
+/// Prompt 19: editable runtime settings (no redeploy needed). One row per
+/// key: `platform_fee_bps` (basis points, 1200 = 12%) and
+/// `min_paid_price_cents` (500 = $5). Missing rows fall back to the
+/// PLATFORM_FEE_PERCENT env var (default 12) and $5 — see
+/// lib/platform-settings.ts.
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
 }
 
 model License {
@@ -391,4 +435,28 @@ model EmailLog {
 
   @@unique([kind, refId, userId])
   @@index([userId])
+}
+
+/// Prompt 18: one row per Stripe payout for a producer, started by the app
+/// (manual cash-out) or by Stripe's automatic schedule. Kept current by the
+/// payout webhook; bank details are only ever Stripe's summary (bank name,
+/// last 4 digits) — never account numbers.
+model Payout {
+  id             String       @id @default(cuid())
+  producerId     String
+  producer       User         @relation(fields: [producerId], references: [id], onDelete: Cascade)
+  stripePayoutId String       @unique
+  amountCents    Int
+  currency       String
+  method         PayoutMethod @default(STANDARD)
+  status         PayoutStatus @default(PENDING)
+  arrivalDate    DateTime?
+  failureMessage String?
+  // Last 4 digits of the destination bank account (from Stripe) so the
+  // "on its way to your bank ending in 1234" notification can be derived.
+  bankLast4      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([producerId, createdAt])
 }

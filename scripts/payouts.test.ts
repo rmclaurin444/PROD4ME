@@ -16,8 +16,9 @@
  *      configuration, Express dashboard, platform collects fees and covers
  *      losses), one account per producer even with concurrent first calls,
  *      reuse afterwards
- *   4) onboarding / update / dashboard Account Link parameters and the
- *      HTTPS requirement
+ *   4) onboarding / update / dashboard Account Link parameters, the APP_URL
+ *      rules (https anywhere, http://localhost outside production only) and
+ *      the advice given when Stripe rejects the return URL
  *   5) syncPayoutsStatus saves the mapped status
  *   6) refunds: recorded once, license removed, exclusive back on sale,
  *      refunded payments excluded from earnings; refund parameters reverse
@@ -103,19 +104,22 @@ const activeAccount = {
 
 // ---- 1) fee ---------------------------------------------------------------
 test('1) platform fee rounds to whole cents and stays within bounds', () => {
-  assert.equal(payouts.platformFeeCents(2500, 10), 250)
-  assert.equal(payouts.platformFeeCents(999, 10), 100) // 99.9 → 100
-  assert.equal(payouts.platformFeeCents(1005, 10), 101) // 100.5 → 101
-  assert.equal(payouts.platformFeeCents(1234, 12.5), 154) // 154.25 → 154
+  // Prompt 19: the rate is basis points (1000 bps = 10%, 1200 = 12%)
+  assert.equal(payouts.platformFeeCents(2500, 1000), 250)
+  assert.equal(payouts.platformFeeCents(999, 1000), 100) // 99.9 → 100
+  assert.equal(payouts.platformFeeCents(1005, 1000), 101) // 100.5 → 101
+  assert.equal(payouts.platformFeeCents(3000, 1200), 360) // the 12% default
+  assert.equal(payouts.platformFeeCents(1234, 1250), 154) // 154.25 → 154
   assert.equal(payouts.platformFeeCents(5000, 0), 0)
-  assert.equal(payouts.platformFeeCents(5000, 50), 2500)
-  assert.equal(payouts.platformFeeCents(0, 10), 0)
-  assert.deepEqual(payouts.splitPayment(3500, 10), { applicationFeeCents: 350, producerAmountCents: 3150 })
-  const odd = payouts.splitPayment(4999, 15)
+  assert.equal(payouts.platformFeeCents(5000, 3000), 1500)
+  assert.equal(payouts.platformFeeCents(0, 1000), 0)
+  assert.deepEqual(payouts.splitPayment(3500, 1000), { applicationFeeCents: 350, producerAmountCents: 3150 })
+  const odd = payouts.splitPayment(4999, 1500)
   assert.equal(odd.applicationFeeCents + odd.producerAmountCents, 4999)
 
-  assert.equal(payouts.parsePlatformFeePercent(undefined), 10)
-  assert.equal(payouts.parsePlatformFeePercent(''), 10)
+  // Prompt 19: the percent env var's default is 12 (the fallback fee rate)
+  assert.equal(payouts.parsePlatformFeePercent(undefined), 12)
+  assert.equal(payouts.parsePlatformFeePercent(''), 12)
   assert.equal(payouts.parsePlatformFeePercent('12.5'), 12.5)
   assert.equal(payouts.parsePlatformFeePercent('0'), 0)
   assert.equal(payouts.parsePlatformFeePercent('51'), null)
@@ -236,8 +240,36 @@ test('4) Account Links: onboarding, update, dashboard; HTTPS required', async ()
     account_dashboard: { refresh_url: `${app}/api/payouts/dashboard-link` },
   })
 
-  assert.equal(payouts.assertHttpsAppUrl(app), null)
-  assert.match(payouts.assertHttpsAppUrl('http://localhost:3000') ?? '', /https/)
+  // APP_URL rules. https is always fine. http://localhost is allowed OUTSIDE
+  // production, because refusing it made payout setup impossible on a dev
+  // machine; it is still refused in production, and any other http:// host is
+  // refused everywhere.
+  const savedEnv = process.env.NODE_ENV
+  try {
+    ;(process.env as Record<string, string>).NODE_ENV = 'development'
+    assert.equal(payouts.assertHttpsAppUrl(app), null)
+    assert.equal(payouts.assertHttpsAppUrl('http://localhost:3000'), null)
+    assert.equal(payouts.assertHttpsAppUrl('http://127.0.0.1:3000/'), null)
+    assert.match(payouts.assertHttpsAppUrl('http://staging.example.com') ?? '', /https/)
+
+    ;(process.env as Record<string, string>).NODE_ENV = 'production'
+    assert.equal(payouts.assertHttpsAppUrl(app), null)
+    assert.match(payouts.assertHttpsAppUrl('http://localhost:3000') ?? '', /https/)
+  } finally {
+    ;(process.env as Record<string, string | undefined>).NODE_ENV = savedEnv
+  }
+
+  assert.equal(payouts.isLocalAppUrl('http://localhost'), true)
+  assert.equal(payouts.isLocalAppUrl('http://127.0.0.1:3000'), true)
+  assert.equal(payouts.isLocalAppUrl('http://localhost.evil.com'), false)
+  assert.equal(payouts.isLocalAppUrl('https://prod4me.example'), false)
+
+  // A return URL Stripe rejects becomes advice, not "try again in a moment".
+  assert.match(
+    payouts.onboardingUrlHelp({ message: 'Invalid return_url: not a valid URL' }, 'http://localhost:3000') ?? '',
+    /APP_URL|tunnel/
+  )
+  assert.equal(payouts.onboardingUrlHelp({ message: 'card_declined' }, 'http://localhost:3000'), null)
 })
 
 // ---- 5) sync --------------------------------------------------------------
@@ -264,9 +296,9 @@ test('6) refunds: recorded once, license removed, exclusive back on sale, earnin
       producerId: producer.id,
     },
   })
-  const split = payouts.splitPayment(20000, 10)
+  const split = payouts.splitPayment(20000, 1000)
   const paid = async (licenseType: 'EXCLUSIVE' | 'NON_EXCLUSIVE', amountCents: number) => {
-    const s = payouts.splitPayment(amountCents, 10)
+    const s = payouts.splitPayment(amountCents, 1000)
     const payment = await prisma.payment.create({
       data: {
         stripeSessionId: `cs_test_zp_${stamp}_${licenseType}`,

@@ -24,7 +24,7 @@ A TikTok-style vertical feed for discovering and selling beats. Producers upload
 | Icons | lucide-react |
 | Database | PostgreSQL via [Prisma ORM](https://www.prisma.io) 6 |
 | Auth | [Auth.js v5](https://authjs.dev) (`next-auth`), Credentials provider, JWT sessions |
-| Object storage | [MinIO](https://min.io) (S3-compatible), run via Docker Compose |
+| Object storage | [Cloudflare R2](https://developers.cloudflare.com/r2/) (S3-compatible) |
 | Password hashing | bcryptjs |
 | Package manager | pnpm |
 
@@ -75,7 +75,7 @@ model Tag {
 No file ever passes through the Next.js server:
 
 1. Client requests a presigned URL: `POST /api/uploads/presign` (`app/api/uploads/presign/route.ts`) — validates auth, role (`PRODUCER` only), MIME type, and file size against the limits in `lib/storage.ts`.
-2. Client `PUT`s the file straight to MinIO using the presigned URL (`lib/upload-client.ts#uploadWithProgress`, XHR with progress events).
+2. Client `PUT`s the file straight to R2 using the presigned URL (`lib/upload-client.ts#uploadWithProgress`, XHR with progress events).
 3. Client computes audio duration and waveform peaks locally (Web Audio API), then `POST /api/beats` with the object key + metadata (`app/api/beats/route.ts`).
 
 Storage keys are namespaced `audio/{userId}/{uuid}.{ext}` and `artwork/{userId}/{uuid}.{ext}` (`lib/storage.ts#buildKey`). Audio is private and served via short-lived presigned GET URLs; artwork is served from a public-read bucket.
@@ -99,8 +99,9 @@ If a producer skips artwork upload, `artPreset` stores one of 6 built-in gradien
 
 - **Node.js 20+** — [download here](https://nodejs.org) (LTS is fine)
 - **pnpm** — install with `corepack enable` then `corepack prepare pnpm@latest --activate`, or `npm install -g pnpm`
-- **Docker Desktop** — [download here](https://www.docker.com/products/docker-desktop/) (runs PostgreSQL + MinIO, recommended path)
-- That's it — the database and object storage both run in Docker below. If you'd rather install PostgreSQL natively, see [Running PostgreSQL without Docker](#running-postgresql-without-docker).
+- **Docker Desktop** — [download here](https://www.docker.com/products/docker-desktop/) (runs PostgreSQL, recommended path)
+- **A Cloudflare account with R2** — object storage is not self-hosted; files live in R2 buckets (set up below and in [Deploying to Vercel](#deploying-to-vercel) step 3)
+- That's it — the database runs in Docker below, and files go straight to Cloudflare R2. If you'd rather install PostgreSQL natively, see [Running PostgreSQL without Docker](#running-postgresql-without-docker).
 
 ### 1. Environment variables
 
@@ -110,20 +111,14 @@ Copy the template and fill in the secret:
 cp .env.example .env
 ```
 
-Then edit `.env` and set `AUTH_SECRET` (any random string; generate one with `openssl rand -base64 32` — on Windows, run that in Git Bash, or just paste any long random string). The defaults for Postgres and MinIO match `docker-compose.yml`, so nothing else needs to change. The resulting file should look like:
+Then edit `.env` and set `AUTH_SECRET` (any random string; generate one with `openssl rand -base64 32` — on Windows, run that in Git Bash, or just paste any long random string). The default for Postgres matches `docker-compose.yml`, so nothing else needs to change. Storage credentials go in **`.env.local`** (gitignored): copy the `R2_*` block from [.env.example](.env.example) and fill in your Cloudflare R2 token values (endpoint, access key ID, secret, bucket names, and the public bucket's custom domain in `R2_PUBLIC_URL`). The resulting `.env` should look like:
 
 ```bash
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/prod4me"
 AUTH_SECRET="<a long random string>"
 
 # Optional — defaults shown match docker-compose.yml
-MINIO_ENDPOINT=localhost
-MINIO_PORT=9000
-MINIO_USE_SSL=false
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET_AUDIO=beat-audio
-MINIO_BUCKET_ARTWORK=beat-artwork
+# (nothing else is needed here; R2 values live in .env.local)
 ```
 
 `STRIPE_SECRET_KEY` (test mode) is optional — without it, paid checkout is disabled but everything else works.
@@ -136,7 +131,7 @@ MINIO_BUCKET_ARTWORK=beat-artwork
 pnpm install
 ```
 
-### 3. Start PostgreSQL + object storage
+### 3. Start PostgreSQL
 
 ```bash
 docker compose up -d
@@ -146,15 +141,14 @@ This starts:
 
 | Service | Container | What it runs |
 |---|---|---|
-| PostgreSQL 17 + pgvector | `prod4me-postgres` | DB `prod4me`, user `postgres`, password `postgres` — port **5432** |
-| MinIO | `prod4me-minio` | S3 API on **:9000**, console on **:9001** |
-| MinIO init | `prod4me-minio-init` | one-shot: creates the `beat-audio` (private) and `beat-artwork` (public-read) buckets |
+| PostgreSQL 17 + pgvector | `prod4me-postgres` | DB `prod4me`, user `postgres`, password `postgres` — port **5433** (not 5432, so it cannot shadow a natively installed Postgres; override with `POSTGRES_PORT`) |
+
+(Object storage is Cloudflare R2 — there is nothing to start locally, just the `R2_*` values in `.env.local`.)
 
 Verify it's healthy:
 
 ```bash
-docker compose ps          # postgres + minio should show "healthy"
-docker compose logs minio-init   # should say "MinIO initialized: buckets created..."
+docker compose ps          # postgres should show "healthy"
 ```
 
 #### Running PostgreSQL without Docker
@@ -214,7 +208,7 @@ App runs at [http://localhost:3000](http://localhost:3000).
 | `producer@test.com` | PRODUCER |
 | `artist@test.com` | ARTIST |
 
-Seeded beats reference placeholder audio keys that don't exist in MinIO, so they show "No audio" and a flat waveform until re-uploaded through the UI.
+Seeded beats reference placeholder audio keys that don't exist in R2, so they show "No audio" and a flat waveform until re-uploaded through the UI.
 
 ## Scripts
 
@@ -259,9 +253,9 @@ DATABASE_URL="<neon pooled connection string>" pnpm seed    # demo accounts + be
 
 In the Cloudflare dashboard → **R2**:
 
-1. Create two buckets: `beat-audio` and `beat-artwork`.
-2. On `beat-artwork`: Settings → **Public access** → connect the `r2.dev` subdomain (e.g. `pub-abc123.r2.dev`) — this is what serves artwork images.
-3. `beat-audio` stays private; audio is served via short-lived presigned URLs.
+1. Create two buckets: `prod4me-private` (beat audio) and `prod4me-public` (artwork, avatars, banners, playlist covers).
+2. On `prod4me-public`: Settings → **Public access** → connect a custom domain (e.g. `media.<your-domain>.com`) — this is what serves artwork images, and it becomes `R2_PUBLIC_URL`. Keys are served at the root of the domain.
+3. `prod4me-private` stays private; audio is served via short-lived presigned URLs.
 4. On **both** buckets: Settings → CORS policy — the browser must be allowed to PUT/GET cross-origin:
 
    ```json
@@ -276,7 +270,6 @@ In the Cloudflare dashboard → **R2**:
    ```
 
 5. Account-level: **R2 → Manage API tokens** → create a token with *Object Read & Write* scoped to these buckets. You get an Access Key ID + Secret (S3 credentials) and the account-specific endpoint: `https://<accountid>.r2.cloudflarestorage.com`.
-
 ### 4. Deploy on Vercel
 
 Dashboard → **Add New… → Project** → import the GitHub repo → set Environment Variables (all environments):
@@ -285,12 +278,10 @@ Dashboard → **Add New… → Project** → import the GitHub repo → set Envi
 |---|---|
 | `DATABASE_URL` | Neon pooled connection string (auto-set if provisioned via Vercel Storage) |
 | `AUTH_SECRET` | `openssl rand -base64 32` — **different from local** is fine, but changing it invalidates existing sessions |
-| `MINIO_ENDPOINT` | `<accountid>.r2.cloudflarestorage.com` (no scheme) |
-| `MINIO_PORT` | `443` |
-| `MINIO_USE_SSL` | `true` |
-| `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | R2 API token credentials |
-| `MINIO_BUCKET_AUDIO` / `MINIO_BUCKET_ARTWORK` | `beat-audio` / `beat-artwork` |
-| `MINIO_PUBLIC_ENDPOINT` | `pub-<hash>.r2.dev` — the artwork public host from step 3 |
+| `R2_ENDPOINT` | `https://<accountid>.r2.cloudflarestorage.com` (scheme optional) |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 API token credentials |
+| `R2_PRIVATE_BUCKET` / `R2_PUBLIC_BUCKET` | `prod4me-private` / `prod4me-public` |
+| `R2_PUBLIC_URL` | the artwork custom domain from step 2, e.g. `https://media.<your-domain>.com` |
 | `STRIPE_SECRET_KEY` | optional — live/test key to enable paid checkout |
 | `STRIPE_WEBHOOK_SECRET` | optional — see below |
 
@@ -323,7 +314,7 @@ lib/
   auth.ts, auth.config.ts     Auth.js configuration
   prisma.ts                   Prisma client singleton
   beats.ts                    DB → client beat shaping
-  storage.ts                  MinIO client, presigning, key building
+  storage.ts                  R2 (AWS S3 SDK) client, presigning, key building
   upload-client.ts            Browser-side upload + waveform peak computation
 
 prisma/
@@ -332,7 +323,7 @@ prisma/
   seed.mjs
 
 proxy.ts                       Route protection (Next.js 16's middleware.ts replacement)
-docker-compose.yml              PostgreSQL (pgvector) + MinIO service definitions
+docker-compose.yml              PostgreSQL (pgvector) service definition
 ```
 
 ## Recommendation Algorithm
@@ -393,8 +384,9 @@ Open `lib/recommendations/constants.ts` — `EVENT_WEIGHTS`, `DECAY_HALF_LIFE_DA
 | `P1001: can't reach database server` | Postgres isn't running — `docker compose up -d postgres` (or start your native service), and check the port/credentials in `DATABASE_URL` match |
 | `could not open extension control file .../vector.control` | pgvector isn't installed for your Postgres. Use the `pgvector/pgvector:pg17` Docker image, or install pgvector natively (see above), then rerun `pnpm exec prisma migrate deploy` |
 | `Error: P1002 / connection timed out` on first start | Postgres container is still initializing — wait ~10s and retry; check `docker compose logs postgres` |
-| Port 5432 or 9000 already in use | Another Postgres/MinIO is bound to that port. Change the **left** side of the port mapping in `docker-compose.yml` (e.g. `5433:5432`) and update `DATABASE_URL` / `MINIO_PORT` in `.env` to match |
-| MinIO uploads fail with bucket errors | The `minio-init` one-shot may not have run: `docker compose logs minio-init`, then `docker compose up -d minio-init` to re-run it |
+| Port 5433 already in use | Something else is bound to that port. Set `POSTGRES_PORT` in `.env` and `DATABASE_URL` to match |
+| App starts fine but shows **no users or beats** | You are probably connected to the wrong Postgres. A natively installed Postgres on `127.0.0.1:5432` beats a container published on the `0.0.0.0`/`::` wildcard, so both can run at once and `localhost` silently picks the native one. Check which port holds your data — `psql -p 5432` vs `psql -p 5433` — and point `DATABASE_URL` at it. The container is on **5433** precisely so this cannot happen by accident |
+| R2 uploads fail with `AccessDenied` / bucket errors | Check the `R2_*` values in `.env.local` (endpoint, key ID, secret, bucket names) and that the API token has *Object Read & Write* on both buckets. For browser PUT failures also check the bucket CORS rule (deploy step 3) |
 | Login says "no account" | Run `pnpm seed` (accounts are only created by seeding or signup) |
 | Stale DB state after schema changes | `docker compose down` keeps data; use `docker compose down -v` to wipe volumes and start fresh (then re-migrate + re-seed) |
 

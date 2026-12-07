@@ -85,7 +85,7 @@ export function AudioDropzone({
       <input
         ref={inputRef}
         type="file"
-        accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/aiff,audio/x-aiff,audio/flac"
+        accept="audio/mpeg,audio/wav,audio/x-wav"
         className="hidden"
         onChange={e => {
           const picked = e.target.files?.[0]

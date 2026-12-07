@@ -166,13 +166,20 @@ export function fromHeader(provider: EmailProvider = emailProviderLabel()): stri
 /** Sends an email when Resend is configured; otherwise logs it in dev. */
 export async function sendEmail(content: EmailContent): Promise<{ sent: boolean }> {
   const html = templateHtml(content)
+  // Development logs every message, and its link, to the server console —
+  // even when a provider IS configured. Dev accounts routinely use addresses
+  // no provider can deliver to (made-up domains like artist@test.com, or
+  // Resend's sandbox sender, which only delivers to the account owner).
+  // This used to be logged only when RESEND_API_KEY was absent, so with a key
+  // set the send failed, callers swallowed the error, and the verification
+  // link was lost — leaving the account impossible to verify locally.
+  if (process.env.NODE_ENV !== 'production') {
+    console.info(
+      `[email:dev] to=${content.to} subject="${content.subject}" link=${content.link ?? '(none)'}`
+    )
+  }
   if (!client) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.info(
-        `[email:dev] to=${content.to} subject="${content.subject}" link=${content.link ?? '(none)'}`
-      )
-      return { sent: false }
-    }
+    if (process.env.NODE_ENV !== 'production') return { sent: false }
     throw new Error('RESEND_API_KEY is required in production')
   }
   const provider = emailProviderLabel()

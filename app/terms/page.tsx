@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalPage, type LegalSection } from '@/components/legal/legal-page'
+import { getFeeBps } from '@/lib/platform-settings'
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
 
 // TODO: review — placeholder text. Replace every section with reviewed terms
 // before launch.
-const SECTIONS: LegalSection[] = [
+function sections(feePercent: string): LegalSection[] {
+  return [
   {
     id: 'service',
     title: 'What PROD4ME does',
@@ -45,6 +47,16 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    id: 'fees',
+    title: 'Fees',
+    body: [
+      // TODO: review
+      `PROD4ME charges a platform fee of ${feePercent} on each paid sale. The fee is deducted from the producer’s share of the sale — the artist pays the listed price and nothing more.`,
+      'Free beats carry no fee. The fee is collected through Stripe Connect as part of the payment.',
+      'The fee that applies to a sale is the fee rate in effect at the moment the sale is made. Changing the fee later does not change past sales, receipts, or payouts. Paid beats must meet a minimum price; the current minimum is shown when you set a price.',
+    ],
+  },
+  {
     id: 'termination',
     title: 'Ending your use of PROD4ME',
     body: [
@@ -63,15 +75,17 @@ const SECTIONS: LegalSection[] = [
     title: 'Contact',
     body: ['Questions about these terms: contact@prod4me.studio (placeholder — replace with the real address).'],
   },
-]
+  ]
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const feePercent = ((await getFeeBps()) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })
   return (
     <LegalPage
       title="Terms of Service"
       updated="November 24, 2026"
       intro="These placeholder terms describe how PROD4ME works. They have not been reviewed by a lawyer and will be replaced before launch."
-      sections={SECTIONS}
+      sections={sections(feePercent)}
     />
   )
 }

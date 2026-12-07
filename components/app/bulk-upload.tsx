@@ -6,18 +6,19 @@ import { Button } from '@/components/ui/button'
 import { TagInput } from '@/components/app/tag-input'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { validateExclusivePrice } from '@/components/app/upload'
+import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 
-const AUDIO_MAX = 250 * 1024 * 1024
-const ARTWORK_MAX = 20 * 1024 * 1024
+const AUDIO_MAX = 100 * 1024 * 1024
+const ARTWORK_MAX = 25 * 1024 * 1024
 const MAX_FILES = 25
 
-const AUDIO_EXT = new Set(['mp3', 'wav', 'aif', 'aiff', 'flac'])
+const AUDIO_EXT = new Set(['mp3', 'wav'])
 
 async function presign(kind: 'audio' | 'artwork', file: File) {
-  const res = await fetch('/api/uploads/presign', {
+  const res = await fetch('/api/uploads/sign', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ kind, contentType: file.type, size: file.size }),
@@ -52,13 +53,14 @@ function titleFromFile(name: string): string {
 }
 
 /** Row validation — publish is blocked until every row passes. */
-function rowError(row: BulkRow): string {
+function rowError(row: BulkRow, minPaidPriceCents: number): string {
   if (!row.title.trim()) return 'Title is required'
   if (typeof row.price !== 'number' || row.price < 0 || row.price > MAX_PRICE_DOLLARS) {
     return `Price must be 0–${MAX_PRICE_DOLLARS}`
   }
-  if (row.price > 0 && row.price < 0.5) return 'Price must be $0 (free) or at least $0.50'
-  const exclusiveError = validateExclusivePrice(row.exclusivePrice, row.price)
+  // Prompt 19: free ($0) stays allowed; anything paid must meet the minimum
+  if (row.price > 0 && row.price * 100 < minPaidPriceCents) return priceTooLowMessage(minPaidPriceCents)
+  const exclusiveError = validateExclusivePrice(row.exclusivePrice, row.price, minPaidPriceCents)
   if (exclusiveError) return exclusiveError
   return ''
 }
@@ -83,12 +85,15 @@ export function BulkUploadView() {
   const [publishError, setPublishError] = useState('')
   const [publishDone, setPublishDone] = useState(false)
 
+  // Prompt 19: live fee + minimum paid price for the earnings previews
+  const fees = useProducerFees()
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rowArtworkInputRef = useRef<HTMLInputElement>(null)
   const rowArtworkTargetRef = useRef<string | null>(null)
 
   const busy = publishing
-  const allValid = rows.length > 0 && rows.every(row => rowError(row) === '')
+  const allValid = rows.length > 0 && rows.every(row => rowError(row, fees.minPaidPriceCents) === '')
 
   // Prompt 17: paid beats need active payouts (the server checks too)
   const payouts = usePayouts()
@@ -256,7 +261,7 @@ export function BulkUploadView() {
     const queue = rows.filter(row =>
       failedOnly ? row.status === 'error' : row.status !== 'done'
     )
-    if (rows.some(row => rowError(row) !== '')) {
+    if (rows.some(row => rowError(row, fees.minPaidPriceCents) !== '')) {
       setPublishError('Fix the highlighted rows before publishing')
       return
     }
@@ -419,7 +424,7 @@ export function BulkUploadView() {
             ref={fileInputRef}
             type="file"
             multiple
-            accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/aiff,audio/x-aiff,audio/flac"
+            accept="audio/mpeg,audio/wav,audio/x-wav"
             className="hidden"
             onChange={e => {
               if (e.target.files?.length) addFiles(e.target.files)
@@ -480,6 +485,9 @@ export function BulkUploadView() {
                     disabled={busy}
                   />
                   <span className="mt-1 block text-xs">{sharedPrice === 0 ? '$0 — Free' : `$${sharedPrice}`}</span>
+                  <span className="mt-1 block text-xs font-semibold text-brand">
+                    <EarningsPreview amountCents={sharedPrice * 100} feePercent={fees.feePercent} />
+                  </span>
                 </label>
                 <label className="text-xs font-bold text-muted-foreground">
                   Exclusive license price (optional, applies to all)
@@ -496,8 +504,16 @@ export function BulkUploadView() {
                     inputMode="decimal"
                     disabled={busy}
                   />
+                  {sharedExclusive.trim() !== '' && Number(sharedExclusive) > 0 && (
+                    <span className="mt-1 block text-xs font-semibold text-brand">
+                      <EarningsPreview
+                        amountCents={Math.round(Number(sharedExclusive) * 100)}
+                        feePercent={fees.feePercent}
+                      />
+                    </span>
+                  )}
                   <span className="mt-1 block min-h-4 text-xs font-semibold text-error">
-                    {validateExclusivePrice(sharedExclusive, sharedPrice)}
+                    {validateExclusivePrice(sharedExclusive, sharedPrice, fees.minPaidPriceCents)}
                   </span>
                 </label>
               </div>
@@ -512,7 +528,7 @@ export function BulkUploadView() {
           {/* ---- review rows ---- */}
           <div className="flex flex-col gap-2">
             {rows.map((row, index) => {
-              const error = rowError(row)
+              const error = rowError(row, fees.minPaidPriceCents)
               return (
                 <div
                   key={row.id}
@@ -646,6 +662,11 @@ export function BulkUploadView() {
                         value={row.tags}
                         onChange={tags => updateRow(row.id, { tags })}
                       />
+                      {pricingMode === 'individual' && (
+                        <span className="text-[11px] font-semibold text-brand">
+                          <EarningsPreview amountCents={row.price * 100} feePercent={fees.feePercent} />
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -711,7 +732,9 @@ export function BulkUploadView() {
             </Button>
           </div>
           {publishError && <p className="text-sm font-semibold text-error">{publishError}</p>}
-          {paidBlocked && <PayoutsRequiredNotice />}
+          {paidBlocked && (
+            <PayoutsRequiredNotice blockers={payouts.info?.blockers} status={payouts.info?.status} />
+          )}
           {!allValid && rows.length > 0 && (
             <p className="text-xs text-muted-foreground">
               Publishing unlocks when every row has a title and valid prices.
@@ -724,7 +747,7 @@ export function BulkUploadView() {
       <input
         ref={rowArtworkInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm"
+        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4"
         className="hidden"
         onChange={e => {
           const picked = e.target.files?.[0]

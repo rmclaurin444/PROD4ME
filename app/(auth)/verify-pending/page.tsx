@@ -20,6 +20,9 @@ export default function VerifyPendingPage() {
   const [cooldown, setCooldown] = useState(0)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  // Dev only: /api/auth/resend-verification returns the link when the address
+  // can't actually be delivered to (see the route's comment).
+  const [devLink, setDevLink] = useState('')
   const [wrongEmail, setWrongEmail] = useState(false)
   const [newEmail, setNewEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -88,7 +91,8 @@ export default function VerifyPendingPage() {
         return
       }
       setCooldown(60)
-      setInfo('Email sent — check your inbox.')
+      setDevLink(data.devLink ?? '')
+      setInfo(data.devLink ? 'Link created — no email needed in dev.' : 'Email sent — check your inbox.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend')
     } finally {
@@ -155,6 +159,17 @@ export default function VerifyPendingPage() {
 
       {error && <p className="mt-4 rounded-xl border border-error/30 bg-error/10 p-3 text-xs font-bold text-error">{error}</p>}
       {info && <p className="mt-4 rounded-xl border border-success/30 bg-success/10 p-3 text-xs font-bold text-success">{info}</p>}
+      {devLink && (
+        <div className="mt-4 rounded-2xl border border-brand/20 bg-brand/[.06] p-4">
+          <p className="text-xs font-black uppercase tracking-widest text-brand">Dev verification link</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Development only — open this to verify without receiving the email:
+          </p>
+          <Link href={devLink} className="mt-2 block break-all text-xs font-bold text-brand">
+            {devLink}
+          </Link>
+        </div>
+      )}
 
       <button
         onClick={() => void resend()}

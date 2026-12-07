@@ -4,6 +4,8 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
+import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
+import { BUCKET_ARTWORK, deleteObject, keyBelongsTo } from '@/lib/storage'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -103,12 +105,15 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   const wantsPrice = body.price !== undefined
   const wantsExclusive = body.exclusivePrice !== undefined
   if (wantsPrice || wantsExclusive) {
+    const minPaidPriceCents = await getMinPaidPriceCents()
     const price = wantsPrice ? Number(body.price) : (playlist.beats[0]?.price ?? 0)
     if (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > MAX_PRICE_DOLLARS) {
-      return bad(`Price must be 0 or between 0.5 and ${MAX_PRICE_DOLLARS}`)
+      return bad(`Price must be between 0 and ${MAX_PRICE_DOLLARS}`)
     }
-    if (price > 0 && price < 0.5) {
-      return bad('Price must be $0 (free) or at least $0.50')
+    // Prompt 19: enforced when the producer sets the price — playlists whose
+    // beats sit under the minimum keep working until the price is touched
+    if (wantsPrice && price > 0 && !meetsMinPaidPrice(Math.round(price * 100), minPaidPriceCents)) {
+      return bad(paidPriceTooLowError(minPaidPriceCents))
     }
 
     let exclusivePriceCents: number | null
@@ -118,8 +123,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       exclusivePriceCents = null
     } else {
       const exclusive = Number(body.exclusivePrice)
-      if (!Number.isFinite(exclusive) || exclusive < 0.5) {
-        return bad('Exclusive price must be at least $0.50')
+      if (!Number.isFinite(exclusive) || !meetsMinPaidPrice(Math.round(exclusive * 100), minPaidPriceCents)) {
+        return bad(paidPriceTooLowError(minPaidPriceCents))
       }
       if (exclusive > MAX_PRICE_DOLLARS) {
         return bad(`Exclusive price must be at most $${MAX_PRICE_DOLLARS}`)
@@ -168,6 +173,17 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (loaded.error) return loaded.error
 
   await prisma.playlist.delete({ where: { id } })
+
+  // Delete the playlist cover object after the DB delete succeeds. Log, don't
+  // crash, if the R2 delete fails.
+  if (loaded.playlist.artKey && keyBelongsTo(loaded.playlist.artKey, 'artwork', session.user.id)) {
+    try {
+      await deleteObject({ bucket: BUCKET_ARTWORK, key: loaded.playlist.artKey })
+    } catch (error) {
+      console.error(`Could not delete playlist cover ${loaded.playlist.artKey}:`, error)
+    }
+  }
+
   return NextResponse.json({ ok: true })
 }
 

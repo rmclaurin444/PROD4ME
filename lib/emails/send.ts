@@ -4,6 +4,7 @@ import { sendEmail } from '../email.ts'
 import { isStripeTestMode } from '../stripe.ts'
 import { receiptEmail, type ReceiptDetails } from './receipt.ts'
 import { saleNoticeEmail } from './sale.ts'
+import { payoutFailedEmail } from './payout.ts'
 import { freeClaimEmail } from './free-claim.ts'
 import {
   exclusiveSoldEmail,
@@ -165,8 +166,32 @@ export async function sendPaymentEmails(paymentId: string): Promise<void> {
   }
 }
 
-// ---- free claims ---------------------------------------------------------
+// ---- payouts (Prompt 18) --------------------------------------------------
 
+const payoutSelect = {
+  id: true,
+  amountCents: true,
+  status: true,
+  failureMessage: true,
+  bankLast4: true,
+  producer: { select: { id: true, email: true, emailVerifiedAt: true, emailSales: true } },
+} satisfies Prisma.PayoutSelect
+
+/** The payout-failed email, sent once per Payout row via the EmailLog key. */
+export async function sendPayoutFailedEmail(payoutId: string): Promise<void> {
+  const payout = await prisma.payout.findUnique({ where: { id: payoutId }, select: payoutSelect })
+  if (!payout || payout.status !== 'FAILED') return
+  const producer = payout.producer
+  if (!producer.emailSales) return
+  await sendOnce('PAYOUT_FAILED', payout.id, producer, payoutFailedEmail({
+    amountCents: payout.amountCents,
+    reason: payout.failureMessage,
+    bankLast4: payout.bankLast4,
+    testMode: isStripeTestMode(),
+  }))
+}
+
+// ---- free claims ---------------------------------------------------------
 export async function sendFreeClaimEmail(licenseId: string): Promise<void> {
   const license = await prisma.license.findUnique({
     where: { id: licenseId },

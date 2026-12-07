@@ -47,8 +47,18 @@ export async function requireVerifiedUser(): Promise<NextResponse | VerifiedSess
   }
 }
 
-/** Logged in + email verified — for the purchase funnel. */
-export async function requireVerifiedUserStrict(): Promise<NextResponse | VerifiedSession> {
+/**
+ * Logged in + email verified — for the purchase funnel.
+ *
+ * `reason` is the 403 message. It defaults to the purchase wording, but
+ * payout setup is not a purchase, so callers outside the funnel pass their
+ * own (see requirePayoutsProducer). The body also carries
+ * `code: 'EMAIL_UNVERIFIED'` so clients can offer "resend the link" instead
+ * of showing a dead end.
+ */
+export async function requireVerifiedUserStrict(
+  reason = 'Verify your email to purchase'
+): Promise<NextResponse | VerifiedSession> {
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -59,7 +69,7 @@ export async function requireVerifiedUserStrict(): Promise<NextResponse | Verifi
     const { emailVerifiedAt } = await freshVerification(session.user.id)
     if (!emailVerifiedAt) {
       return NextResponse.json(
-        { error: 'Verify your email to purchase' },
+        { error: reason, code: 'EMAIL_UNVERIFIED' },
         { status: 403 }
       )
     }

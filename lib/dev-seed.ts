@@ -3,7 +3,7 @@
  * (scripts/seed-dev-dump.ts) and the /dev panel API routes.
  *
  * Creates throwaway `dev-*@prod4me.dev` accounts, uploads REAL audio to
- * MinIO — drawn from the dev audio pool (files dropped into the /dev panel,
+ * R2 — drawn from the dev audio pool (files dropped into the /dev panel,
  * stored under `audio/dev-pool/`), or a CLI `--dir` folder, or generated
  * synthetic WAVs when neither exists — builds genre-tagged beats with
  * plausible metadata, simulates a biased listening history per artist so
@@ -277,13 +277,13 @@ export async function listAudioPool(): Promise<PoolEntry[]> {
 export async function clearAudioPool(): Promise<number> {
   const entries = await listAudioPool()
   for (const entry of entries) {
-    await deleteObject(BUCKET_AUDIO, entry.key)
+    await deleteObject({ bucket: BUCKET_AUDIO, key: entry.key })
   }
   return entries.length
 }
 
 /** One audio source for a seeded beat: either in-memory bytes (CLI folder /
- *  synthetic) or a MinIO pool key that gets copied server-side. */
+ *  synthetic) or an R2 pool key that gets copied server-side. */
 type AudioSrc = {
   name: string
   ext: string
@@ -292,7 +292,7 @@ type AudioSrc = {
   sizeBytes: number
 }
 
-/** Shuffles pool entries with the seeded PRNG. Pool files are MinIO copy
+/** Shuffles pool entries with the seeded PRNG. Pool files are R2 copy
  *  SOURCES — their bytes never flow through Node, so any pool size is fine. */
 function shufflePoolEntries(entries: PoolEntry[], rand: () => number): PoolEntry[] {
   for (let i = entries.length - 1; i > 0; i--) {
@@ -432,7 +432,7 @@ export async function seedDevDataset(opts: SeedOptions): Promise<SeedSummary> {
     const producerId = producerIds[i % producerIds.length]!
     const audioKey = `audio/${producerId}/${crypto.randomUUID()}.${src.ext}`
     if (src.poolKey) {
-      // pool file: copy inside MinIO — no bytes flow through the app server
+      // pool file: copy inside R2 — no bytes flow through the app server
       await copyObject(BUCKET_AUDIO, audioKey, src.poolKey)
     } else {
       await putObject(
@@ -615,7 +615,7 @@ export type DumpResult = {
 
 const DUMPER_EMAIL = 'dev-dumper@prod4me.dev'
 
-/** Uploads one dropped audio file to MinIO and creates a fully playable beat
+/** Uploads one dropped audio file to R2 and creates a fully playable beat
  *  with random metadata. Falls back to a designated `dev-dumper` producer
  *  account when the caller doesn't pass one. */
 export async function dumpAudioFile(

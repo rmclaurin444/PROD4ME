@@ -276,7 +276,11 @@ export function AppShell({
   const openNotification = useCallback(
     (item: NotificationItem) => {
       if (item.action.kind === 'beat') void openBeat(item.action.beatId)
-      else openOffersSection()
+      else if (item.action.kind === 'dashboard') {
+        // payout notifications land on the producer dashboard (payouts card)
+        setProfileUser(null)
+        setView('dashboard')
+      } else openOffersSection()
     },
     [openBeat, openOffersSection]
   )
@@ -295,6 +299,7 @@ export function AppShell({
    *  doesn't re-trigger it. */
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null)
   const [payoutsReturn, setPayoutsReturn] = useState(false)
+  const [payoutsBank, setPayoutsBank] = useState(false)
   const deepLinkHandled = useRef(false)
   useEffect(() => {
     if (deepLinkHandled.current) return
@@ -304,6 +309,8 @@ export function AppShell({
     const open = params.get('open') ?? (params.get('view') === 'dashboard' ? 'dashboard' : null)
     if (!open) return
     if (params.get('payouts') === 'return') setPayoutsReturn(true)
+    // Prompt 18: the bank-change flow returns to /?open=dashboard&payouts=bank
+    if (params.get('payouts') === 'bank') setPayoutsBank(true)
     params.delete('open')
     params.delete('view')
     params.delete('payouts')
@@ -966,6 +973,7 @@ export function AppShell({
                   playlists={playlists}
                   onEditPrice={b => setEditPriceBeat(b)}
                   payoutsReturn={payoutsReturn}
+                  payoutsBank={payoutsBank}
                 />
                 <div className="mx-auto w-full max-w-5xl px-5 pb-28 md:px-12">
                   <InboxView

@@ -1,10 +1,22 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireVerifiedUser } from '@/lib/auth-guards'
+import { BUCKET_ARTWORK, deleteObject, keyBelongsTo, objectExists } from '@/lib/storage'
+
+/** Logs (never throws) — a failed R2 delete must not fail the user's save. */
+async function deleteOrphanedObject(bucket: string, key: string) {
+  try {
+    await deleteObject({ bucket, key })
+  } catch (error) {
+    console.error(`Could not delete replaced object ${key}:`, error)
+  }
+}
 
 /**
  * PATCH /api/profile — saves bio, theme (id or custom JSON string), avatar
  * (object key) and banner (object key). Reads the user from the session.
+ * Replacement images: the old object is deleted from R2 after the DB update
+ * succeeds.
  */
 export async function PATCH(request: Request) {
   const verified = await requireVerifiedUser()
@@ -52,11 +64,48 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
   }
 
+  // Verify uploaded images exist in R2 before writing their keys, and that
+  // the keys belong to this user.
+  for (const field of ['avatar', 'banner'] as const) {
+    const key = data[field]
+    if (key === undefined || key === null) continue
+    if (!keyBelongsTo(key, field === 'avatar' ? 'avatars' : 'banners', verified.userId)) {
+      return NextResponse.json({ error: `Invalid ${field} key` }, { status: 400 })
+    }
+    if (!(await objectExists(BUCKET_ARTWORK, key))) {
+      return NextResponse.json(
+        { error: `${field === 'avatar' ? 'Avatar' : 'Banner'} upload not found — upload the file again` },
+        { status: 400 }
+      )
+    }
+  }
+
+  const previous = await prisma.user.findUnique({
+    where: { id: verified.userId },
+    select: { avatar: true, banner: true },
+  })
+
   const user = await prisma.user.update({
     where: { id: verified.userId },
     data,
     select: { id: true, bio: true, theme: true, avatar: true, banner: true },
   })
+
+  // Step 4: delete replaced objects after the DB update succeeds. Only keys
+  // under this user's own prefixes are ever deleted.
+  if (previous) {
+    for (const field of ['avatar', 'banner'] as const) {
+      const oldKey = previous[field]
+      const newKey = user[field]
+      if (
+        oldKey &&
+        oldKey !== newKey &&
+        keyBelongsTo(oldKey, field === 'avatar' ? 'avatars' : 'banners', verified.userId)
+      ) {
+        await deleteOrphanedObject(BUCKET_ARTWORK, oldKey)
+      }
+    }
+  }
 
   return NextResponse.json({ user })
 }

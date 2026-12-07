@@ -1,5 +1,6 @@
 import { prisma } from './prisma.ts'
 import { expireStaleOffers } from './offers.ts'
+import { Prisma } from '@prisma/client'
 
 /**
  * Aggregations behind GET /api/dev/analytics (admin-only). Everything is a
@@ -32,10 +33,30 @@ export type AnalyticsResult = {
      *  Connect have no split, so these two can sum to less than revenueCents. */
     producerEarningsCents: number
     platformFeesCents: number
+    /**
+     * Prompt 19: platform fees minus ESTIMATED Stripe card fees
+     * (2.9% + $0.30 per purchase, taken from the platform's share).
+     * Connect account fees and payout fees are billed separately by Stripe.
+     */
+    netPlatformRevenueCents: number
     refunds: number
   }
   /** Prompt 17: producers by Stripe payout status */
   payoutsStatusCounts: Record<'NOT_STARTED' | 'PENDING' | 'ACTIVE' | 'ACTION_REQUIRED', number>
+  /** Prompt 18: payout money moved (from the Payout ledger rows) */
+  payouts: {
+    /** payouts that reached the bank: count + total sent */
+    sentCount: number
+    sentCents: number
+    failedCount: number
+    /**
+     * Producers whose estimated balance is negative: their share of paid
+     * sales is less than what already left as payouts (refunds after a
+     * cash-out). Stripe's balance is the source of truth; this is the
+     * ledger-based estimate.
+     */
+    negativeProducers: number
+  }
   /** Prompt 17: newest paid/refunded payments in range (admin Refund button) */
   recentPayments: Array<{
     id: string
@@ -152,6 +173,11 @@ export async function getAnalytics(
     revenueCents: revenueAgg._sum.amountCents ?? 0,
     producerEarningsCents: revenueAgg._sum.producerAmountCents ?? 0,
     platformFeesCents: revenueAgg._sum.applicationFeeCents ?? 0,
+    // Stripe card fees land on the platform's balance (destination charges),
+    // so net revenue is fees minus the 2.9% + 30¢ estimate
+    netPlatformRevenueCents:
+      (revenueAgg._sum.applicationFeeCents ?? 0) -
+      (Math.round((revenueAgg._sum.amountCents ?? 0) * 0.029) + purchases * 30),
     refunds: await prisma.payment.count({
       where: { status: 'REFUNDED', artist: userWhere, ...(start ? { createdAt: { gte: start } } : {}) },
     }),
@@ -165,6 +191,37 @@ export async function getAnalytics(
   })
   const payoutsStatusCounts = { NOT_STARTED: 0, PENDING: 0, ACTIVE: 0, ACTION_REQUIRED: 0 }
   for (const group of payoutsGroups) payoutsStatusCounts[group.payoutsStatus] = group._count._all
+
+  // ---- Prompt 18: payout ledger totals + negative balances ----
+  const payoutWhere = {
+    producer: userWhere,
+    ...(start ? { createdAt: { gte: start } } : {}),
+  }
+  const [sentAgg, failedCount, negativeRows] = await Promise.all([
+    prisma.payout.aggregate({
+      where: { ...payoutWhere, status: 'PAID' },
+      _sum: { amountCents: true },
+      _count: { _all: true },
+    }),
+    prisma.payout.count({ where: { ...payoutWhere, status: 'FAILED' } }),
+    // estimated balance = paid, non-refunded producer share − payouts already
+    // sent; negative means a refund pulled money back out after a cash-out
+    prisma.$queryRaw<Array<{ count: bigint | number }>>`
+      SELECT COUNT(*) AS count FROM "User" u
+      WHERE u."stripeAccountId" IS NOT NULL
+        ${includeDev ? Prisma.empty : Prisma.sql`AND u.email NOT LIKE 'dev-%'`}
+        AND COALESCE((SELECT SUM(p."producerAmountCents") FROM "Payment" p
+              WHERE p."producerId" = u.id AND p.status = 'SUCCEEDED' AND p."refundedAt" IS NULL), 0)
+          - COALESCE((SELECT SUM(po."amountCents") FROM "Payout" po
+              WHERE po."producerId" = u.id AND po.status = 'PAID'), 0) < 0
+    `,
+  ])
+  const payoutsLedger = {
+    sentCount: sentAgg._count._all,
+    sentCents: sentAgg._sum.amountCents ?? 0,
+    failedCount,
+    negativeProducers: Number(negativeRows[0]?.count ?? 0),
+  }
 
   const recentPaymentRows = await prisma.payment.findMany({
     where: {
@@ -276,6 +333,7 @@ export async function getAnalytics(
     engagement,
     commerce,
     payoutsStatusCounts,
+    payouts: payoutsLedger,
     recentPayments,
     feedRefreshes,
     series,

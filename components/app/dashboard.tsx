@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BarChart3, ListMusic, Pencil, Play } from 'lucide-react'
+import { AlertTriangle, BarChart3, ListMusic, Pencil, Play } from 'lucide-react'
 import { TagPills } from '@/components/app/ui'
 import { formatMoney } from '@/lib/money'
+import { useProducerFees } from '@/components/app/fees'
 import type { ShapedBeat } from '@/lib/beats'
 import type { ShapedPlaylist } from '@/lib/playlists'
 import { PlaylistEditor } from '@/components/app/playlist-editor'
@@ -18,6 +19,7 @@ export function Dashboard({
   playlists = [],
   onEditPrice,
   payoutsReturn = false,
+  payoutsBank = false,
 }: {
   userName: string
   beats: ShapedBeat[]
@@ -26,10 +28,18 @@ export function Dashboard({
   onEditPrice: (beat: ShapedBeat) => void
   /** true right after returning from Stripe onboarding */
   payoutsReturn?: boolean
+  /** Prompt 18: true when Stripe sends back the change-bank-account link */
+  payoutsBank?: boolean
 }) {
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
   const router = useRouter()
   const firstName = userName.trim().split(/\s+/)[0]
+
+  // Prompt 19: warn about grandfathered beats priced below the minimum
+  const fees = useProducerFees()
+  const underMinimum = (beat: ShapedBeat) =>
+    (beat.price > 0 && beat.price * 100 < fees.minPaidPriceCents) ||
+    (beat.exclusivePriceCents !== null && beat.exclusivePriceCents < fees.minPaidPriceCents)
 
   const totalStreams = beats.reduce((sum, b) => sum + b.streams, 0)
   const licensedCount = beats.reduce((sum, b) => sum + b.licenseCount, 0)
@@ -43,7 +53,7 @@ export function Dashboard({
       <h1 className="mt-2 text-4xl font-black">Good morning, {firstName}.</h1>
 
       {/* Prompt 17: Stripe Connect payouts; re-checks the status on every open */}
-      <PayoutsCard returning={payoutsReturn} />
+      <PayoutsCard returning={payoutsReturn} openBankLink={payoutsBank} />
 
       <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
         <div className="rounded-2xl border border-border bg-surface p-4">
@@ -98,6 +108,12 @@ export function Dashboard({
                   ? ' · licensed to ' + b.licenseCount + ' artists'
                   : ' · Exclusive: sold'}
               </p>
+              {underMinimum(b) && (
+                <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-error">
+                  <AlertTriangle size={12} className="shrink-0" />
+                  Under {formatMoney(fees.minPaidPriceCents)}. Raise the price or make it free.
+                </p>
+              )}
             </div>
             <TagPills tags={b.tags} />
             <button

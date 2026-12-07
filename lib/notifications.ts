@@ -1,6 +1,7 @@
 import { prisma } from './prisma.ts'
 import { formatMoney } from './money.ts'
 import { expireStaleOffers } from './offers.ts'
+import { payoutFailedText, payoutPaidText } from './payouts.ts'
 
 /**
  * Notifications built from existing rows (no notification table):
@@ -30,10 +31,13 @@ export type NotificationType =
   | 'OFFER_PAID'
   | 'OFFER_EXPIRED'
   | 'LICENSE'
+  | 'PAYOUT_FAILED'
+  | 'PAYOUT_PAID'
 export type NotificationAction =
   | { kind: 'beat'; beatId: string }
   | { kind: 'offers' }
   | { kind: 'profile'; username: string }
+  | { kind: 'dashboard' }
 
 export type NotificationItem = {
   /** Stable key for React lists and click routing. */
@@ -50,6 +54,7 @@ const PAGE_SIZE = 50
 const ENGAGEMENT_SCAN = 200
 const OFFER_SCAN = 60
 const LICENSE_SCAN = 60
+const PAYOUT_SCAN = 60
 
 const ENGAGEMENT_TYPES = ['LIKE', 'COMMENT', 'SAVE', 'SHARE'] as const
 
@@ -348,6 +353,40 @@ async function buildLicenseItems(producerId: string): Promise<Built[]> {
   }))
 }
 
+/**
+ * Payouts (Prompt 18): one item per Payout row that reached PAID or FAILED.
+ * Both come from the payout webhook — manual cash-outs and the automatic
+ * Daily/Weekly schedule alike. Ids are keyed on the Stripe payout id + status,
+ * so a re-delivered webhook can't duplicate anything.
+ */
+async function buildPayoutItems(producerId: string): Promise<Built[]> {
+  const payouts = await prisma.payout.findMany({
+    where: { producerId, status: { in: ['PAID', 'FAILED'] } },
+    orderBy: { updatedAt: 'desc' },
+    take: PAYOUT_SCAN,
+    select: {
+      id: true,
+      stripePayoutId: true,
+      amountCents: true,
+      status: true,
+      failureMessage: true,
+      bankLast4: true,
+      updatedAt: true,
+    },
+  })
+
+  return payouts.map(payout => ({
+    id: `payout:${payout.stripePayoutId}:${payout.status}`,
+    type: (payout.status === 'FAILED' ? 'PAYOUT_FAILED' : 'PAYOUT_PAID') as NotificationType,
+    text:
+      payout.status === 'FAILED'
+        ? payoutFailedText(payout.amountCents, payout.failureMessage)
+        : payoutPaidText(payout.amountCents, payout.bankLast4),
+    at: payout.updatedAt,
+    action: { kind: 'dashboard' } as const,
+  }))
+}
+
 export async function getNotifications(userId: string, role: string): Promise<{
   items: NotificationItem[]
   unreadCount: number
@@ -366,7 +405,7 @@ export async function getNotifications(userId: string, role: string): Promise<{
     buildFollowItems(userId),
   ]
   if (role === 'PRODUCER') {
-    sources.push(buildEngagementItems(userId), buildLicenseItems(userId))
+    sources.push(buildEngagementItems(userId), buildLicenseItems(userId), buildPayoutItems(userId))
   }
 
   const built = (await Promise.all(sources)).flat()

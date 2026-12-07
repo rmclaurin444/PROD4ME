@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
@@ -156,9 +157,11 @@ type AnalyticsData = {
     revenueCents: number
     producerEarningsCents: number
     platformFeesCents: number
+    netPlatformRevenueCents: number
     refunds: number
   }
   payoutsStatusCounts: Record<'NOT_STARTED' | 'PENDING' | 'ACTIVE' | 'ACTION_REQUIRED', number>
+  payouts: { sentCount: number; sentCents: number; failedCount: number; negativeProducers: number }
   recentPayments: PaymentRow[]
   series: { signups: DailyPoint[]; streams: DailyPoint[]; purchases: DailyPoint[] }
   topBeats: Array<{ id: string; title: string; producer: string; streams: number }>
@@ -216,7 +219,7 @@ function pct(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
 }
 
-function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
+function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4">
       <p className="text-2xl font-black tabular-nums">{value}</p>
@@ -404,9 +407,46 @@ export function AnalyticsSection() {
               sub={`${data.commerce.refunds} refunded (excluded)`}
             />
             <StatCard
+              label="Net platform revenue"
+              value={dollars(data.commerce.netPlatformRevenueCents)}
+              sub="fees − estimated Stripe card fees (2.9% + 30¢) — Connect account and payout fees are billed separately by Stripe"
+            />
+            <StatCard
               label="Producers by payouts"
               value={data.payoutsStatusCounts.ACTIVE.toLocaleString()}
               sub={`active · ${data.payoutsStatusCounts.PENDING} pending · ${data.payoutsStatusCounts.ACTION_REQUIRED} action needed · ${data.payoutsStatusCounts.NOT_STARTED} not set up`}
+            />
+          </div>
+
+          {/* Prompt 18: payout ledger */}
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label="Payouts sent"
+              value={dollars(data.payouts.sentCents)}
+              sub={`${data.payouts.sentCount} paid to banks`}
+            />
+            <StatCard
+              label="Failed payouts"
+              value={data.payouts.failedCount.toLocaleString()}
+              sub={
+                data.payouts.failedCount > 0 ? (
+                  <a
+                    href={data.stripeTestMode ? 'https://dashboard.stripe.com/test/payouts' : 'https://dashboard.stripe.com/payouts'}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    open the Stripe Dashboard
+                  </a>
+                ) : (
+                  'payout.failed events only'
+                )
+              }
+            />
+            <StatCard
+              label="Negative balances"
+              value={data.payouts.negativeProducers.toLocaleString()}
+              sub="producers owing from refunds"
             />
           </div>
 

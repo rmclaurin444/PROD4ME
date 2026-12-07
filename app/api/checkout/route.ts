@@ -11,6 +11,7 @@ import {
 } from '@/lib/offers'
 import { getAppUrl } from '@/lib/app-url'
 import { acceptsPayments, NOT_ACCEPTING_PAYMENTS, splitPayment } from '@/lib/payouts'
+import { getFeeBps } from '@/lib/platform-settings'
 
 const SESSION_PAGE = '/checkout/success'
 
@@ -150,7 +151,10 @@ export async function POST(request: Request) {
     .then(row => row?.producer ?? null)
   if (!producer || !acceptsPayments(producer)) return bad(NOT_ACCEPTING_PAYMENTS, 409)
   const destination = producer.stripeAccountId!
-  const { applicationFeeCents, producerAmountCents } = splitPayment(amountCents)
+  // Prompt 19: the fee rate is locked in now — changing it later never
+  // changes this payment's split, receipt or analytics
+  const feeBps = await getFeeBps()
+  const { applicationFeeCents, producerAmountCents } = splitPayment(amountCents, feeBps)
 
   // expire any open session for this offer so the artist cannot pay twice
   // expire any open session for this offer (and for this beat+license) so the artist cannot pay twice
@@ -203,6 +207,7 @@ export async function POST(request: Request) {
       producerId: producer.id,
       applicationFeeCents,
       producerAmountCents,
+      feeBps,
     },
   })
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
+import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 import type { ShapedBeat } from '@/lib/beats'
 
 export function PriceEditor({
@@ -22,6 +23,9 @@ export function PriceEditor({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  // Prompt 19: live fee + minimum paid price for the earnings previews
+  const fees = useProducerFees()
+
   const sold = beat.exclusiveSold
 
   const priceNum = Number(price)
@@ -29,7 +33,7 @@ export function PriceEditor({
     if (!price.trim()) return 'Non-exclusive price is required'
     if (!Number.isFinite(priceNum)) return 'Must be a number'
     if (priceNum === 0) return ''
-    if (priceNum < 0.5) return '$0 (free) or at least $0.50'
+    if (priceNum * 100 < fees.minPaidPriceCents) return priceTooLowMessage(fees.minPaidPriceCents)
     if (priceNum > MAX_PRICE_DOLLARS) return `At most $${MAX_PRICE_DOLLARS}`
     return ''
   })()
@@ -38,7 +42,7 @@ export function PriceEditor({
     if (exclusive.trim() === '') return ''
     const value = Number(exclusive)
     if (!Number.isFinite(value)) return 'Must be a number'
-    if (value < 0.5) return 'At least $0.50'
+    if (value * 100 < fees.minPaidPriceCents) return priceTooLowMessage(fees.minPaidPriceCents)
     if (value > MAX_PRICE_DOLLARS) return `At most $${MAX_PRICE_DOLLARS}`
     if (priceError === '' && value <= priceNum) return 'Must be greater than the non-exclusive price'
     return ''
@@ -91,6 +95,9 @@ export function PriceEditor({
               disabled={busy}
             />
             <span className="mt-1 block min-h-4 text-xs font-semibold text-error">{priceError}</span>
+            <span className="mt-1 block text-xs font-semibold text-brand">
+              <EarningsPreview amountCents={priceNum * 100} feePercent={fees.feePercent} />
+            </span>
           </label>
 
           <label className="text-xs font-bold text-muted-foreground">
@@ -106,6 +113,11 @@ export function PriceEditor({
             <span className="mt-1 block text-xs text-muted-foreground">
               {sold ? 'The exclusive has sold — price can no longer change.' : 'Blank means not offered.'}
             </span>
+            {exclusive.trim() !== '' && Number(exclusive) > 0 && (
+              <span className="mt-1 block text-xs font-semibold text-brand">
+                <EarningsPreview amountCents={Math.round(Number(exclusive) * 100)} feePercent={fees.feePercent} />
+              </span>
+            )}
             <span className="mt-1 block min-h-4 text-xs font-semibold text-error">{exclusiveError}</span>
           </label>
 

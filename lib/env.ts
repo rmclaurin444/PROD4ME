@@ -10,44 +10,51 @@
  * Optional variables (features turn off cleanly when missing):
  *   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TWILIO_ACCOUNT_SID,
  *   TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID, DEV_PANEL,
- *   NEXT_PUBLIC_STUDIO_ENABLED, MINIO_REGION, MINIO_PORT, MINIO_USE_SSL,
- *   MINIO_PATH_STYLE, MEDIA_PROXY, EMAIL_CHECK_URL (unset/"off" skips the
+ *   NEXT_PUBLIC_STUDIO_ENABLED, R2_REGION, MEDIA_PROXY, R2_PUBLIC_URL,
+ *   EMAIL_CHECK_URL (unset/"off" skips the
  *   signup email check; the check also fails open if the validator is down),
  *   RESEND_BASE_URL (unset = Resend; set = self-hosted FreeResend, see
- *   lib/email.ts), PLATFORM_FEE_PERCENT (default 10, 0–50; lib/payouts.ts)
+ *   lib/email.ts), PLATFORM_FEE_PERCENT (default 12, 0–50; only the fallback
+ *   for the dev panel fee setting — lib/platform-settings.ts),
+ *   INSTANT_PAYOUTS_ENABLED (set to 1 to offer instant payouts),
+ *   PAYOUT_DELAY_DAYS (optional, 0–31; holds payouts a few extra days)
  *
  * Conditionally required:
  *   - STRIPE_CONNECT_WEBHOOK_SECRET when STRIPE_SECRET_KEY is set
+ *   - STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET when STRIPE_SECRET_KEY is set
+ *     (the payout event destination, Prompt 18)
  *   - EMAIL_FROM must hold a parseable address when RESEND_BASE_URL is set
  *     (FreeResend rejects a From it can't read as a bare address)
  */
 export const OPTIONAL_ENV = [
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_CONNECT_WEBHOOK_SECRET',
+  'STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET',
   'TWILIO_ACCOUNT_SID',
   'TWILIO_AUTH_TOKEN',
   'TWILIO_VERIFY_SERVICE_SID',
   'DEV_PANEL',
   'NEXT_PUBLIC_STUDIO_ENABLED',
-  'MINIO_REGION',
-  'MINIO_PORT',
-  'MINIO_USE_SSL',
-  'MINIO_PATH_STYLE',
+  'R2_REGION',
   'MEDIA_PROXY',
+  'R2_PUBLIC_URL',
   'EMAIL_CHECK_URL',
   'RESEND_BASE_URL',
   'PLATFORM_FEE_PERCENT',
+  'INSTANT_PAYOUTS_ENABLED',
+  'PAYOUT_DELAY_DAYS',
 ] as const
 
 export const REQUIRED_ENV = [
   'DATABASE_URL',
   'AUTH_SECRET',
   'AUTH_TRUST_HOST',
-  'MINIO_ENDPOINT',
-  'MINIO_ACCESS_KEY',
-  'MINIO_SECRET_KEY',
-  'MINIO_BUCKET_AUDIO',
-  'MINIO_BUCKET_ARTWORK',
+  'R2_ENDPOINT',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_PRIVATE_BUCKET',
+  'R2_PUBLIC_BUCKET',
   'RESEND_API_KEY',
   'EMAIL_FROM',
   'CRON_SECRET',
@@ -66,9 +73,15 @@ export function missingEnv(): string[] {
     missing.push('APP_URL (or RAILWAY_PUBLIC_DOMAIN)')
   }
   // Prompt 17: with payments on, producer payout status comes from the
-  // Stripe Connect webhook (its own endpoint and signing secret)
-  if (isSet('STRIPE_SECRET_KEY') && !isSet('STRIPE_CONNECT_WEBHOOK_SECRET')) {
-    missing.push('STRIPE_CONNECT_WEBHOOK_SECRET (required when STRIPE_SECRET_KEY is set)')
+  // Stripe Connect webhook (its own endpoint and signing secret). Prompt 18:
+  // payout lifecycle events come through a second, classic destination.
+  if (isSet('STRIPE_SECRET_KEY')) {
+    if (!isSet('STRIPE_CONNECT_WEBHOOK_SECRET')) {
+      missing.push('STRIPE_CONNECT_WEBHOOK_SECRET (required when STRIPE_SECRET_KEY is set)')
+    }
+    if (!isSet('STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET')) {
+      missing.push('STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET (required when STRIPE_SECRET_KEY is set)')
+    }
   }
   return missing
 }
@@ -115,13 +128,35 @@ export function emailFromErrors(
   return []
 }
 
-/** PLATFORM_FEE_PERCENT (Prompt 17): optional, default 10, a number 0–50. */
+/**
+ * PLATFORM_FEE_PERCENT (Prompt 17, fallback for Prompt 19): optional, default
+ * 12, a number 0–50. Only used when the PlatformSetting row is missing.
+ */
 export function platformFeeErrors(raw = process.env.PLATFORM_FEE_PERCENT): string[] {
   if (raw === undefined || raw.trim() === '') return []
   const value = Number(raw.trim())
   return Number.isFinite(value) && value >= 0 && value <= 50
     ? []
     : [`PLATFORM_FEE_PERCENT must be a number from 0 to 50 (got "${raw.trim().slice(0, 20)}")`]
+}
+
+/**
+ * PAYOUT_DELAY_DAYS (Prompt 18): optional; when set it must be a whole number
+ * 0–31 (Stripe caps delay_days at 31). Applied to automatic payout schedules
+ * as `delay_days_override`.
+ */
+export function payoutDelayErrors(raw = process.env.PAYOUT_DELAY_DAYS): string[] {
+  if (raw === undefined || raw.trim() === '') return []
+  const value = Number(raw.trim())
+  return Number.isInteger(value) && value >= 0 && value <= 31
+    ? []
+    : [`PAYOUT_DELAY_DAYS must be a whole number from 0 to 31 (got "${raw.trim().slice(0, 20)}")`]
+}
+
+/** INSTANT_PAYOUTS_ENABLED (Prompt 18): optional; when set it must be "1". */
+export function instantPayoutsErrors(raw = process.env.INSTANT_PAYOUTS_ENABLED): string[] {
+  if (raw === undefined || raw.trim() === '') return []
+  return raw.trim() === '1' ? [] : [`INSTANT_PAYOUTS_ENABLED must be 1 or unset (got "${raw.trim().slice(0, 20)}")`]
 }
 
 /**
@@ -160,7 +195,7 @@ export function resendBaseUrlErrors(
 
 /** Variables that are set but invalid (checked in every environment). */
 export function invalidEnv(): string[] {
-  return [...resendBaseUrlErrors(), ...emailFromErrors(), ...platformFeeErrors()]
+  return [...resendBaseUrlErrors(), ...emailFromErrors(), ...platformFeeErrors(), ...payoutDelayErrors(), ...instantPayoutsErrors()]
 }
 
 /**

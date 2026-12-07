@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Providers } from '@/components/providers'
+import { TestModeBanner } from '@/components/app/test-mode-banner'
 import { tryGetAppUrl } from '@/lib/app-url'
 import { isStripeTestMode } from '@/lib/stripe'
 import './globals.css'
@@ -58,6 +59,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
         <Providers stripeTestMode={isStripeTestMode()}>
+          <TestModeBanner />
           {children}
         </Providers>
       </body>

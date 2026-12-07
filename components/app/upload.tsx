@@ -8,23 +8,34 @@ import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { BulkUploadView } from '@/components/app/bulk-upload'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
+import { EarningsPreview, useProducerFees, priceTooLowMessage, earningsCents } from '@/components/app/fees'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 
 const AUDIO_MAX = 250 * 1024 * 1024
 const ARTWORK_MAX = 20 * 1024 * 1024
 
-export function validateExclusivePrice(value: string, price: number): string {
+/** Exclusive price as whole cents for the earnings preview. */
+function earningsPreviewExclusive(value: string): number {
+  return Math.round(Number(value) * 100)
+}
+
+/** Exclusive price validation — the minimum paid price comes from the fees. */
+export function validateExclusivePrice(
+  value: string,
+  price: number,
+  minPaidPriceCents: number
+): string {
   if (value.trim() === '') return ''
   const exclusive = Number(value)
   if (!Number.isFinite(exclusive)) return 'Exclusive price must be a number'
-  if (exclusive < 0.5) return 'Exclusive price must be at least $0.50'
+  if (exclusive * 100 < minPaidPriceCents) return priceTooLowMessage(minPaidPriceCents)
   if (exclusive > 600) return 'Exclusive price must be at most $600'
   if (exclusive <= price) return 'Exclusive price must be greater than the non-exclusive price'
   return ''
 }
 
 async function presign(kind: 'audio' | 'artwork', file: File) {
-  const res = await fetch('/api/uploads/presign', {
+  const res = await fetch('/api/uploads/sign', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ kind, contentType: file.type, size: file.size }),
@@ -60,6 +71,8 @@ export function UploadView() {
 
   // Prompt 17: paid beats need active payouts (the server checks too)
   const payouts = usePayouts()
+  // Prompt 19: live fee + minimum paid price for the earnings previews
+  const fees = useProducerFees()
   const paidBlocked =
     payouts.info !== null &&
     payouts.info.status !== 'ACTIVE' &&
@@ -116,7 +129,7 @@ export function UploadView() {
       return
     }
 
-    const exclusiveError = validateExclusivePrice(exclusivePrice, price)
+    const exclusiveError = validateExclusivePrice(exclusivePrice, price, fees.minPaidPriceCents)
     if (exclusiveError) {
       setError(exclusiveError)
       return
@@ -306,6 +319,9 @@ export function UploadView() {
             <span className="mt-1 block text-xs text-muted-foreground">
               {price === 0 ? '$0 — Free' : `$${price}`}
             </span>
+            <span className="mt-1 block text-xs font-semibold text-brand">
+              <EarningsPreview amountCents={price * 100} feePercent={fees.feePercent} />
+            </span>
           </label>
 
           <label className="text-xs font-bold text-muted-foreground">
@@ -329,8 +345,13 @@ export function UploadView() {
             <span className="mt-1 block text-xs text-muted-foreground">
               Blank means the exclusive license is not offered. This license sells once, then the beat closes.
             </span>
+            {exclusivePrice.trim() !== '' && Number(exclusivePrice) > 0 && (
+              <span className="mt-1 block text-xs font-semibold text-brand">
+                <EarningsPreview amountCents={earningsPreviewExclusive(exclusivePrice)} feePercent={fees.feePercent} />
+              </span>
+            )}
             <span className="mt-1 block min-h-4 text-xs font-semibold text-error">
-              {validateExclusivePrice(exclusivePrice, price)}
+              {validateExclusivePrice(exclusivePrice, price, fees.minPaidPriceCents)}
             </span>
           </label>
 
@@ -351,7 +372,9 @@ export function UploadView() {
 
           {error && <p className="text-sm font-semibold text-error">{error}</p>}
 
-          {paidBlocked && <PayoutsRequiredNotice />}
+          {paidBlocked && (
+            <PayoutsRequiredNotice blockers={payouts.info?.blockers} status={payouts.info?.status} />
+          )}
 
           <Button
             onClick={handlePublish}

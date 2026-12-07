@@ -19,7 +19,7 @@ const producers = [
 ]
 
 // Beat seeding was removed: placeholder beats (with fictional audio keys that
-// never existed in MinIO) no longer belong in a real marketplace. Beats enter
+// never existed in storage) no longer belong in a real marketplace. Beats enter
 // the system through the Upload flow only.
 
 async function main() {

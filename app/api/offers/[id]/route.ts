@@ -12,6 +12,7 @@ import {
 
 import { afterResponse } from '@/lib/emails/after'
 import { sendOfferEmail, sendOfferExpiredEmails } from '@/lib/emails/send'
+import { getMinPaidPriceCents, meetsMinPaidPrice, counterTooLowError } from '@/lib/platform-settings'
 
 import type { Prisma } from '@prisma/client'
 
@@ -81,6 +82,11 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       }
       const counterCents = dollarsToCents(counterAmount)
       if (!isStripeSafeAmount(counterCents)) return bad('Counter must be at least $0.50')
+      // Prompt 19: counters must also meet the minimum paid price
+      const minPaidPriceCents = await getMinPaidPriceCents()
+      if (!meetsMinPaidPrice(counterCents, minPaidPriceCents)) {
+        return bad(counterTooLowError(minPaidPriceCents))
+      }
       if (counterCents > offer.listingPriceCents) {
         return bad(`Counter cannot exceed the listing price ($${(offer.listingPriceCents / 100).toFixed(2)})`)
       }

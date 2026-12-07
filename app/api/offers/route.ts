@@ -11,6 +11,7 @@ import {
 } from '@/lib/offers'
 import { afterResponse } from '@/lib/emails/after'
 import { acceptsPayments, NOT_ACCEPTING_PAYMENTS } from '@/lib/payouts'
+import { getMinPaidPriceCents, meetsMinPaidPrice, offerTooLowError } from '@/lib/platform-settings'
 import { sendOfferEmail } from '@/lib/emails/send'
 
 export async function GET() {
@@ -63,6 +64,11 @@ export async function POST(request: Request) {
   const amountCents = dollarsToCents(amount)
   if (!isStripeSafeAmount(amountCents)) {
     return bad('Offer must be at least $0.50')
+  }
+  // Prompt 19: offers on paid beats must meet the minimum paid price
+  const minPaidPriceCents = await getMinPaidPriceCents()
+  if (!meetsMinPaidPrice(amountCents, minPaidPriceCents)) {
+    return bad(offerTooLowError(minPaidPriceCents))
   }
 
   const beat = await prisma.beat.findUnique({ include: beatInclude, where: { id: beatId } })

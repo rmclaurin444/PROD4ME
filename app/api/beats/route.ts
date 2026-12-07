@@ -4,9 +4,11 @@ import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { beatInclude, getBeats } from '@/lib/beats'
+import { BUCKET_ARTWORK, BUCKET_AUDIO, keyBelongsTo, objectExists } from '@/lib/storage'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
+import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
 
 function slugify(value: string) {
@@ -94,18 +96,43 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Audio file is required' }, { status: 400 })
   }
 
+  // Verify the uploads the client references actually landed in R2
+  // (HeadObject) and belong to this user — never trust the browser.
+  if (!keyBelongsTo(audioKey, 'audio', session.user.id)) {
+    return NextResponse.json({ error: 'Invalid audio key' }, { status: 400 })
+  }
+  if (!(await objectExists(BUCKET_AUDIO, audioKey))) {
+    return NextResponse.json(
+      { error: 'Audio upload not found — upload the file again' },
+      { status: 400 }
+    )
+  }
+  if (artKey) {
+    if (!keyBelongsTo(artKey, 'artwork', session.user.id)) {
+      return NextResponse.json({ error: 'Invalid artwork key' }, { status: 400 })
+    }
+    if (!(await objectExists(BUCKET_ARTWORK, artKey))) {
+      return NextResponse.json(
+        { error: 'Artwork upload not found — upload the file again' },
+        { status: 400 }
+      )
+    }
+  }
+
   if (typeof price !== 'number' || price < 0 || price > MAX_PRICE_DOLLARS) {
     return NextResponse.json({ error: `Price must be between 0 and ${MAX_PRICE_DOLLARS}` }, { status: 400 })
   }
-  if (price > 0 && price < 0.5) {
-    return NextResponse.json({ error: 'Price must be $0 (free) or at least $0.50' }, { status: 400 })
+  // Prompt 19: free ($0) stays allowed; anything paid must meet the minimum
+  if (price > 0 && !meetsMinPaidPrice(Math.round(price * 100), await getMinPaidPriceCents())) {
+    return NextResponse.json({ error: paidPriceTooLowError(await getMinPaidPriceCents()) }, { status: 400 })
   }
 
   let exclusivePriceCents: number | null = null
+  const minPaidPriceCents = await getMinPaidPriceCents()
   if (body.exclusivePrice !== null && body.exclusivePrice !== undefined) {
     const exclusive = Number(body.exclusivePrice)
-    if (!Number.isFinite(exclusive) || exclusive < 0.5) {
-      return NextResponse.json({ error: 'Exclusive price must be at least $0.50' }, { status: 400 })
+    if (!Number.isFinite(exclusive) || !meetsMinPaidPrice(Math.round(exclusive * 100), minPaidPriceCents)) {
+      return NextResponse.json({ error: paidPriceTooLowError(minPaidPriceCents) }, { status: 400 })
     }
     if (exclusive > MAX_PRICE_DOLLARS) {
       return NextResponse.json({ error: `Exclusive price must be at most $${MAX_PRICE_DOLLARS}` }, { status: 400 })

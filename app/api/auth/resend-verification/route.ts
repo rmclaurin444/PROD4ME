@@ -41,13 +41,22 @@ export async function POST(request: Request) {
 
   const token = await issueVerificationToken(user.id, 'EMAIL_VERIFY', user.email, 24 * 60 * 60 * 1000)
   const link = `${getAppUrl()}/verify-email?token=${token}`
+  // Same convention as /api/auth/forgot-password: outside production the link
+  // comes back to the UI, so an address the provider can't deliver to (a
+  // made-up dev address, or anything outside Resend's sandbox) doesn't make
+  // verification a dead end. Never set in production.
+  const devLink = process.env.NODE_ENV !== 'production' ? link : undefined
 
   try {
     await sendEmail({ to: user.email, ...EMAIL_TEMPLATES.verifyEmail(link) })
   } catch (error) {
     console.error('Resend verification error:', error)
-    return NextResponse.json({ error: 'Could not send the verification email' }, { status: 500 })
+    // In dev the link above is logged and returned, so carry on; in
+    // production a failed send is the whole story.
+    if (!devLink) {
+      return NextResponse.json({ error: 'Could not send the verification email' }, { status: 500 })
+    }
   }
 
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, devLink })
 }

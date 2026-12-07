@@ -86,7 +86,7 @@ export function ArtworkSlot({
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm"
+          accept="image/png,image/jpeg,image/gif,image/webp,video/mp4"
           className="hidden"
           onChange={e => {
             const picked = e.target.files?.[0]

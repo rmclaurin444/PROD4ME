@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Loader2, Trash2, X } from 'lucide-react'
 import type { ShapedPlaylist } from '@/lib/playlists'
 import type { ShapedBeat } from '@/lib/beats'
 import { MAX_PRICE_DOLLARS, formatMoney } from '@/lib/money'
+import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 
 /**
  * Owner-only playlist editor: rename, reorder (up/down), remove a beat
@@ -27,6 +28,9 @@ export function PlaylistEditor({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+
+  // Prompt 19: live fee + minimum paid price for the earnings previews
+  const fees = useProducerFees()
 
   async function patch(body: Record<string, unknown>, successMessage?: string) {
     setBusy(true)
@@ -94,10 +98,15 @@ export function PlaylistEditor({
     }
   }
 
+  const priceError =
+    price > 0 && price * 100 < fees.minPaidPriceCents ? priceTooLowMessage(fees.minPaidPriceCents) : ''
+
   const exclusiveError = (beat: ShapedBeat, value: string): string => {
     if (value.trim() === '') return ''
     const exclusive = Number(value)
-    if (!Number.isFinite(exclusive) || exclusive < 0.5) return 'Exclusive price must be at least $0.50'
+    if (!Number.isFinite(exclusive) || exclusive * 100 < fees.minPaidPriceCents) {
+      return priceTooLowMessage(fees.minPaidPriceCents)
+    }
     if (exclusive > MAX_PRICE_DOLLARS) return `Exclusive price must be at most $${MAX_PRICE_DOLLARS}`
     if (exclusive <= price) return 'Exclusive price must be greater than the non-exclusive price'
     return ''
@@ -169,7 +178,7 @@ export function PlaylistEditor({
             </label>
             <button
               onClick={() => void applyBulkPrice()}
-              disabled={busy}
+              disabled={busy || !!priceError}
               className="rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
             >
               Apply to all
@@ -178,6 +187,10 @@ export function PlaylistEditor({
           <p className="mt-2 text-[11px] text-muted-foreground">
             Same rules as single-beat pricing. Beats whose exclusive has sold keep their exclusive price.
           </p>
+          <p className="mt-1 text-[11px] font-semibold text-brand">
+            <EarningsPreview amountCents={price * 100} feePercent={fees.feePercent} />
+          </p>
+          {priceError && <p className="mt-1 text-xs font-semibold text-error">{priceError}</p>}
           {exclusiveError(beats[0], exclusivePrice) && (
             <p className="mt-1 text-xs font-semibold text-error">
               {exclusiveError(beats[0], exclusivePrice)}

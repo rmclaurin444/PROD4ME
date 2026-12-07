@@ -7,7 +7,7 @@
  *   node --env-file=.env scripts/seed-dev-dump.ts --dir ./my-audio --seed 42
  *   node --env-file=.env scripts/seed-dev-dump.ts --clean   (purge only)
  *
- * Creates dev-*@prod4me.dev producers/artists, uploads REAL audio to MinIO —
+ * Creates dev-*@prod4me.dev producers/artists, uploads REAL audio to R2 —
  * drawn from the dev audio pool (files dropped into the /dev panel) when it
  * has content, else from --dir, else generated synthetic WAVs — genre-tags
  * every beat, simulates a biased listening history per artist, and rebuilds

@@ -18,6 +18,8 @@ import {
   Zap,
 } from 'lucide-react'
 import { AnalyticsSection } from '@/components/dev/analytics-section'
+import { FeeSettingsSection } from '@/components/dev/fee-settings-section'
+import { PayoutsDevSection } from '@/components/dev/payouts-section'
 
 type SeedAccount = { email: string; role: string; interests: string[] }
 
@@ -267,6 +269,12 @@ export function DevPanel({ devTools }: { devTools: boolean }) {
 
         {/* ---------------- analytics (admins, every environment) ---------------- */}
         <AnalyticsSection />
+
+        {/* ---------------- platform fee settings (admins, every environment) ---------------- */}
+        <FeeSettingsSection />
+
+        {/* ---------------- payouts tooling (dev tools only: it fakes payout state) ---------------- */}
+        {devTools && <PayoutsDevSection />}
 
         {/* ---------------- dev tools (seeder / purge / dump / pool) ---------------- */}
         {devTools && (

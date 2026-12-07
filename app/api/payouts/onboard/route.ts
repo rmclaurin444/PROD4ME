@@ -22,8 +22,11 @@ export async function POST() {
   if (httpsError) return NextResponse.json({ error: httpsError }, { status: 409 })
 
   try {
+    console.info('[payouts/onboard] ensuring connected account…')
     const accountId = await ensureConnectedAccount(stripe, producer)
+    console.info(`[payouts/onboard] account ${accountId} — creating onboarding link…`)
     const url = await createOnboardingLink(stripe, accountId, appUrl, producer.payoutsStatus === 'ACTIVE')
+    console.info('[payouts/onboard] link created — redirecting producer to Stripe')
     return NextResponse.json({ url })
   } catch (error) {
     // A rejected return URL is a configuration problem, not a transient one:

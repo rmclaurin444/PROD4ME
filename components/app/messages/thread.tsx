@@ -369,8 +369,8 @@ export function Thread({
         >
           <Avatar text={other.name} src={other.avatarUrl} />
           <span className="min-w-0">
-            <b className="block truncate font-black">{other.name}</b>
-            <small className="block text-xs text-muted-foreground">@{other.username}</small>
+            <b className="block truncate font-black">{other.username}</b>
+            <small className="block text-xs text-muted-foreground">{other.name}</small>
           </span>
         </button>
         <div className="relative">
@@ -385,7 +385,7 @@ export function Thread({
             <div className="absolute right-0 top-10 z-30 w-48 rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-2xl">
               {confirmBlock ? (
                 <div className="p-2">
-                  <p className="text-xs font-bold">Block {other.name}?</p>
+                  <p className="text-xs font-bold">Block {other.username}?</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     You won&apos;t be able to message each other.
                   </p>

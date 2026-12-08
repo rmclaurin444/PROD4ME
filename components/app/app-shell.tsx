@@ -910,7 +910,7 @@ export function AppShell({
           view={view}
           setView={setView}
           isArtist={isArtist}
-          userName={user.name}
+          userName={user.username}
           userRole={user.role}
           onSignOut={() => {
             try {

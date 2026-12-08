@@ -70,7 +70,7 @@ export function ConversationList({
             <Avatar text={conversation.other.name} src={conversation.other.avatarUrl} />
             <div className="min-w-0 flex-1">
               <div className="flex justify-between gap-3">
-                <p className="truncate font-black">{conversation.other.name}</p>
+                <p className="truncate font-black">{conversation.other.username}</p>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {timeAgo(preview?.createdAt ?? conversation.lastMessageAt)}
                 </span>

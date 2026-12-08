@@ -28,7 +28,7 @@ export function ShareBeatModal({
   onSent: () => void
 }) {
   const [recent, setRecent] = useState<RecentConversation[] | null>(null)
-  const [target, setTarget] = useState<{ conversationId: string; name: string } | null>(null)
+  const [target, setTarget] = useState<{ conversationId: string; username: string } | null>(null)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -81,7 +81,7 @@ export function ShareBeatModal({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not start the conversation')
-      setTarget({ conversationId: data.conversation.id, name: data.conversation.other.name })
+      setTarget({ conversationId: data.conversation.id, username: data.conversation.other.username })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start the conversation')
     } finally {
@@ -106,7 +106,7 @@ export function ShareBeatModal({
         ) : target ? (
           <div className="mt-6">
             <p className="text-xs font-bold text-muted-foreground">Sending to</p>
-            <p className="mt-1 font-black">{target.name}</p>
+            <p className="mt-1 font-black">{target.username}</p>
             <label className="mt-4 block text-xs font-bold text-muted-foreground">
               Note (optional)
               <textarea
@@ -150,12 +150,12 @@ export function ShareBeatModal({
                     <button
                       key={conversation.id}
                       onClick={() =>
-                        setTarget({ conversationId: conversation.id, name: conversation.other.name })
+                        setTarget({ conversationId: conversation.id, username: conversation.other.username })
                       }
                       className="flex items-center gap-3 rounded-xl p-2 text-left hover:bg-surface-2"
                     >
                       <Avatar text={conversation.other.name} src={conversation.other.avatarUrl} />
-                      <span className="truncate text-sm font-bold">{conversation.other.name}</span>
+                      <span className="truncate text-sm font-bold">{conversation.other.username}</span>
                     </button>
                   ))}
                 </div>

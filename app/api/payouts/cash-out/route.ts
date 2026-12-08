@@ -122,7 +122,7 @@ export async function POST(request: Request) {
     })
     const saved = await savePayout(producer.id, payout, bank?.last4 ?? null)
 
-    console.log(
+    console.info(
       `Cash out: producer ${producer.id} payout ${payout.id} ${(amountCents / 100).toFixed(2)} USD ${method.toLowerCase()}${isStripeTestMode() ? ' (test mode)' : ''}`
     )
     return NextResponse.json({

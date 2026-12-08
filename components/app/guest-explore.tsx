@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
 import { Feed } from '@/components/app/feed'
 import { ThemeToggle } from '@/components/app/theme-toggle'
+import { FeedbackButton } from '@/components/app/feedback'
 import type { ShapedBeat } from '@/lib/beats'
 
 /**
@@ -58,6 +59,7 @@ export function GuestExplore({
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
+          <FeedbackButton className="rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground" />
           <Link href="/login" className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:text-foreground">
             Log in
           </Link>

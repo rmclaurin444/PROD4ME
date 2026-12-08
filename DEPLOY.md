@@ -243,6 +243,14 @@ In production a missing `RESEND_API_KEY` stops the server at startup. The develo
 
 The app sends these emails through Resend, only to accounts with a verified email: verification and password emails, **purchase receipts** (artist), **sale notifications** (producer), **free-claim confirmations**, and **offer updates** (new, countered, accepted, declined, expired, exclusive sold). Each one is sent once, even if Stripe delivers a webhook twice. Users can turn offer and sale emails off in **Settings → Email notifications**. Receipts and free-claim confirmations are always sent.
 
+### 5a-1. Inbound email → feedback (optional)
+
+Replying to a feedback notification email can itself become feedback:
+
+1. In Resend, go to **Webhooks → Create Webhook**, event **Email Received** (`email.received`), URL `https://<your-domain>/api/webhooks/resend`.
+2. Copy the **Signing secret** (`whsec_…`) and set it as `RESEND_WEBHOOK_SECRET` on the web service.
+3. Unsigned or tampered requests get 401; redelivered emails are deduplicated (the svix id is stored unique per row); replies from your own domain are ignored.
+
 ---
 
 ## 5b. Email validator

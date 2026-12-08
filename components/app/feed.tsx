@@ -33,7 +33,9 @@ function ActionButton({
   return (
     <button
       onClick={onClick}
-      aria-label={label}
+      // axe label-content-name-mismatch: the accessible name must include the
+      // visible count text rendered below the icon
+      aria-label={`${label}, ${formatCount(count)}`}
       aria-pressed={active}
       className="group flex flex-col items-center gap-1.5"
     >

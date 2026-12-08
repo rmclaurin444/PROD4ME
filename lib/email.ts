@@ -52,6 +52,8 @@ export type EmailContent = {
   notice?: string
   /** Small print below the button; may contain HTML (built from escaped values) */
   footerHtml?: string
+  /** Resend-only: replies go straight back to the sender (feedback notifications). */
+  replyTo?: string
 }
 
 /** Escapes text for safe interpolation into email HTML. */
@@ -191,6 +193,9 @@ export async function sendEmail(content: EmailContent): Promise<{ sent: boolean 
     to: [content.to],
     subject: content.subject,
     html,
+    // replyTo is a Resend feature; FreeResend's zod schema is strict — never
+    // send it there.
+    ...(content.replyTo && provider === 'resend' ? { replyTo: content.replyTo } : {}),
   })
   if (error) {
     const providerName = provider === 'freeresend' ? 'FreeResend' : 'Resend'

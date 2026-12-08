@@ -143,6 +143,7 @@ model User {
   emailLogs EmailLog[]
   payouts   Payout[]
   comments  Comment[]
+  feedback  Feedback[]
 }
 
 model Beat {
@@ -476,4 +477,23 @@ model Payout {
   updatedAt      DateTime     @updatedAt
 
   @@index([producerId, createdAt])
+}
+
+/// In-app and emailed feedback. APP rows come from the in-app form (guests
+/// included — userId null); EMAIL rows come from the Resend inbound webhook
+/// (emailId unique so redelivered webhooks never duplicate a row). The admin
+/// feedback tab reads and triages them (status: NEW → TRIAGED → RESOLVED).
+model Feedback {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email       String?
+  source      String   @default("APP")
+  message     String
+  status      String   @default("NEW")
+  emailId     String?  @unique
+  fromAddress String?
+  createdAt   DateTime @default(now())
+
+  @@index([status, createdAt])
 }

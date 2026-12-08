@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Zap, FlaskConical, AudioLines } from 'lucide-react'
 import { getNav, type View } from '@/components/app/nav'
 import { ThemeToggle } from '@/components/app/theme-toggle'
+import { FeedbackButton } from '@/components/app/feedback'
 
 export function Sidebar({
   view,
@@ -87,6 +88,7 @@ export function Sidebar({
         <div className="mt-3">
           <ThemeToggle />
         </div>
+        <FeedbackButton className="mt-3 w-full rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold text-left hover:bg-brand hover:text-brand-foreground" />
         <button
           onClick={onSignOut}
           className="mt-3 w-full rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold"

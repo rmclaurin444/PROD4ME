@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ListMusic, Play, Trash2 } from 'lucide-react'
+import { ListMusic, Play } from 'lucide-react'
 import { formatCount } from '@/components/app/data'
 import type { ShapedBeat } from '@/lib/beats'
 import { BeatCover } from './beat-cover'
@@ -84,7 +84,7 @@ export function BeatGrid({
             )}
           </div>
 
-          {/* owner delete (opacity until hover on desktop, always visible on touch) */}
+          {/* owner delete — persistent, always visible */}
           {onDeleteBeat && (
             <button
               onClick={async e => {
@@ -99,10 +99,9 @@ export function BeatGrid({
               }}
               disabled={deletingId === beat.id}
               aria-label={`Delete ${beat.title}`}
-              title="Delete beat"
-              className={`absolute left-1 top-1 z-10 grid size-6 place-items-center rounded-md bg-black/60 text-white backdrop-blur transition hover:text-error disabled:opacity-50 md:opacity-0 md:group-hover:opacity-100`}
+              className="absolute left-1 top-1 z-10 rounded-md bg-black/60 px-2 py-1 text-[9px] font-black text-white backdrop-blur transition hover:text-error disabled:opacity-50"
             >
-              <Trash2 size={12} />
+              {deletingId === beat.id ? 'deleting…' : 'delete'}
             </button>
           )}
         </div>

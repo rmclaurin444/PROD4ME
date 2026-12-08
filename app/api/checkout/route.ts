@@ -282,6 +282,12 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Checkout session error:', error)
     await prisma.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } })
+    const message = (error as { message?: string }).message ?? ''
+    // A destination account that hasn't finished onboarding can't receive
+    // transfers yet — tell the artist what's happening instead of a bare 502.
+    if (/destination account|capabilities enabled|stripe_transfers/i.test(message)) {
+      return bad('The producer is still finishing their payout setup — try again soon.', 409)
+    }
     return bad('Could not start checkout', 502)
   }
 }

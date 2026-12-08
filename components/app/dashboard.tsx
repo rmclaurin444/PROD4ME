@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, BarChart3, ListMusic, Pencil, Play } from 'lucide-react'
+import { AlertTriangle, BarChart3, ListMusic, Pencil, Play, Trash2 } from 'lucide-react'
 import { TagPills } from '@/components/app/ui'
 import { formatMoney } from '@/lib/money'
 import { useProducerFees } from '@/components/app/fees'
@@ -18,6 +18,7 @@ export function Dashboard({
   openOffers,
   playlists = [],
   onEditPrice,
+  onDeleteBeat,
   payoutsReturn = false,
   payoutsBank = false,
 }: {
@@ -26,12 +27,15 @@ export function Dashboard({
   openOffers: number
   playlists?: ShapedPlaylist[]
   onEditPrice: (beat: ShapedBeat) => void
+  /** deletes the beat (DELETE /api/beats/[id]) — sold beats are refused server-side */
+  onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
   /** true right after returning from Stripe onboarding */
   payoutsReturn?: boolean
   /** Prompt 18: true when Stripe sends back the change-bank-account link */
   payoutsBank?: boolean
 }) {
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
+  const [deletingBeat, setDeletingBeat] = useState<string | null>(null)
   const router = useRouter()
   const firstName = userName.trim().split(/\s+/)[0]
 
@@ -124,6 +128,25 @@ export function Dashboard({
               <BarChart3 size={12} /> {b.exclusiveSold ? 'EXCLUSIVE: SOLD' : b.exclusivePriceCents !== null ? 'EDIT EXCLUSIVE PRICE' : 'SET EXCLUSIVE PRICE'}
               <Pencil size={12} />
             </button>
+            {onDeleteBeat && (
+              <button
+                onClick={async () => {
+                  if (!window.confirm(`Delete "${b.title}" permanently? This also removes its audio and artwork from storage.`)) return
+                  setDeletingBeat(b.id)
+                  try {
+                    await onDeleteBeat(b)
+                  } finally {
+                    setDeletingBeat(null)
+                  }
+                }}
+                disabled={deletingBeat === b.id}
+                aria-label={`Delete ${b.title}`}
+                className="ml-2 flex items-center gap-1.5 rounded-full border border-error/40 px-3 py-1.5 text-[10px] font-black text-error disabled:opacity-40"
+              >
+                {deletingBeat === b.id ? 'DELETING…' : 'DELETE'}
+                <Trash2 size={12} />
+              </button>
+            )}
           </div>
         ))}
       </div>

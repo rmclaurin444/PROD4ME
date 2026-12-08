@@ -6,6 +6,7 @@ import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
+import { BUCKET_ARTWORK, BUCKET_AUDIO, deleteObject, keyBelongsTo } from '@/lib/storage'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -87,5 +88,58 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     data: { price, exclusivePriceCents },
   })
   return NextResponse.json({ beat: updated })
+}
+
+/**
+ * DELETE /api/beats/[id] — owner-only, hard delete.
+ *
+ * Guard rails:
+ *  - Beats with licenses or payments can NOT be deleted: the cascades would
+ *    erase the buyer's license and the sale's payment/receipt history.
+ *  - R2 objects (audio in the private bucket, artwork in the public bucket)
+ *    are deleted best-effort AFTER the DB delete succeeds — keys that don't
+ *    belong to this producer are never touched, and a failed R2 delete is
+ *    logged, not fatal.
+ */
+export async function DELETE(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const session = await auth()
+  if (!session?.user?.id) return bad('Unauthorized', 401)
+  if (session.user.role !== 'PRODUCER') return bad('Only producers can delete beats', 403)
+
+  const { id } = await ctx.params
+  const beat = await prisma.beat.findUnique({
+    where: { id },
+    select: {
+      producerId: true,
+      audioKey: true,
+      artKey: true,
+      _count: { select: { licenses: true, payments: true } },
+    },
+  })
+  if (!beat) return bad('Beat not found', 404)
+  if (beat.producerId !== session.user.id) return bad('You can only delete your own beats', 403)
+  if (beat._count.licenses > 0 || beat._count.payments > 0) {
+    return bad(
+      'This beat has been sold or licensed — deletion is disabled to protect purchase history',
+      409
+    )
+  }
+
+  await prisma.beat.delete({ where: { id } })
+
+  for (const [bucket, key, prefix] of [
+    [BUCKET_AUDIO, beat.audioKey, 'audio'],
+    ...(beat.artKey ? [[BUCKET_ARTWORK, beat.artKey, 'artwork'] as const] : []),
+  ] as Array<[string, string, string]>) {
+    // only keys this producer could have minted — never touch other users' objects
+    if (!keyBelongsTo(key, prefix, session.user.id)) continue
+    try {
+      await deleteObject({ bucket, key })
+    } catch (error) {
+      console.error(`Could not delete ${bucket}/${key} after beat deletion:`, error)
+    }
+  }
+
+  return NextResponse.json({ ok: true })
 }
 

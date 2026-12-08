@@ -1039,6 +1039,16 @@ export function AppShell({
                   openOffers={openOffers}
                   playlists={playlists}
                   onEditPrice={b => setEditPriceBeat(b)}
+                  onDeleteBeat={async b => {
+                    const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
+                    const data = await res.json().catch(() => ({}))
+                    if (!res.ok) {
+                      window.alert(data.error ?? 'Could not delete the beat')
+                      return
+                    }
+                    // the beat list comes from the server component — refresh re-syncs
+                    router.refresh()
+                  }}
                   payoutsReturn={payoutsReturn}
                   payoutsBank={payoutsBank}
                 />

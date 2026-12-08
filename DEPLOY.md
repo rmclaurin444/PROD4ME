@@ -580,6 +580,18 @@ When an artist buys a beat, Stripe pays the producer automatically and PROD4ME k
 
 > Stripe-hosted onboarding only works with an **https://** `APP_URL`, even in test mode. Test it on Railway (or through an HTTPS tunnel), not on `http://localhost`.
 
+### 6b-0. Testing payouts and checkout locally (HTTPS tunnel)
+
+To exercise the full payouts → checkout flow on your own machine:
+
+1. Start the app: `pnpm dev` (port 3000).
+2. Open a tunnel to it: `cloudflared tunnel --url http://localhost:3000` (or `ngrok http 3000`) and copy the printed `https://…` URL.
+3. Set `APP_URL` to that tunnel URL in `.env.local` and restart `pnpm dev`.
+4. `POST /api/payouts/onboard` now returns a working Stripe link. Complete the onboarding — in test mode Stripe offers "use test phone number"/"use test account" shortcuts so the form is dummy data.
+5. Buy a paid beat with card `4242 4242 4242 4242` and confirm the license + receipt.
+
+Without completed onboarding, a producer's destination account can't receive transfers: checkout for their beats returns "The producer is still finishing their payout setup — try again soon." (the app maps Stripe's capability error to that message).
+
 ### 6b-1. Enable Connect (test mode)
 
 1. In the Stripe Dashboard, keep **Test mode** on and open **Connect** (or **Settings → Connect**). Click **Get started**.

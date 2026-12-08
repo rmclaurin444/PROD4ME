@@ -200,7 +200,7 @@ test('3) connected account: marketplace params, one per producer, reused', async
   assert.deepEqual(params.configuration, {
     recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
   })
-  assert.deepEqual(params.defaults.responsibilities, { fees_collector: 'application', losses_collector: 'stripe' })
+  assert.deepEqual(params.defaults.responsibilities, { fees_collector: 'application', losses_collector: 'application' })
   assert.deepEqual(params.include, ['configuration.recipient', 'requirements'])
   assert.equal(params.metadata.userId, producer.id)
   assert.equal(JSON.stringify(params).includes('password'), false)

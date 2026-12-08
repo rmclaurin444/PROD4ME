@@ -12,11 +12,11 @@ import { formatMoney } from './money.ts'
  * the platform.
  *
  * Connected accounts use the Accounts v2 API (stripe.v2.core.accounts) with
- * the marketplace setup Stripe documents for recipient-only accounts:
- * Express dashboard, `fees_collector` = application and `losses_collector` =
- * stripe (Stripe's managed risk — the API rejects the application as the
- * losses collector), and the `recipient` configuration with
- * `stripe_balance.stripe_transfers`.
+ * the marketplace setup Stripe documents for destination-charge platforms:
+ * Express dashboard, `fees_collector` and `losses_collector` = application
+ * (the Platform profile in the Stripe Dashboard must have the marketplace
+ * business model + loss-liability settings enabled for this to be accepted),
+ * and the `recipient` configuration with `stripe_balance.stripe_transfers`.
  * Onboarding is Stripe-hosted (Account Links v2), so identity and bank
  * details never reach PROD4ME.
  */
@@ -151,11 +151,13 @@ export async function ensureConnectedAccount(
       },
       defaults: {
         currency: 'usd',
-        // Stripe's managed risk: the platform collects its fees, but Stripe
-        // (not the application) must be the losses collector — the API
-        // rejects losses_collector 'application' unless the platform runs
-        // its own risk infrastructure.
-        responsibilities: { fees_collector: 'application', losses_collector: 'stripe' },
+        // Destination-charge marketplace: the platform bears the losses and
+        // collects the fees. Stripe only accepts losses_collector
+        // 'application' when the Platform profile (Dashboard → Settings →
+        // Connect → Platform profile) has the marketplace business model and
+        // loss-liability settings configured — otherwise creation fails with
+        // account_creation_losses_collector_unavailable.
+        responsibilities: { fees_collector: 'application', losses_collector: 'application' },
       },
       include: [...ACCOUNT_INCLUDE],
       metadata: { userId: user.id },

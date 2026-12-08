@@ -12,8 +12,9 @@ import { AppShell } from '@/components/app/app-shell'
 export default async function Page() {
   const session = await auth()
 
+  // guests land on the public explore feed (read-only, sign-up prompts)
   if (!session?.user?.id) {
-    redirect('/login')
+    redirect('/explore')
   }
 
   const user = await prisma.user.findUnique({

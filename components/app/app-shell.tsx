@@ -269,6 +269,24 @@ export function AppShell({
     [feedBeats]
   )
 
+  /** Legacy share links (/ ?beat=<title>) carry a title, not an id — resolve it. */
+  const resolveBeatByTitle = useCallback(
+    async (title: string) => {
+      try {
+        const res = await fetch('/api/beats', { cache: 'no-store' })
+        if (!res.ok) return
+        const data = await res.json()
+        const shaped: ShapedBeat | undefined = (data.beats ?? []).find(
+          (b: ShapedBeat) => b.title === title
+        )
+        if (shaped) void openBeat(shaped.id)
+      } catch {
+        // leave the feed where it is
+      }
+    },
+    [openBeat]
+  )
+
   /** Offer/license items open the Offers section: the producer dashboard for
    *  producers, the artist profile for artists. The scroll happens once the
    *  target view has rendered (see pendingScrollRef below). */
@@ -321,6 +339,9 @@ export function AppShell({
     params.delete('payouts')
     const beatId = params.get('id')
     params.delete('id')
+    // legacy share links used /?beat=<title> — resolve the title to a beat id
+    const sharedBeatTitle = params.get('beat')
+    params.delete('beat')
     const section = params.get('section')
     params.delete('section')
     const rest = params.toString()
@@ -337,11 +358,16 @@ export function AppShell({
       setView('dashboard')
     } else if (open === 'beat' && beatId) {
       void openBeat(beatId)
+    } else if (open === 'beat' && sharedBeatTitle) {
+      void resolveBeatByTitle(sharedBeatTitle)
+    } else if (!open && sharedBeatTitle) {
+      // legacy /?beat=<title> links had no open= — still resolve the shared beat
+      void resolveBeatByTitle(sharedBeatTitle)
     } else if (open === 'settings') {
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
       setView('settings')
     }
-  }, [openBeat, openOffersSection])
+  }, [openBeat, resolveBeatByTitle, openOffersSection])
 
   /** Opens the real public profile (GET /api/users/[username]). */
   const openProfile = useCallback(async (username: string) => {

@@ -347,7 +347,8 @@ export function Feed({
 
   const handleShare = async () => {
     if (previewMode) return
-    const shareUrl = `${window.location.origin}/?beat=${encodeURIComponent(beat.title)}`
+    // the deep-link handler reads /?open=beat&id=<beatId> (app-shell)
+    const shareUrl = `${window.location.origin}/?open=beat&id=${encodeURIComponent(beat.id)}`
     const shareData = {
       title: beat.title,
       text: `Check out ${beat.title} by ${beat.producer}`,

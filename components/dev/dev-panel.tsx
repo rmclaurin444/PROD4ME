@@ -20,6 +20,7 @@ import {
 import { AnalyticsSection } from '@/components/dev/analytics-section'
 import { FeeSettingsSection } from '@/components/dev/fee-settings-section'
 import { PayoutsDevSection } from '@/components/dev/payouts-section'
+import { FeedbackSection } from '@/components/dev/feedback-section'
 
 type SeedAccount = { email: string; role: string; interests: string[] }
 
@@ -272,6 +273,9 @@ export function DevPanel({ devTools }: { devTools: boolean }) {
 
         {/* ---------------- platform fee settings (admins, every environment) ---------------- */}
         <FeeSettingsSection />
+
+        {/* ---------------- feedback (in-app + emailed; admins, every environment) ---------------- */}
+        <FeedbackSection />
 
         {/* ---------------- payouts tooling (dev tools only: it fakes payout state) ---------------- */}
         {devTools && <PayoutsDevSection />}

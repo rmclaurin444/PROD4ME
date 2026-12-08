@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 
 export function CheckoutSuccessView({ sessionId }: { sessionId: string }) {
@@ -64,12 +65,12 @@ export function CheckoutSuccessView({ sessionId }: { sessionId: string }) {
             <p className="mt-2 text-sm text-muted-foreground">
               Your license is granted and the beat is now in your library.
             </p>
-            <a
+            <Link
               href="/"
               className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 text-sm font-black text-brand-foreground"
             >
               Back to the feed
-            </a>
+            </Link>
           </>
         )}
         {status === 'failed' && (
@@ -80,12 +81,12 @@ export function CheckoutSuccessView({ sessionId }: { sessionId: string }) {
               The webhook hasn&apos;t confirmed this payment. If you completed checkout, your license
               will appear shortly — check your offer list.
             </p>
-            <a
+            <Link
               href="/"
               className="mt-6 inline-block rounded-xl border border-border px-5 py-2.5 text-sm font-black"
             >
               Back to the feed
-            </a>
+            </Link>
           </>
         )}
       </div>

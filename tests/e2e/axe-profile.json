@@ -1,0 +1,151 @@
+[
+  {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "tags": [
+      "cat.semantics",
+      "wcag21a",
+      "wcag253",
+      "EN-301-549",
+      "EN-9.2.5.3",
+      "RGAAv4",
+      "RGAA-6.1.5"
+    ],
+    "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+    "help": "Elements must have their visible text as part of their accessible name",
+    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=playwright",
+    "nodes": [
+      {
+        "any": [
+          {
+            "id": "label-content-name-mismatch",
+            "data": null,
+            "relatedNodes": [],
+            "impact": "serious",
+            "message": "Text inside the element is not included in the accessible name"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "serious",
+        "html": "<button aria-label=\"Unmute beat\" class=\"flex flex-col items-center gap-1.5 disabled:opacity-40\" disabled=\"\">",
+        "target": [
+          "button[aria-label=\"Unmute beat\"]"
+        ],
+        "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+      },
+      {
+        "any": [
+          {
+            "id": "label-content-name-mismatch",
+            "data": null,
+            "relatedNodes": [],
+            "impact": "serious",
+            "message": "Text inside the element is not included in the accessible name"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "serious",
+        "html": "<button aria-label=\"Like beat\" aria-pressed=\"false\" class=\"group flex flex-col items-center gap-1.5\">",
+        "target": [
+          "button[aria-label=\"Like beat\"]"
+        ],
+        "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+      },
+      {
+        "any": [
+          {
+            "id": "label-content-name-mismatch",
+            "data": null,
+            "relatedNodes": [],
+            "impact": "serious",
+            "message": "Text inside the element is not included in the accessible name"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "serious",
+        "html": "<button aria-label=\"Comment on beat\" class=\"group flex flex-col items-center gap-1.5\">",
+        "target": [
+          "button[aria-label=\"Comment on beat\"]"
+        ],
+        "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+      },
+      {
+        "any": [
+          {
+            "id": "label-content-name-mismatch",
+            "data": null,
+            "relatedNodes": [],
+            "impact": "serious",
+            "message": "Text inside the element is not included in the accessible name"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "serious",
+        "html": "<button aria-label=\"Save beat\" aria-pressed=\"false\" class=\"group flex flex-col items-center gap-1.5\">",
+        "target": [
+          "button[aria-label=\"Save beat\"]"
+        ],
+        "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+      },
+      {
+        "any": [
+          {
+            "id": "label-content-name-mismatch",
+            "data": null,
+            "relatedNodes": [],
+            "impact": "serious",
+            "message": "Text inside the element is not included in the accessible name"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "serious",
+        "html": "<button aria-label=\"Share beat\" class=\"group flex flex-col items-center gap-1.5\">",
+        "target": [
+          "button[aria-label=\"Share beat\"]"
+        ],
+        "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+      }
+    ]
+  },
+  {
+    "id": "region",
+    "impact": "moderate",
+    "tags": [
+      "cat.keyboard",
+      "best-practice",
+      "RGAAv4",
+      "RGAA-9.2.1"
+    ],
+    "description": "Ensure all page content is contained by landmarks",
+    "help": "All page content should be contained by landmarks",
+    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=playwright",
+    "nodes": [
+      {
+        "any": [
+          {
+            "id": "region",
+            "data": {
+              "isIframe": false
+            },
+            "relatedNodes": [],
+            "impact": "moderate",
+            "message": "Some page content is not contained by landmarks"
+          }
+        ],
+        "all": [],
+        "none": [],
+        "impact": "moderate",
+        "html": "<p>Prods — make your beats free for now, we are still in test mode.</p>",
+        "target": [
+          ".bottom-16 > p"
+        ],
+        "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+      }
+    ]
+  }
+]

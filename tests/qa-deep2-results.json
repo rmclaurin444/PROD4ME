@@ -1,0 +1,52 @@
+[
+  {
+    "name": "payouts onboard (test mode)",
+    "pass": false,
+    "detail": "409 {\"error\":\"Stripe onboarding needs an https:// app URL (APP_URL is http://localhost:3001). Test it on Railway or through "
+  },
+  {
+    "name": "producer A payouts forced ACTIVE in test DB",
+    "pass": true,
+    "detail": "acct_1UkGUxDHQ93evNcq"
+  },
+  {
+    "name": "offer above listing price rejected for the right reason",
+    "pass": true,
+    "detail": "400 {\"error\":\"Offer cannot exceed the listing price ($1000)\"}"
+  },
+  {
+    "name": "valid offer created",
+    "pass": true,
+    "detail": "201 id=cmxe8cogi000etf546kiro2q0"
+  },
+  {
+    "name": "producer declines own offer",
+    "pass": true,
+    "detail": "200 {\"offer\":{\"id\":\"cmxe8cogi000etf546kiro2q0\",\"status\":\"DECLINE"
+  },
+  {
+    "name": "checkout session created (embedded client_secret)",
+    "pass": false,
+    "detail": "502 {\"error\":\"Could not start checkout\"}"
+  },
+  {
+    "name": "user search finds producer A",
+    "pass": true,
+    "detail": "{\"users\":[{\"id\":\"cmxe83hi40002tfh4xl212jhx\",\"name\":\"Producer A\",\"username\":\"producer_a\",\"role\":\"PRODUCER\",\"avatarUrl\":nu"
+  },
+  {
+    "name": "conversation created",
+    "pass": true,
+    "detail": "200 id=cmxe8atfp000ctf54hq9xia4l"
+  },
+  {
+    "name": "IDOR: artist B cannot read artist A conversation",
+    "pass": true,
+    "detail": "404 {\"error\":\"Conversation not found\"}"
+  },
+  {
+    "name": "participant can read",
+    "pass": true,
+    "detail": "200"
+  }
+]

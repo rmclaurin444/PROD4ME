@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Stripe v2 account created (test mode)",
+    "pass": true,
+    "detail": "200 {\"id\":\"acct_1UkGUxDHQ93evNcq\",\"object\":\"v2.core.account\",\"applied_configurations\":[\"recipient\"],\"closed\":false,\"configuration\":{\"customer\":null,\"merchant\":null,\"recipient\":{\"applied\":true,\"capabilitie"
+  },
+  {
+    "name": "producer A activated with real test account",
+    "pass": true,
+    "detail": "acct_1UkGUxDHQ93evNcq"
+  }
+]

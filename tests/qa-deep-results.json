@@ -1,0 +1,92 @@
+[
+  {
+    "name": "feed shows other producers beats to artist A",
+    "pass": true,
+    "detail": "3 beats, B1=true"
+  },
+  {
+    "name": "P1 check: offer above listing price rejected",
+    "pass": true,
+    "detail": "409 {\"error\":\"This producer isn't set up to receive payments yet.\"}"
+  },
+  {
+    "name": "valid offer created",
+    "pass": false,
+    "detail": "409 {\"error\":\"This producer isn't set up to receive payments yet.\"}"
+  },
+  {
+    "name": "producer B (owner) accepts offer",
+    "pass": false,
+    "detail": "404 {\"error\":\"Offer not found\"}"
+  },
+  {
+    "name": "IDOR: artist B cannot accept artist A offer",
+    "pass": true,
+    "detail": "404 {\"error\":\"Offer not found\"}"
+  },
+  {
+    "name": "IDOR: producer A cannot accept offers for producer B beat",
+    "pass": true,
+    "detail": "404 {\"error\":\"Offer not found\"}"
+  },
+  {
+    "name": "IDOR: producer B cannot edit producer A beat",
+    "pass": true,
+    "detail": "403 {\"error\":\"You can only edit your own beats\"}"
+  },
+  {
+    "name": "IDOR: producer B cannot view producer A insights",
+    "pass": true,
+    "detail": "404 {\"error\":\"Beat not found\"}"
+  },
+  {
+    "name": "producer sets exclusive license price",
+    "pass": false,
+    "detail": "409 {\"error\":\"Set up payouts to sell paid beats. Free beats can be published now.\",\"code\":\"PAYOUTS_REQUI"
+  },
+  {
+    "name": "conversation created",
+    "pass": false,
+    "detail": "400 {\"error\":\"userId is required\"}"
+  },
+  {
+    "name": "comment with XSS payload accepted for storage",
+    "pass": true,
+    "detail": "201 {\"comment\":{\"id\":\"cmxe89thd0003tf542bszaiil\",\"name\":\"Artist A\",\"avatar\":\"AR\",\"text\":\"<script>alert(1"
+  },
+  {
+    "name": "XSS payload stored as text (no HTML execution server-side)",
+    "pass": true,
+    "detail": "{\"comments\":[{\"id\":\"cmxe89thd0003tf542bszaiil\",\"name\":\"Artist A\",\"avatar\":\"AR\",\"text\":\"<script>alert(1)</script>\\\"><img "
+  },
+  {
+    "name": "profile PATCH edits self only (no id param)",
+    "pass": true,
+    "detail": "200 {\"user\":{\"id\":\"cmxe83hhv0001tfh47bon306e\",\"bio\":\"hijack attempt\",\"theme\":\"acid\","
+  },
+  {
+    "name": "oversized comment rejected",
+    "pass": true,
+    "detail": "400 {\"error\":\"Comment is too long (max 300 characters)\"}"
+  },
+  {
+    "name": "free claim works",
+    "pass": true,
+    "detail": "201 {\"license\":{\"id\":\"cmxe89tkj0005tf54vnzsw77w\",\"licenseType\":\"NON_EXCLUSIVE\"}}"
+  },
+  {
+    "name": "duplicate free claim rejected",
+    "pass": true,
+    "detail": "409 {\"error\":\"Already in your library\"}"
+  },
+  {
+    "name": "producer cannot free-claim own beat",
+    "pass": true,
+    "detail": "403 {\"error\":\"Only artists can claim free beats\"}"
+  },
+  {
+    "name": "download 403 without license",
+    "pass": true,
+    "detail": "403"
+  }
+]

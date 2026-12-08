@@ -216,8 +216,8 @@ export function UserProfile({
           <p className="text-xs font-bold uppercase tracking-widest text-brand">
             {user.role === 'ARTIST' ? 'Artist' : 'Producer'}
           </p>
-          <h1 className="mt-1 text-4xl font-black">{user.name}</h1>
-          <p className="text-sm font-bold text-muted-foreground">@{user.username}</p>
+          <h1 className="mt-1 text-4xl font-black">{user.username}</h1>
+          <p className="text-sm font-bold text-muted-foreground">{user.name}</p>
           <p className="mt-2 text-sm text-muted-foreground">{user.bio}</p>
         </div>
       </div>

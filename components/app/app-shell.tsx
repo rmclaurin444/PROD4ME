@@ -39,6 +39,7 @@ const DEFAULT_BANNER =
 type SessionUser = {
   id: string
   name: string
+  username: string
   email: string
   role: string
   bio?: string | null
@@ -1227,7 +1228,7 @@ export function AppShell({
                 banner={banner}
                 theme={theme}
                 bio={bio}
-                userName={user.name}
+                userName={user.username}
                 avatarText={avatarText}
                 avatarUrl={user.avatar ?? null}
               />
@@ -1237,7 +1238,7 @@ export function AppShell({
                 banner={banner}
                 theme={theme}
                 bio={bio}
-                userName={user.name}
+                userName={user.username}
                 avatarText={avatarText}
                 avatarUrl={user.avatar ?? null}
                 beats={myBeats}
@@ -1367,7 +1368,7 @@ export function AppShell({
         </section>
       </div>
 
-      <MobileNav view={view} setView={setView} isArtist={isArtist} unread={inboxBadge} />
+      <MobileNav view={view} setView={setView} isArtist={isArtist} unread={inboxBadge} isAdmin={isAdmin} />
 
       {/* Prompt 12: feed toast (refresh failure / caught-up notice) */}
       {feedToast && (

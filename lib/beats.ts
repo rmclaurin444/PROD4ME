@@ -3,7 +3,7 @@ import { prisma } from './prisma.ts'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, publicUrl, presignDownload } from './storage.ts'
 
 export const beatInclude = {
-  producer: { select: { id: true, name: true, avatar: true, payoutsStatus: true } },
+  producer: { select: { id: true, name: true, username: true, avatar: true, payoutsStatus: true } },
   tags: { select: { id: true, name: true, slug: true } },
   _count: { select: { licenses: true } },
 }
@@ -48,7 +48,7 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
   return {
     id: beat.id,
     title: beat.title,
-    producer: beat.producer.name,
+    producer: beat.producer.username,
     producerId: beat.producer.id,
     avatar: beat.producer.avatar ?? beat.producer.name.slice(0, 2).toUpperCase(),
     tags: beat.tags.map(t => t.name),

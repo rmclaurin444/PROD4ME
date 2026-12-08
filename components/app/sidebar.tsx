@@ -103,11 +103,14 @@ export function MobileNav({
   setView,
   isArtist,
   unread = 0,
+  isAdmin = false,
 }: {
   view: View
   setView: (v: View) => void
   isArtist: boolean
   unread?: number
+  /** Admin-only: renders the /dev panel link (same as the desktop sidebar). */
+  isAdmin?: boolean
 }) {
   const nav = getNav(isArtist)
 
@@ -134,6 +137,12 @@ export function MobileNav({
         <AudioLines size={19} />
         <span>Studio</span>
       </Link>
+      {isAdmin && (
+        <Link href="/dev" className="flex flex-col items-center gap-1 text-[10px] font-bold">
+          <FlaskConical size={19} />
+          <span>Dev</span>
+        </Link>
+      )}
     </div>
   )
 }

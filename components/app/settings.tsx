@@ -85,6 +85,51 @@ export function SettingsView({
     void load()
   }, [load])
 
+  // ─── Email verification from settings (for users who skipped signup) ──────
+  // Resend the verification email, then poll the status for up to 2 minutes:
+  // clicking the link in the email flips the chip live without reopening.
+  const [verifyWaiting, setVerifyWaiting] = useState(false)
+  const [resentTo, setResentTo] = useState<string | null>(null)
+  const resendVerification = async () => {
+    setBusy('resend-verification')
+    setError('')
+    setInfo('')
+    try {
+      const res = await fetch('/api/auth/resend-verification', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Could not send the verification email')
+      if (data.verified) {
+        await load()
+        setInfo('Your email is already verified.')
+        return
+      }
+      setResentTo(account?.email ?? null)
+      setVerifyWaiting(true)
+      setInfo(`Verification email sent to ${account?.email}. Click the link in it to verify.`)
+      const started = Date.now()
+      const poll = window.setInterval(async () => {
+        if (Date.now() - started > 120_000) {
+          window.clearInterval(poll)
+          setVerifyWaiting(false)
+          return
+        }
+        const status = await fetch('/api/auth/verification-status')
+        const statusData = await status.json()
+        if (statusData.verified) {
+          window.clearInterval(poll)
+          setVerifyWaiting(false)
+          setResentTo(null)
+          setInfo('Email verified!')
+          await load()
+        }
+      }, 5000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the verification email')
+    } finally {
+      setBusy('')
+    }
+  }
+
   // deep link from an email footer: scroll once the sections have rendered
   const accountLoaded = account !== null
   useEffect(() => {
@@ -193,6 +238,35 @@ export function SettingsView({
             {acct.emailVerified ? 'Verified' : 'Unverified'}
           </span>
         </div>
+
+        {/* verify your email from settings — for users who skipped signup verification */}
+        {!acct.emailVerified && (
+          <div className="mt-4 rounded-2xl border border-warning/30 bg-warning/10 p-4">
+            <p className="text-xs font-bold text-warning">
+              Your email isn&apos;t verified yet. Studio access and purchases stay locked until it is.
+            </p>
+            {resentTo && (
+              <p className="mt-2 text-xs font-semibold text-muted-foreground">
+                {verifyWaiting
+                  ? `Sent to ${resentTo} — click the link in the email. Waiting for verification…`
+                  : `Sent to ${resentTo}.`}
+              </p>
+            )}
+            <button
+              onClick={() => void resendVerification()}
+              disabled={busy !== '' || verifyWaiting}
+              className="mt-3 rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
+            >
+              {busy === 'resend-verification' ? (
+                <Loader2 size={14} className="inline animate-spin" />
+              ) : resentTo ? (
+                'Send again'
+              ) : (
+                'Resend verification email'
+              )}
+            </button>
+          </div>
+        )}
         {acct.pendingEmail && (
           <p className="mt-1 text-xs font-semibold text-warning">Pending: {acct.pendingEmail}</p>
         )}

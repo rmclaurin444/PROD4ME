@@ -1,9 +1,9 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 
 // Core E2E flows against the LOCAL production build (test DB).
-async function login(page, email, password = 'qaPassword123!') {
+async function login(page: Page, email: string, password = 'qaPassword123!') {
   await page.goto('/login')
   await page.getByLabel('Email, username, or phone').fill(email)
   await page.getByLabel('Password').fill(password)

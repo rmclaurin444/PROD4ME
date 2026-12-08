@@ -28,6 +28,7 @@ export function ProducerProfile({
   followingCount = 0,
   onOpenBeat,
   onUpload,
+  onDeleteBeat,
 }: {
   onEdit: () => void
   banner: string
@@ -44,6 +45,8 @@ export function ProducerProfile({
   onOpenBeat?: (beatId: string) => void
   /** jumps to the Upload view (owner empty state) */
   onUpload?: () => void
+  /** owner-only beat deletion (sold beats are refused server-side) */
+  onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
 }) {
   const router = useRouter()
   const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null)
@@ -97,6 +100,7 @@ export function ProducerProfile({
               beats={beats ?? []}
               onOpenBeat={beatId => onOpenBeat?.(beatId)}
               inPlaylistIds={inPlaylistIds}
+              onDeleteBeat={onDeleteBeat}
               emptyState={
                 <div className="rounded-3xl border border-dashed border-border py-16 text-center">
                   <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface-2 text-brand">

@@ -1278,6 +1278,16 @@ export function AppShell({
                 avatarText={avatarText}
                 avatarUrl={user.avatar ?? null}
                 beats={myBeats}
+                onDeleteBeat={async b => {
+                  const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
+                  const data = await res.json().catch(() => ({}))
+                  if (!res.ok) {
+                    window.alert(data.error ?? 'Could not delete the beat')
+                    return
+                  }
+                  // beats come from the server component — refresh re-syncs
+                  router.refresh()
+                }}
                 playlists={playlists}
                 followerCount={user.followerCount ?? 0}
                 followingCount={user.followingCount ?? 0}

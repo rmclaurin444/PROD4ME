@@ -57,7 +57,7 @@ PROD4ME stores files in [Cloudflare R2](https://developers.cloudflare.com/r2/) (
 ### 2a. Create the buckets and token
 
 1. Cloudflare dashboard → **R2** → **Create bucket**: `prod4me-private` (beat audio) and `prod4me-public` (images).
-2. On `prod4me-public`: **Settings → Public access → Custom domain** — connect a domain on your Cloudflare zone (e.g. `media.prod4me.win`). DNS is automatic, and keys are served at the root of that domain. This value becomes `R2_PUBLIC_URL`.
+2. On `prod4me-public`: **Settings → Public access → Custom domain** — connect a domain on your Cloudflare zone (e.g. `media.prod4me.com`). DNS is automatic, and keys are served at the root of that domain. This value becomes `R2_PUBLIC_URL`.
 3. **R2 → Manage R2 API tokens → Create API Token**, scope *Object Read & Write* to both buckets. Note the **Access Key ID**, **Secret Access Key**, and the account endpoint `https://<accountid>.r2.cloudflarestorage.com`.
 
 ### 2b. Apply the CORS rule
@@ -132,7 +132,7 @@ R2_ACCESS_KEY_ID=<R2 token access key id>
 R2_SECRET_ACCESS_KEY=<R2 token secret>
 R2_PRIVATE_BUCKET=prod4me-private
 R2_PUBLIC_BUCKET=prod4me-public
-R2_PUBLIC_URL=https://media.prod4me.win
+R2_PUBLIC_URL=https://media.prod4me.com
 # MEDIA_PROXY=1   # instead of R2_PUBLIC_URL, if the public bucket has no custom domain
 
 # email (step 5)

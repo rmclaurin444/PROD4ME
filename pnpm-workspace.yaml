@@ -5,6 +5,9 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   prisma: true
+overrides:
+  proxy-addr: '>=2.0.8'
+  cross-spawn: '>=7.0.10'
 minimumReleaseAgeExclude:
   - '@next/*'
   - next

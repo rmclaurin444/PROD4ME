@@ -29,8 +29,15 @@ export function ProducerProfile({
   onOpenBeat,
   onUpload,
   onDeleteBeat,
+  /** visitor mode (viewing someone else's profile): Follow/Message instead of Edit */
+  isOwner = true,
+  following = false,
+  onFollow,
+  onMessage,
+  onOpenFollowList,
 }: {
-  onEdit: () => void
+  /** owner-only (hidden in visitor mode) */
+  onEdit?: () => void
   banner: string
   theme: { id: string; accent: string; bg: string; text: string }
   bio: string
@@ -47,6 +54,12 @@ export function ProducerProfile({
   onUpload?: () => void
   /** owner-only beat deletion (sold beats are refused server-side) */
   onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
+  /** visitor mode flags */
+  isOwner?: boolean
+  following?: boolean
+  onFollow?: () => void
+  onMessage?: () => void
+  onOpenFollowList?: (list: 'followers' | 'following') => void
 }) {
   const router = useRouter()
   const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null)
@@ -59,16 +72,44 @@ export function ProducerProfile({
 
       <div className="-mt-12 flex items-end justify-between">
         <Avatar text={avatarText} src={avatarUrl} size="size-24" />
-        <Button onClick={onEdit} variant="outline" className="border-border">
-          Edit Profile
-        </Button>
+        {isOwner ? (
+          <Button onClick={onEdit} variant="outline" className="border-border">
+            Edit Profile
+          </Button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => void onFollow?.()}
+              className={following ? 'bg-surface-2 text-foreground' : 'bg-brand text-brand-foreground'}
+            >
+              {following ? 'Following' : 'Follow'}
+            </Button>
+            <Button onClick={() => void onMessage?.()} variant="outline" className="border-border">
+              Message
+            </Button>
+          </div>
+        )}
       </div>
 
       <h1 className="mt-4 text-4xl font-black">{userName}</h1>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{bio}</p>
       <p className="mt-3 text-sm font-bold text-muted-foreground">
-        <b className="text-foreground">{followerCount.toLocaleString()}</b> followers ·{' '}
-        <b className="text-foreground">{followingCount.toLocaleString()}</b> following
+        {onOpenFollowList ? (
+          <>
+            <button onClick={() => onOpenFollowList('followers')} className="font-bold hover:text-foreground">
+              <b className="text-foreground">{followerCount.toLocaleString()}</b> followers
+            </button>{' '}
+            ·{' '}
+            <button onClick={() => onOpenFollowList('following')} className="font-bold hover:text-foreground">
+              <b className="text-foreground">{followingCount.toLocaleString()}</b> following
+            </button>
+          </>
+        ) : (
+          <>
+            <b className="text-foreground">{followerCount.toLocaleString()}</b> followers ·{' '}
+            <b className="text-foreground">{followingCount.toLocaleString()}</b> following
+          </>
+        )}
       </p>
       <span
         className="mt-5 inline-block rounded-full px-3 py-1 text-xs font-black text-brand-foreground"
@@ -102,20 +143,29 @@ export function ProducerProfile({
               inPlaylistIds={inPlaylistIds}
               onDeleteBeat={onDeleteBeat}
               emptyState={
-                <div className="rounded-3xl border border-dashed border-border py-16 text-center">
-                  <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface-2 text-brand">
-                    <Plus size={24} />
+                isOwner ? (
+                  <div className="rounded-3xl border border-dashed border-border py-16 text-center">
+                    <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface-2 text-brand">
+                      <Plus size={24} />
+                    </div>
+                    <h3 className="mt-4 text-xl font-black">Post your first beat</h3>
+                    <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
+                      Upload a track with artwork, tags and pricing — it shows up here and in the feed.
+                    </p>
+                    {onUpload && (
+                      <Button onClick={onUpload} className="mt-5 bg-brand text-brand-foreground">
+                        Upload a beat
+                      </Button>
+                    )}
                   </div>
-                  <h3 className="mt-4 text-xl font-black">Post your first beat</h3>
-                  <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
-                    Upload a track with artwork, tags and pricing — it shows up here and in the feed.
-                  </p>
-                  {onUpload && (
-                    <Button onClick={onUpload} className="mt-5 bg-brand text-brand-foreground">
-                      Upload a beat
-                    </Button>
-                  )}
-                </div>
+                ) : (
+                  <div className="rounded-3xl border border-dashed border-border py-16 text-center">
+                    <h3 className="text-xl font-black">No beats yet</h3>
+                    <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
+                      This producer hasn&apos;t uploaded any beats — follow them to catch the first drop.
+                    </p>
+                  </div>
+                )
               }
             />
           </div>
@@ -239,6 +289,15 @@ export function ArtistProfile({
   userName,
   avatarText,
   avatarUrl,
+  /** visitor mode (viewing someone else's profile): public view only */
+  isOwner = true,
+  followerCount = 0,
+  followingCount = 0,
+  following = false,
+  onFollow,
+  onMessage,
+  onOpenBeat,
+  onOpenFollowList,
 }: {
   tracks: { title: string; url: string; beat: string; art: string | null }[]
   saved: string[]
@@ -252,6 +311,14 @@ export function ArtistProfile({
   userName: string
   avatarText: string
   avatarUrl?: string | null
+  isOwner?: boolean
+  followerCount?: number
+  followingCount?: number
+  following?: boolean
+  onFollow?: () => void
+  onMessage?: () => void
+  onOpenBeat?: (beatId: string) => void
+  onOpenFollowList?: (list: 'followers' | 'following') => void
 }) {
   const [downloading, setDownloading] = useState<string | null>(null)
   const [downloadError, setDownloadError] = useState('')
@@ -276,9 +343,11 @@ export function ArtistProfile({
 
       <div className="-mt-12 flex items-end justify-between">
         <Avatar text={avatarText} src={avatarUrl} size="size-24" />
-        <Button onClick={onEdit} variant="outline" className="border-border">
-          Edit Profile
-        </Button>
+        {isOwner && (
+          <Button onClick={onEdit} variant="outline" className="border-border">
+            Edit Profile
+          </Button>
+        )}
       </div>
 
       <div className="mt-4 flex items-start justify-between">
@@ -286,14 +355,65 @@ export function ArtistProfile({
           <h1 className="mt-4 text-4xl font-black">{userName}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{bio}</p>
         </div>
-        <Button onClick={onPost} className="bg-brand font-black text-brand-foreground">
-          <Plus data-icon="inline-start" /> Link Your Music
-        </Button>
+        {isOwner && (
+          <Button onClick={onPost} className="bg-brand font-black text-brand-foreground">
+            <Plus data-icon="inline-start" /> Link Your Music
+          </Button>
+        )}
       </div>
 
-      <h2 className="mt-10 text-xl font-black">My Tracks · {tracks.length}</h2>
-      <div className="mt-3 flex flex-col gap-3">
-        {tracks.map((track: any) => (
+      {!isOwner && (
+        <div className="mt-4 flex flex-wrap items-center gap-5">
+          <Button
+            onClick={() => void onFollow?.()}
+            className={following ? 'bg-surface-2 text-foreground' : 'bg-brand text-brand-foreground'}
+          >
+            {following ? 'Following' : 'Follow'}
+          </Button>
+          <Button onClick={() => void onMessage?.()} variant="outline" className="border-border">
+            Message
+          </Button>
+          <p className="text-sm font-bold text-muted-foreground">
+            {onOpenFollowList ? (
+              <>
+                <button onClick={() => onOpenFollowList('followers')} className="font-bold hover:text-foreground">
+                  <b className="text-foreground">{followerCount.toLocaleString()}</b> followers
+                </button>{' '}
+                ·{' '}
+                <button onClick={() => onOpenFollowList('following')} className="font-bold hover:text-foreground">
+                  <b className="text-foreground">{followingCount.toLocaleString()}</b> following
+                </button>
+              </>
+            ) : (
+              <>
+                <b className="text-foreground">{followerCount.toLocaleString()}</b> followers ·{' '}
+                <b className="text-foreground">{followingCount.toLocaleString()}</b> following
+              </>
+            )}
+          </p>
+        </div>
+      )}
+
+      {!isOwner ? (
+        <>
+          <h2 className="mt-10 text-xl font-black">Beats · {(beats ?? []).length}</h2>
+          <div className="mt-4">
+            <BeatGrid
+              beats={beats ?? []}
+              onOpenBeat={beatId => onOpenBeat?.(beatId)}
+              emptyState={
+                <div className="rounded-3xl border border-dashed border-border py-16 text-center">
+                  <h3 className="text-xl font-black">No beats yet</h3>
+                </div>
+              }
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 className="mt-10 text-xl font-black">My Tracks · {tracks.length}</h2>
+          <div className="mt-3 flex flex-col gap-3">
+            {tracks.map((track: any) => (
           <a
             href={track.url}
             target="_blank"
@@ -374,6 +494,8 @@ export function ArtistProfile({
           )
         })}
       </div>
+        </>
+      )}
     </div>
   )
 }

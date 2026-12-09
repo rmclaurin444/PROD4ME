@@ -964,53 +964,120 @@ export function AppShell({
           />
 
           {profileUser ? (
-            <UserProfile
-              user={profileUser}
-              following={Boolean(profileUser.isFollowing)}
-              beats={profileBeats}
-              onOpenBeat={beatId => void openBeat(beatId)}
-              onFollow={async () => {
-                // Prompt 13: real follows — optimistic toggle; the profile
-                // refreshes its own state on failure
-                const isFollowing = profileUser.isFollowing
-                try {
-                  const res = await fetch(`/api/follows/${profileUser.id}`, {
-                    method: isFollowing ? 'DELETE' : 'POST',
+            profileUser.role === 'PRODUCER' ? (
+              <ProducerProfile
+                isOwner={false}
+                banner={profileUser.bannerUrl ?? DEFAULT_BANNER}
+                theme={themes[0]}
+                bio={profileUser.bio ?? ''}
+                userName={profileUser.username}
+                avatarText={getInitials(profileUser.name)}
+                avatarUrl={profileUser.avatarUrl}
+                beats={profileBeats}
+                followerCount={profileUser.followerCount ?? 0}
+                followingCount={profileUser.followingCount ?? 0}
+                following={Boolean(profileUser.isFollowing)}
+                onOpenBeat={beatId => void openBeat(beatId)}
+                onOpenFollowList={list => setFollowList({ username: profileUser.username, list })}
+                onFollow={async () => {
+                  // Prompt 13: real follows — optimistic toggle; the profile
+                  // refreshes its own state on failure
+                  const isFollowing = profileUser.isFollowing
+                  try {
+                    const res = await fetch(`/api/follows/${profileUser.id}`, {
+                      method: isFollowing ? 'DELETE' : 'POST',
+                    })
+                    if (!res.ok) throw new Error()
+                    setFollowedIds(current =>
+                      isFollowing
+                        ? current.filter(id => id !== profileUser.id)
+                        : [...current, profileUser.id]
+                    )
+                    setProfileUser({
+                      ...profileUser,
+                      isFollowing: !isFollowing,
+                      followerCount: Math.max(
+                        0,
+                        (profileUser.followerCount ?? 0) + (isFollowing ? -1 : 1)
+                      ),
+                    })
+                  } catch {
+                    showFeedToast('Follow failed. Try again.')
+                  }
+                }}
+                onMessage={async () => {
+                  const res = await fetch('/api/conversations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: profileUser.id }),
                   })
-                  if (!res.ok) throw new Error()
-                  setFollowedIds(current =>
-                    isFollowing
-                      ? current.filter(id => id !== profileUser.id)
-                      : [...current, profileUser.id]
-                  )
-                  setProfileUser({
-                    ...profileUser,
-                    isFollowing: !isFollowing,
-                    followerCount: Math.max(
-                      0,
-                      (profileUser.followerCount ?? 0) + (isFollowing ? -1 : 1)
-                    ),
+                  const data = await res.json()
+                  if (!res.ok) return
+                  setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
+                  setProfileUser(null)
+                  setInboxTab('messages')
+                  setView('dashboard')
+                }}
+              />
+            ) : (
+              <ArtistProfile
+                isOwner={false}
+                tracks={[]}
+                saved={[]}
+                beats={profileBeats}
+                library={[]}
+                onPost={() => {}}
+                onEdit={() => {}}
+                banner={profileUser.bannerUrl ?? DEFAULT_BANNER}
+                theme={themes[0]}
+                bio={profileUser.bio ?? ''}
+                userName={profileUser.username}
+                avatarText={getInitials(profileUser.name)}
+                avatarUrl={profileUser.avatarUrl}
+                followerCount={profileUser.followerCount ?? 0}
+                followingCount={profileUser.followingCount ?? 0}
+                following={Boolean(profileUser.isFollowing)}
+                onOpenBeat={beatId => void openBeat(beatId)}
+                onOpenFollowList={list => setFollowList({ username: profileUser.username, list })}
+                onFollow={async () => {
+                  const isFollowing = profileUser.isFollowing
+                  try {
+                    const res = await fetch(`/api/follows/${profileUser.id}`, {
+                      method: isFollowing ? 'DELETE' : 'POST',
+                    })
+                    if (!res.ok) throw new Error()
+                    setFollowedIds(current =>
+                      isFollowing
+                        ? current.filter(id => id !== profileUser.id)
+                        : [...current, profileUser.id]
+                    )
+                    setProfileUser({
+                      ...profileUser,
+                      isFollowing: !isFollowing,
+                      followerCount: Math.max(
+                        0,
+                        (profileUser.followerCount ?? 0) + (isFollowing ? -1 : 1)
+                      ),
+                    })
+                  } catch {
+                    showFeedToast('Follow failed. Try again.')
+                  }
+                }}
+                onMessage={async () => {
+                  const res = await fetch('/api/conversations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: profileUser.id }),
                   })
-                } catch {
-                  showFeedToast('Follow failed. Try again.')
-                }
-              }}
-              onMessage={async () => {
-                const res = await fetch('/api/conversations', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ userId: profileUser.id }),
-                })
-                const data = await res.json()
-                if (!res.ok) return
-                setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
-                setProfileUser(null)
-                setInboxTab('messages')
-                setView('dashboard')
-              }}
-              onBack={() => setProfileUser(null)}
-              onOpenFollowList={list => setFollowList({ username: profileUser.username, list })}
-            />
+                  const data = await res.json()
+                  if (!res.ok) return
+                  setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
+                  setProfileUser(null)
+                  setInboxTab('messages')
+                  setView('dashboard')
+                }}
+              />
+            )
           ) : view === 'leaderboard' ? (
             <LeaderboardView
               isProducer={isProducer}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { Sidebar, MobileNav } from '@/components/app/sidebar'
 import { Header } from '@/components/app/header'
@@ -206,6 +206,103 @@ export function AppShell({
     void loadNotifications()
   }, [loadNotifications])
 
+  /** Sequence guard: only the newest profile fetch may update the state, so
+   *  opening user A then user B quickly can't let A's slower response
+   *  overwrite B's profile. Leaving the profile view also bumps the counter,
+   *  so an in-flight fetch can't resurrect a profile after Back. */
+  const profileRequestRef = useRef(0)
+
+  const searchParams = useSearchParams()
+  const userParam = searchParams.get('user')
+  /** First run of the ?user= effect happens at mount: a user param then is a
+   *  deep link / refresh restore (no pushed entry of ours to pop). */
+  const firstParamRun = useRef(true)
+  /** True while the current history entry was created by openProfile's
+   *  router.push — the visible Back control then uses real history Back. */
+  const pushedProfileRef = useRef(false)
+
+  /** Fetches a public profile (GET /api/users/[username]). The URL (?user=)
+   *  is the single source of truth — callers only navigate there. */
+  const fetchProfile = useCallback(async (username: string) => {
+    const request = ++profileRequestRef.current
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { cache: 'no-store' })
+      const data = await res.json()
+      if (!res.ok || request !== profileRequestRef.current) return
+      setProfileUser(data.user)
+      setProfileBeats(data.beats ?? [])
+      setView('viewed-profile')
+    } catch {
+      // profile fetch is best-effort
+    }
+  }, [])
+
+  /** Opens the real public profile: a URL-driven soft navigation to
+   *  /?user=<username>, which creates a real history entry so the browser
+   *  Back/Forward buttons work. The ?user= effect below fetches and renders. */
+  const openProfile = useCallback(
+    (username: string) => {
+      pushedProfileRef.current = true
+      router.push(`/?user=${encodeURIComponent(username)}`)
+    },
+    [router]
+  )
+
+  // ?user= drives the viewed profile: present → fetch + render it; absent →
+  // drop it (this covers mount/deep link/refresh AND browser Back/Forward,
+  // because the App Router updates search params on history navigation).
+  useEffect(() => {
+    if (userParam) {
+      if (!firstParamRun.current) pushedProfileRef.current = true
+      firstParamRun.current = false
+      void fetchProfile(userParam)
+    } else {
+      firstParamRun.current = false
+      pushedProfileRef.current = false
+      profileRequestRef.current++
+      setProfileUser(null)
+      setView(current => (current === 'viewed-profile' ? 'feed' : current))
+    }
+  }, [userParam, fetchProfile])
+
+  /** Removes ?user= from the URL when the viewed profile is left outside of
+   *  history navigation (nav click, openBeat, Message…), so a refresh doesn't
+   *  re-open the old profile. Invalidation of in-flight fetches included. */
+  const leaveProfileView = useCallback(() => {
+    profileRequestRef.current++
+    setProfileUser(null)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('user')) {
+      url.searchParams.delete('user')
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    }
+  }, [])
+
+  /** Visible Back control on a viewed profile. From a pushed entry that's a
+   *  real history Back (the ?user= effect restores the previous view); from a
+   *  deep link or refresh straight onto /?user=… there is no in-app entry to
+   *  pop, so we go to the feed directly. */
+  const closeViewedProfile = useCallback(() => {
+    if (pushedProfileRef.current) {
+      router.back()
+    } else {
+      leaveProfileView()
+      setView('feed')
+      router.replace('/')
+    }
+  }, [router, leaveProfileView])
+
+  /** Nav clicks (sidebar + mobile nav): leaving the viewed profile drops it,
+   *  so the Profile button always lands on the logged-in user's own profile
+   *  and Discover always lands on the feed. */
+  const handleNav = useCallback(
+    (v: View) => {
+      leaveProfileView()
+      setView(v)
+    },
+    [leaveProfileView]
+  )
+
   /** Opening the Notifications tab marks everything seen (unread → 0). */
   const markNotificationsSeen = useCallback(() => {
     setUnread(0)
@@ -239,7 +336,7 @@ export function AppShell({
    *  and injected at the top instead of silently doing nothing. */
   const openBeat = useCallback(
     async (beatId: string) => {
-      setProfileUser(null)
+      leaveProfileView()
       const existing = feedBeats.findIndex(b => b.id === beatId)
       if (existing >= 0) {
         setView('feed')
@@ -266,7 +363,7 @@ export function AppShell({
       }
       setView('feed')
     },
-    [feedBeats]
+    [feedBeats, leaveProfileView]
   )
 
   /** Legacy share links (/ ?beat=<title>) carry a title, not an id — resolve it. */
@@ -329,6 +426,8 @@ export function AppShell({
     deepLinkHandled.current = true
     const params = new URLSearchParams(window.location.search)
     // Prompt 17: Stripe onboarding returns to /?view=dashboard&payouts=return
+    // (a ?user= deep link is handled by the ?user= effect above and takes
+    // precedence here because `open` is null for it)
     const open = params.get('open') ?? (params.get('view') === 'dashboard' ? 'dashboard' : null)
     if (!open) return
     if (params.get('payouts') === 'return') setPayoutsReturn(true)
@@ -367,20 +466,7 @@ export function AppShell({
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
       setView('settings')
     }
-  }, [openBeat, resolveBeatByTitle, openOffersSection])
-
-  /** Opens the real public profile (GET /api/users/[username]). */
-  const openProfile = useCallback(async (username: string) => {
-    try {
-      const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { cache: 'no-store' })
-      const data = await res.json()
-      if (!res.ok) return
-      setProfileUser(data.user)
-      setProfileBeats(data.beats ?? [])
-    } catch {
-      // profile fetch is best-effort
-    }
-  }, [])
+  }, [openBeat, resolveBeatByTitle, openOffersSection, openProfile])
 
   const handleFeedTagTap = (tagName: string) => {
     setFeedTag(tagName === feedTag ? null : tagName)
@@ -739,7 +825,7 @@ export function AppShell({
   const isOwnBeatVisible = isProducer && beat?.producerId === user.id
 
   useEffect(() => {
-    const watchingFeed = view === 'feed' && !profileUser && beatId.length > 0
+    const watchingFeed = view === 'feed' && beatId.length > 0
     const current = viewRef.current
 
     if (watchingFeed) {
@@ -787,7 +873,7 @@ export function AppShell({
       viewRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beatId, view, profileUser, isOwnBeatVisible])
+  }, [beatId, view, isOwnBeatVisible])
 
   // visibility: pause/resume the stream clock (watch time only accrues
   // while the tab is visible)
@@ -843,7 +929,7 @@ export function AppShell({
   // keyboard: ArrowDown / j next, ArrowUp / k prev — only while actually
   // viewing the feed, never while typing
   useEffect(() => {
-    if (view !== 'feed' || profileUser || preview) return
+    if (view !== 'feed' || preview) return
     const onKey = (e: KeyboardEvent) => {
       const target = e.target
       if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return
@@ -857,7 +943,7 @@ export function AppShell({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [view, profileUser, preview, go])
+  }, [view, preview, go])
 
   // ---- Prompt 12: refresh feed --------------------------------------------
   const showFeedToast = useCallback((message: string) => {
@@ -934,7 +1020,7 @@ export function AppShell({
       <div className="mx-auto flex min-h-screen max-w-[1500px]">
         <Sidebar
           view={view}
-          setView={setView}
+          setView={handleNav}
           isArtist={isArtist}
           userName={user.username}
           userRole={user.role}
@@ -960,13 +1046,14 @@ export function AppShell({
             }}
             view={view}
             roleLabel={roleLabel}
-            onOpenSettings={() => setView('settings')}
+            onOpenSettings={() => handleNav('settings')}
           />
 
-          {profileUser ? (
+          {view === 'viewed-profile' && profileUser ? (
             profileUser.role === 'PRODUCER' ? (
               <ProducerProfile
                 isOwner={false}
+                onBack={closeViewedProfile}
                 banner={profileUser.bannerUrl ?? DEFAULT_BANNER}
                 theme={themes[0]}
                 bio={profileUser.bio ?? ''}
@@ -1014,7 +1101,7 @@ export function AppShell({
                   const data = await res.json()
                   if (!res.ok) return
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
-                  setProfileUser(null)
+                  leaveProfileView()
                   setInboxTab('messages')
                   setView('dashboard')
                 }}
@@ -1022,6 +1109,7 @@ export function AppShell({
             ) : (
               <ArtistProfile
                 isOwner={false}
+                onBack={closeViewedProfile}
                 tracks={[]}
                 saved={[]}
                 beats={profileBeats}
@@ -1072,7 +1160,7 @@ export function AppShell({
                   const data = await res.json()
                   if (!res.ok) return
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
-                  setProfileUser(null)
+                  leaveProfileView()
                   setInboxTab('messages')
                   setView('dashboard')
                 }}
@@ -1481,7 +1569,7 @@ export function AppShell({
         </section>
       </div>
 
-      <MobileNav view={view} setView={setView} isArtist={isArtist} unread={inboxBadge} isAdmin={isAdmin} />
+      <MobileNav view={view} setView={handleNav} isArtist={isArtist} unread={inboxBadge} isAdmin={isAdmin} />
 
       {/* Prompt 12: feed toast (refresh failure / caught-up notice) */}
       {feedToast && (

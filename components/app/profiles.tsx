@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Download, ListMusic, Pencil, Plus, Link2 } from 'lucide-react'
+import { ArrowLeft, Download, ListMusic, Pencil, Plus, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/app/ui'
 import { formatMoney } from '@/lib/money'
@@ -35,6 +35,8 @@ export function ProducerProfile({
   onFollow,
   onMessage,
   onOpenFollowList,
+  /** visitor mode only: visible back control (leaves the viewed profile) */
+  onBack,
 }: {
   /** owner-only (hidden in visitor mode) */
   onEdit?: () => void
@@ -60,6 +62,8 @@ export function ProducerProfile({
   onFollow?: () => void
   onMessage?: () => void
   onOpenFollowList?: (list: 'followers' | 'following') => void
+  /** visitor mode only: visible back control (leaves the viewed profile) */
+  onBack?: () => void
 }) {
   const router = useRouter()
   const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null)
@@ -68,6 +72,15 @@ export function ProducerProfile({
   const inPlaylistIds = new Set(playlists.flatMap(playlist => playlist.beats.map(beat => beat.id)))
   return (
     <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted-foreground transition hover:bg-surface-2 hover:text-foreground"
+        >
+          <ArrowLeft size={14} />
+          Back
+        </button>
+      )}
       <div className="aspect-[3/1] w-full rounded-3xl bg-cover bg-center" style={{ backgroundImage: `url(${banner})` }} />
 
       <div className="-mt-12 flex items-end justify-between">
@@ -298,6 +311,8 @@ export function ArtistProfile({
   onMessage,
   onOpenBeat,
   onOpenFollowList,
+  /** visitor mode only: visible back control (leaves the viewed profile) */
+  onBack,
 }: {
   tracks: { title: string; url: string; beat: string; art: string | null }[]
   saved: string[]
@@ -319,6 +334,8 @@ export function ArtistProfile({
   onMessage?: () => void
   onOpenBeat?: (beatId: string) => void
   onOpenFollowList?: (list: 'followers' | 'following') => void
+  /** visitor mode only: visible back control (leaves the viewed profile) */
+  onBack?: () => void
 }) {
   const [downloading, setDownloading] = useState<string | null>(null)
   const [downloadError, setDownloadError] = useState('')
@@ -339,6 +356,15 @@ export function ArtistProfile({
   }
   return (
     <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted-foreground transition hover:bg-surface-2 hover:text-foreground"
+        >
+          <ArrowLeft size={14} />
+          Back
+        </button>
+      )}
       <div className="aspect-[3/1] w-full rounded-3xl bg-cover bg-center" style={{ backgroundImage: `url(${banner})` }} />
 
       <div className="-mt-12 flex items-end justify-between">

@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { consumeVerificationToken } from '@/lib/verification-token'
 import { EMAIL_TEMPLATES, sendEmail } from '@/lib/email'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 /** POST /api/account/confirm-email-change — { token }
  *
@@ -27,7 +29,9 @@ export async function POST(request: Request) {
     )
   }
 
-  const newEmail = result.target.toLowerCase()
+  // The token target was normalized when the change was requested; normalize
+  // again defensively in case an older token (pre-normalization) is replayed.
+  const newEmail = normalizeEmail(result.target)
   const user = await prisma.user.findUnique({
     where: { id: result.userId },
     select: { id: true, email: true, emailVerifiedAt: true },
@@ -36,14 +40,28 @@ export async function POST(request: Request) {
 
   const collision = await prisma.user.findUnique({ where: { email: newEmail } })
   if (collision && collision.email !== user.email) {
-    return NextResponse.json({ error: 'An account with this email already exists' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'An account with this email already exists', existingEmail: true },
+      { status: 400 }
+    )
   }
 
   const oldEmail = user.email
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { email: newEmail, pendingEmail: null, emailVerifiedAt: new Date() },
-  })
+  try {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { email: newEmail, pendingEmail: null, emailVerifiedAt: new Date() },
+    })
+  } catch (error) {
+    // The pre-check is UX only; the database unique index is the guarantee.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'An account with this email already exists', existingEmail: true },
+        { status: 400 }
+      )
+    }
+    throw error
+  }
 
   try {
     await sendEmail({ to: oldEmail, ...EMAIL_TEMPLATES.emailChanged(oldEmail) })

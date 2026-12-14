@@ -4,6 +4,7 @@ import { issueResetToken } from '@/lib/reset-token'
 import { EMAIL_TEMPLATES, sendEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/app-url'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 // 5 requests per 15 minutes per client IP, stored in Postgres
 const WINDOW_MS = 15 * 60 * 1000
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const email = typeof body.email === 'string' ? normalizeEmail(body.email) : ''
   if (!email || !email.includes('@')) {
     return NextResponse.json({ error: 'A valid email is required' }, { status: 400 })
   }

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { normalizeGenres, getOrCreateGenreTags, incrementGenreInterestCounts } from '@/lib/tags'
 import { normalizePhone, phoneError, usernameValidationError, normalizeUsername } from '@/lib/username'
+import { normalizeEmail } from '@/lib/normalize-email'
 import { issueVerificationToken } from '@/lib/verification-token'
 import { EMAIL_TEMPLATES, sendEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/app-url'
@@ -43,7 +44,29 @@ export async function POST(request: Request) {
       normalizedPhone = normalizePhone(String(phone))
     }
 
-    const emailLower = email.toLowerCase()
+    const emailLower = normalizeEmail(email)
+
+    // Duplicate check FIRST — it's the definitive, cheap answer. Typos /
+    // dead domains are caught after (a taken email on a dead domain should
+    // say "already exists", not "can't receive mail").
+    const [existingUser, existingUsername, existingPhone] = await Promise.all([
+      prisma.user.findUnique({ where: { email: emailLower } }),
+      prisma.user.findUnique({ where: { username: normalizedUsername } }),
+      normalizedPhone ? prisma.user.findUnique({ where: { phone: normalizedPhone } }) : Promise.resolve(null),
+    ])
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: 'An account with this email already exists', existingEmail: true },
+        { status: 400 }
+      )
+    }
+    if (existingUsername) {
+      return NextResponse.json({ error: 'That username is taken' }, { status: 400 })
+    }
+    if (existingPhone) {
+      return NextResponse.json({ error: 'An account with this phone already exists' }, { status: 400 })
+    }
 
     // Prompt 15: catch typos, dead domains and throwaway inboxes before the
     // verification email goes out (fails open if the validator is down).
@@ -54,22 +77,6 @@ export async function POST(request: Request) {
         { error: emailMessage, field: 'email', ...(emailResult.suggestion ? { suggestion: emailResult.suggestion } : {}) },
         { status: 400 }
       )
-    }
-
-    const [existingUser, existingUsername, existingPhone] = await Promise.all([
-      prisma.user.findUnique({ where: { email: emailLower } }),
-      prisma.user.findUnique({ where: { username: normalizedUsername } }),
-      normalizedPhone ? prisma.user.findUnique({ where: { phone: normalizedPhone } }) : Promise.resolve(null),
-    ])
-
-    if (existingUser) {
-      return NextResponse.json({ error: 'An account with this email already exists' }, { status: 400 })
-    }
-    if (existingUsername) {
-      return NextResponse.json({ error: 'That username is taken' }, { status: 400 })
-    }
-    if (existingPhone) {
-      return NextResponse.json({ error: 'An account with this phone already exists' }, { status: 400 })
     }
 
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -130,6 +137,30 @@ export async function POST(request: Request) {
     )
   } catch (error) {
     console.error('Registration error:', error)
+    // The pre-checks above are UX only — two simultaneous sign-ups can both
+    // pass them. The database unique indexes are the real guarantee:
+    // translate their violation (P2002) into the friendly duplicate message.
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === 'P2002'
+    ) {
+      const target = (error as { meta?: { target?: string[] | string } }).meta?.target ?? []
+      const fields = Array.isArray(target) ? target : [String(target)]
+      if (fields.some(f => f.includes('email'))) {
+        return NextResponse.json(
+          { error: 'An account with this email already exists', existingEmail: true },
+          { status: 400 }
+        )
+      }
+      if (fields.some(f => f.includes('username'))) {
+        return NextResponse.json({ error: 'That username is taken' }, { status: 400 })
+      }
+      if (fields.some(f => f.includes('phone'))) {
+        return NextResponse.json({ error: 'An account with this phone already exists' }, { status: 400 })
+      }
+    }
     return NextResponse.json(
       { error: 'Something went wrong. Please try again.' },
       { status: 500 }

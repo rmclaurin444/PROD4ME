@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 const RESET_TTL_MS = 60 * 60 * 1000
 
@@ -10,7 +11,7 @@ export function hashResetToken(token: string) {
 export async function issueResetToken(email: string) {
   const token = randomBytes(32).toString('hex')
   await prisma.user.update({
-    where: { email: email.toLowerCase() },
+    where: { email: normalizeEmail(email) },
     data: {
       resetTokenHash: hashResetToken(token),
       resetTokenExpiresAt: new Date(Date.now() + RESET_TTL_MS),

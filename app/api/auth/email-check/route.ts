@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { checkEmail, emailCheckMessage } from '@/lib/email-check'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     )
   }
 
-  const email = (new URL(request.url).searchParams.get('email') ?? '').trim().toLowerCase()
+  const email = normalizeEmail(new URL(request.url).searchParams.get('email') ?? '')
   if (!email || email.length > 254) {
     return NextResponse.json({ error: 'email is required' }, { status: 400 })
   }

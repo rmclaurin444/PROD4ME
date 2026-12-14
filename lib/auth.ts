@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { authConfig } from '@/lib/auth.config'
 import { normalizePhone } from '@/lib/username'
+import { normalizeEmail } from '@/lib/normalize-email'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 /**
@@ -37,7 +38,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
         const identifier =
-          typeof credentials?.identifier === 'string' ? credentials.identifier.trim().toLowerCase() : ''
+          typeof credentials?.identifier === 'string' ? normalizeEmail(credentials.identifier) : ''
         const password = typeof credentials?.password === 'string' ? credentials.password : ''
         if (!identifier || !password) return null
         if (await loginRateLimited(identifier)) return null

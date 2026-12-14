@@ -28,6 +28,8 @@ export default function SignUpPage() {
   const [genres, setGenres] = useState<string[]>([])
   const [popularGenres, setPopularGenres] = useState<string[]>([])
   const [error, setError] = useState('')
+  /** server said the email is already registered → render a Log in link */
+  const [emailTaken, setEmailTaken] = useState(false)
   const [loading, setLoading] = useState(false)
   const emailCheck = useEmailCheck()
 
@@ -167,6 +169,7 @@ export default function SignUpPage() {
           emailCheck.setFromServer(data.error, data.suggestion)
           setStep('details')
         }
+        setEmailTaken(data.existingEmail === true)
         setError(data.error || 'Registration failed')
         setLoading(false)
         return
@@ -298,7 +301,17 @@ export default function SignUpPage() {
           </div>
 
           {error && (
-            <p className="mt-4 text-sm font-semibold text-error">{error}</p>
+            <p className="mt-4 text-sm font-semibold text-error">
+              {error}
+              {emailTaken && (
+                <>
+                  {' '}
+                  <Link href="/login" className="underline underline-offset-2">
+                    Log in
+                  </Link>
+                </>
+              )}
+            </p>
           )}
 
           <button
@@ -396,7 +409,17 @@ export default function SignUpPage() {
           </div>
 
           {error && (
-            <p className="mt-4 text-sm font-semibold text-error">{error}</p>
+            <p className="mt-4 text-sm font-semibold text-error">
+              {error}
+              {emailTaken && (
+                <>
+                  {' '}
+                  <Link href="/login" className="underline underline-offset-2">
+                    Log in
+                  </Link>
+                </>
+              )}
+            </p>
           )}
 
           <button
@@ -462,7 +485,17 @@ export default function SignUpPage() {
           </div>
 
           {error && (
-            <p className="mt-4 text-sm font-semibold text-error">{error}</p>
+            <p className="mt-4 text-sm font-semibold text-error">
+              {error}
+              {emailTaken && (
+                <>
+                  {' '}
+                  <Link href="/login" className="underline underline-offset-2">
+                    Log in
+                  </Link>
+                </>
+              )}
+            </p>
           )}
 
           <button

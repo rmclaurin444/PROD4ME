@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { sendEmail, emailEnabled } from '@/lib/email'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const guestEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const guestEmail = typeof body.email === 'string' ? normalizeEmail(body.email) : ''
   const email = userId ? session?.user?.email || guestEmail || null : guestEmail || null
 
   // rate limit: per user when logged in, per IP for guests

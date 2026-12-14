@@ -7,6 +7,7 @@ import { issueVerificationToken } from '@/lib/verification-token'
 import { EMAIL_TEMPLATES, sendEmail } from '@/lib/email'
 import { getAppUrl } from '@/lib/app-url'
 import { checkEmail, emailCheckMessage } from '@/lib/email-check'
+import { normalizeEmail } from '@/lib/normalize-email'
 
 /** POST /api/account/change-email — { newEmail, currentPassword }
  *
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   const newEmail =
-    typeof body.newEmail === 'string' ? body.newEmail.trim().toLowerCase() : ''
+    typeof body.newEmail === 'string' ? normalizeEmail(body.newEmail) : ''
   if (!newEmail.includes('@')) {
     return NextResponse.json({ error: 'A valid new email is required' }, { status: 400 })
   }
@@ -47,6 +48,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'That is already your email' }, { status: 400 })
   }
 
+  if (newEmail === user.email) {
+    return NextResponse.json({ error: 'That is already your email' }, { status: 400 })
+  }
+
+  // Duplicate check FIRST — definitive and cheap; deliverability advisory runs
+  // after (a taken email on a dead domain should say "already exists").
+  const existing = await prisma.user.findUnique({ where: { email: newEmail } })
+  if (existing) {
+    return NextResponse.json(
+      { error: 'An account with this email already exists', existingEmail: true },
+      { status: 400 }
+    )
+  }
+
   // Prompt 15: check the NEW address before sending the confirmation link
   // (also covers the "Wrong email?" fix on /verify-pending, which posts here)
   const emailResult = await checkEmail(newEmail)
@@ -56,11 +71,6 @@ export async function POST(request: Request) {
       { error: emailMessage, field: 'email', ...(emailResult.suggestion ? { suggestion: emailResult.suggestion } : {}) },
       { status: 400 }
     )
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email: newEmail } })
-  if (existing) {
-    return NextResponse.json({ error: 'An account with this email already exists' }, { status: 400 })
   }
 
   await prisma.user.update({ where: { id: user.id }, data: { pendingEmail: newEmail } })

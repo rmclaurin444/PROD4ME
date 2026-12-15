@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
 import { checkEmail, emailCheckMessage } from '@/lib/email-check'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { normalizeEmail } from '@/lib/normalize-email'
@@ -25,6 +26,17 @@ export async function GET(request: Request) {
   const email = normalizeEmail(new URL(request.url).searchParams.get('email') ?? '')
   if (!email || email.length > 254) {
     return NextResponse.json({ error: 'email is required' }, { status: 400 })
+  }
+
+  // Duplicate check FIRST (definitive + cheap): on-blur feedback on the first
+  // signup step, so the user learns the email is taken before finishing the
+  // flow. Deliverability stays advisory and re-checked on submit.
+  const taken = Boolean(await prisma.user.findUnique({ where: { email }, select: { id: true } }))
+  if (taken) {
+    return NextResponse.json(
+      { ok: false, reason: 'TAKEN', taken: true, message: 'An account with this email already exists' },
+      { headers: { 'Cache-Control': 'no-store' } }
+    )
   }
 
   const result = await checkEmail(email)

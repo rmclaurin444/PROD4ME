@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useRef, useState } from 'react'
 
 export type EmailHint = {
@@ -7,6 +8,8 @@ export type EmailHint = {
   ok: boolean
   message?: string
   suggestion?: string
+  /** the address is already registered → hint includes a Log in link */
+  taken?: boolean
 }
 
 /**
@@ -38,7 +41,12 @@ export function useEmailCheck() {
       setHint(
         data.ok && !data.suggestion
           ? null
-          : { ok: Boolean(data.ok), message: data.message, suggestion: data.suggestion }
+          : {
+              ok: Boolean(data.ok),
+              message: data.message,
+              suggestion: data.suggestion,
+              taken: Boolean(data.taken),
+            }
       )
     } catch {
       setHint(null)
@@ -71,7 +79,19 @@ export function EmailCheckHint({
   if (!hint) return null
   return (
     <div className={`text-xs font-semibold ${className}`} aria-live="polite">
-      {hint.message && <p className="text-error">{hint.message}</p>}
+      {hint.message && (
+        <p className="text-error">
+          {hint.message}
+          {hint.taken && (
+            <>
+              {' '}
+              <Link href="/login" className="underline underline-offset-2">
+                Log in
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       {hint.suggestion && (
         <p className="mt-1 text-muted-foreground">
           Did you mean{' '}

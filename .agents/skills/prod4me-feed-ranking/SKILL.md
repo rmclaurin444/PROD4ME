@@ -81,6 +81,12 @@ For each defect, write a test that fails before the fix. Test at `getFeedPage` l
 
 Remove held-out beats from the seen rule during this evaluation or recall will always be 0. Seeded users are synthetic, so treat results as a regression check and not as proof of real taste. If recall drops more than 5%, stop and report it.
 
+## Rejected experiments (ranking-experiments tag)
+
+- **Producer decay** (replacing MMR): paired eval showed recall@10 cut 28%.
+- **Beta(1,9) new-beat slot** (replacing one random explore slot): paired eval cut new-producer share from 5.0% to 0.1%.
+- Do not retry either without real user data.
+
 ## Report format
 
 Cause, files changed, before/after table, tests run with real output, anything noticed but not changed.

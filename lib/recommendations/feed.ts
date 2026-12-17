@@ -10,14 +10,10 @@ import {
   EVENT_WEIGHTS,
   EVENT_WINDOW_DAYS,
   FEED_CURSOR_MAX_IDS,
-  FEED_EXPLORE_RANDOM_SLOTS,
   FEED_EXPLORE_SLOTS,
-  FEED_NEW_BEAT_SLOTS,
   FEED_PAGE_SIZE,
   FEED_RANKED_SLOTS,
   MAX_BEATS_PER_PRODUCER,
-  NEW_BEAT_IMPRESSION_EVENT_TYPES,
-  NEW_BEAT_POSITIVE_EVENT_TYPES,
   RECENCY_ZERO_DAYS,
   SEEN_EXCLUSION_DAYS,
   VECTOR_DIM,
@@ -25,10 +21,8 @@ import {
 } from './constants.ts'
 import { buildContext, daysSince, positiveEngagerCounts, rankCandidates, scoreBeat } from './scoring.ts'
 import { buildMultiHot, vectorToString } from './vectors.ts'
-import { applyProducerDecay } from './producerDecay.ts'
 import { diversify } from './diversify.ts'
 import { createRng, randomSeed, weightedSample, type Rng } from './random.ts'
-import { pickNewBeat } from './newBeat.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const EPSILON = 1e-9
@@ -199,23 +193,7 @@ async function producerEventCounts(producerIds: string[]): Promise<Record<string
   return counts
 }
 
-/** Eval-only variant selector (never passed by production route). */
-export type EvalVariant = 'baseline' | 'change1' | 'change2' | 'both'
 
-/** Session producers already shown: count producers of beats already in the cursor. */
-async function producerCountsForCursoredBeats(cursorBeatIds: string[]): Promise<Record<string, number>> {
-  const ids = Array.from(new Set(safeIds(cursorBeatIds)))
-  const counts: Record<string, number> = {}
-  if (ids.length === 0) return counts
-  const rows = await prisma.beat.findMany({
-    where: { id: { in: ids } },
-    select: { producerId: true },
-  })
-  for (const row of rows) {
-    counts[row.producerId] = (counts[row.producerId] ?? 0) + 1
-  }
-  return counts
-}
 
 async function fetchBeatRows(ids: string[]) {
   const rows = await prisma.beat.findMany({
@@ -298,64 +276,7 @@ async function exploreBeats(
   return pool.slice(0, take)
 }
 
-type NewBeatStat = { impressions: number; positiveUsers: number }
 
-/** All-time impression/positive-user counts per beat, producer's own events excluded. */
-export async function newBeatStatsFor(beatIds: string[]): Promise<Record<string, NewBeatStat>> {
-  const ids = Array.from(new Set(safeIds(beatIds)))
-  const stats: Record<string, NewBeatStat> = {}
-  if (ids.length === 0) return stats
-
-  const impressionTypes = NEW_BEAT_IMPRESSION_EVENT_TYPES.map(type => Prisma.sql`${type}`)
-  const positiveTypes = NEW_BEAT_POSITIVE_EVENT_TYPES.map(type => Prisma.sql`${type}`)
-  const CHUNK = 500
-  for (let offset = 0; offset < ids.length; offset += CHUNK) {
-    const chunk = ids.slice(offset, offset + CHUNK)
-    const rows = await prisma.$queryRaw<
-      Array<{ beatId: string; impressions: bigint | number; positiveUsers: bigint | number }>
-    >`
-      SELECT e."beatId" AS "beatId",
-             COUNT(*) FILTER (WHERE e."type"::text IN (${Prisma.join(impressionTypes)})) AS "impressions",
-             COUNT(DISTINCT e."userId") FILTER (WHERE e."type"::text IN (${Prisma.join(positiveTypes)})) AS "positiveUsers"
-      FROM "EngagementEvent" e
-      JOIN "Beat" b ON b.id = e."beatId"
-      WHERE e."beatId" IN (${Prisma.join(chunk.map(id => Prisma.sql`${id}`))})
-        AND b."producerId" <> e."userId"
-      GROUP BY e."beatId"`
-    for (const row of rows) {
-      stats[row.beatId] = {
-        impressions: Number(row.impressions),
-        positiveUsers: Number(row.positiveUsers),
-      }
-    }
-  }
-  return stats
-}
-
-/** Pick the new-beat slot: eligible exclusions-only pool, highest beta draw. */
-async function pickNewBeatSlot(
-  userId: string,
-  excludedIds: string[],
-  since: Date,
-  rng: Rng,
-): Promise<string | null> {
-  const eligible = await prisma.beat.findMany({
-    where: exclusionsWhere(userId, excludedIds, since),
-    select: { id: true },
-    orderBy: { id: 'asc' },
-  })
-  if (eligible.length === 0) return null
-  const stats = await newBeatStatsFor(eligible.map(row => row.id))
-  const picked = pickNewBeat(
-    eligible.map(row => ({
-      beatId: row.id,
-      impressions: stats[row.id]?.impressions ?? 0,
-      positiveUsers: stats[row.id]?.positiveUsers ?? 0,
-    })),
-    rng,
-  )
-  return picked?.beatId ?? null
-}
 
 export type FeedPageResult = {
   beats: ShapedBeat[]
@@ -476,13 +397,8 @@ export async function getFeedPage(
     tag?: string | null
     refresh?: boolean
     seed?: number
-    /** Eval-only comparison selector; production route never sets this. */
-    evalVariant?: EvalVariant
   } = {},
 ): Promise<FeedPageResult> {
-  const variant: EvalVariant = opts.evalVariant ?? 'both'
-  const useDecay = variant === 'change1' || variant === 'both'
-  const useNewBeatSlot = variant === 'change2' || variant === 'both'
   const seen = decodeCursor(opts.cursor)
   const since = new Date(Date.now() - SEEN_EXCLUSION_DAYS * DAY_MS)
   const rng = createRng(opts.seed ?? randomSeed())
@@ -491,8 +407,6 @@ export async function getFeedPage(
     select: { followingId: true },
   })
   const followedProducerIds = followed.map(row => row.followingId)
-  // session producer counts: earlier pages' beats are the ids already in the cursor
-  const sessionProducerCounts = await producerCountsForCursoredBeats(seen)
 
   // ---------------- tag mode ----------------
   if (opts.tag) {
@@ -550,35 +464,22 @@ export async function getFeedPage(
       rows.sort((a, b) => orderMap.get(a.id)! - orderMap.get(b.id)!)
     }
 
-    let pageIds: string[]
-    if (useDecay) {
-      // producer decay re-rank, then slice to one page (pagination via cursor)
-      const rankedCandidates = rows.map(row => ({
+    // MMR diversity, then slice to one page (pagination via cursor)
+    const rankedCandidates = rows
+      .map(row => ({
         beatId: row.id,
         producerId: row.producerId,
+        tags: row.tags.map(tag => tag.name),
         score: scoreMap.get(row.id) ?? 0,
       }))
-      pageIds = applyProducerDecay(rankedCandidates, sessionProducerCounts)
-        .slice(0, FEED_PAGE_SIZE)
-        .map(item => item.beatId)
-    } else {
-      // baseline MMR diversity
-      const rankedCandidates = rows
-        .map(row => ({
-          beatId: row.id,
-          producerId: row.producerId,
-          tags: row.tags.map(tag => tag.name),
-          score: scoreMap.get(row.id) ?? 0,
-        }))
-        .slice(0, 3 * FEED_PAGE_SIZE)
-      const diversityContext = {
-        beatImpressions: await beatImpressionCounts(rankedCandidates.map(item => item.beatId)),
-        producerEvents: await producerEventCounts(rankedCandidates.map(item => item.producerId)),
-      }
-      pageIds = diversify(rankedCandidates, FEED_PAGE_SIZE, diversityContext).map(
-        item => item.beatId,
-      )
+      .slice(0, 3 * FEED_PAGE_SIZE)
+    const diversityContext = {
+      beatImpressions: await beatImpressionCounts(rankedCandidates.map(item => item.beatId)),
+      producerEvents: await producerEventCounts(rankedCandidates.map(item => item.producerId)),
     }
+    const pageIds = diversify(rankedCandidates, FEED_PAGE_SIZE, diversityContext).map(
+      item => item.beatId,
+    )
     const rowById = new Map(rows.map(row => [row.id, row]))
     const pageRows = pageIds
       .map(id => rowById.get(id))
@@ -599,7 +500,7 @@ export async function getFeedPage(
 
   if (coldStart) {
     // base score blended with similarity to signup interests, over the entire
-    // eligible pool; decay (both/change1) or baseline MMR before slicing
+    // eligible pool; MMR diversity before slicing to ranked slots
     const pool = await prisma.beat.findMany({
       where: exclusionsWhere(userId, seen, since),
       select: { id: true, createdAt: true, producerId: true, tags: { select: { name: true } } },
@@ -619,44 +520,29 @@ export async function getFeedPage(
         (a, b) =>
           b.score - a.score || +new Date(b.createdAt) - +new Date(a.createdAt),
       )
-    if (useDecay) {
-      const decayedPool = applyProducerDecay(scoredPool, sessionProducerCounts)
-      const picked = opts.refresh
-        ? weightedSample(
-            decayedPool.slice(0, 3 * FEED_PAGE_SIZE).map(item => ({
-              item,
-              weight: Math.max(item.adjustedScore, 1e-6),
-            })),
-            FEED_RANKED_SLOTS,
-            rng,
-          )
-        : decayedPool.slice(0, FEED_RANKED_SLOTS)
-      rankedIds.push(...picked.map(item => item.beatId))
-    } else {
-      const poolCandidates = scoredPool.slice(0, 3 * FEED_PAGE_SIZE)
-      const diversityContext = {
-        beatImpressions: await beatImpressionCounts(poolCandidates.map(item => item.beatId)),
-        producerEvents: await producerEventCounts(poolCandidates.map(item => item.producerId)),
-      }
-      const selected = poolCandidates.map(({ beatId, producerId, tags, score }) => ({
-        beatId,
-        producerId,
-        tags,
-        score,
-      }))
-      const picked = opts.refresh
-        ? diversify(
-            weightedSample(
-              selected.map(item => ({ item, weight: Math.max(item.score, 1e-6) })),
-              FEED_RANKED_SLOTS * MAX_BEATS_PER_PRODUCER,
-              rng,
-            ),
-            FEED_RANKED_SLOTS,
-            diversityContext,
-          )
-        : diversify(selected, FEED_RANKED_SLOTS, diversityContext)
-      rankedIds.push(...picked.map(item => item.beatId))
+    const poolCandidates = scoredPool.slice(0, 3 * FEED_PAGE_SIZE)
+    const diversityContext = {
+      beatImpressions: await beatImpressionCounts(poolCandidates.map(item => item.beatId)),
+      producerEvents: await producerEventCounts(poolCandidates.map(item => item.producerId)),
     }
+    const selected = poolCandidates.map(({ beatId, producerId, tags, score }) => ({
+      beatId,
+      producerId,
+      tags,
+      score,
+    }))
+    const picked = opts.refresh
+      ? diversify(
+          weightedSample(
+            selected.map(item => ({ item, weight: Math.max(item.score, 1e-6) })),
+            FEED_RANKED_SLOTS * MAX_BEATS_PER_PRODUCER,
+            rng,
+          ),
+          FEED_RANKED_SLOTS,
+          diversityContext,
+        )
+      : diversify(selected, FEED_RANKED_SLOTS, diversityContext)
+    rankedIds.push(...picked.map(item => item.beatId))
   } else {
     const ranked = await rankCandidates(userId, { followedProducerIds, excludeBeatIds: seen })
     const candidates = ranked.map(item => ({
@@ -665,71 +551,30 @@ export async function getFeedPage(
       tags: item.beat.tags,
       score: item.score,
     }))
-    if (useDecay) {
-      const decayed = applyProducerDecay(
-        candidates.map(({ beatId, producerId, score }) => ({ beatId, producerId, score })),
-        sessionProducerCounts,
-      )
-      // a refresh applies decay BEFORE weighted sampling (no randomness otherwise)
-      const picked = opts.refresh
-        ? weightedSample(
-            decayed.slice(0, 3 * FEED_PAGE_SIZE).map(item => ({
-              item,
-              weight: Math.max(item.adjustedScore, 1e-6),
-            })),
-            FEED_RANKED_SLOTS,
-            rng,
-          )
-        : decayed.slice(0, FEED_RANKED_SLOTS)
-      rankedIds.push(...picked.map(item => item.beatId))
-    } else {
-      const pool = candidates.slice(0, 3 * FEED_PAGE_SIZE)
-      const diversityContext = {
-        beatImpressions: await beatImpressionCounts(pool.map(item => item.beatId)),
-        producerEvents: await producerEventCounts(pool.map(item => item.producerId)),
-      }
-      const picked = opts.refresh
-        ? diversify(
-            weightedSample(
-              pool.map(item => ({ item, weight: Math.max(item.score, 1e-6) })),
-              FEED_RANKED_SLOTS * MAX_BEATS_PER_PRODUCER,
-              rng,
-            ),
-            FEED_RANKED_SLOTS,
-            diversityContext,
-          )
-        : diversify(pool, FEED_RANKED_SLOTS, diversityContext)
-      rankedIds.push(...picked.map(item => item.beatId))
+    const pool = candidates.slice(0, 3 * FEED_PAGE_SIZE)
+    const diversityContext = {
+      beatImpressions: await beatImpressionCounts(pool.map(item => item.beatId)),
+      producerEvents: await producerEventCounts(pool.map(item => item.producerId)),
     }
+    const picked = opts.refresh
+      ? diversify(
+          weightedSample(
+            pool.map(item => ({ item, weight: Math.max(item.score, 1e-6) })),
+            FEED_RANKED_SLOTS * MAX_BEATS_PER_PRODUCER,
+            rng,
+          ),
+          FEED_RANKED_SLOTS,
+          diversityContext,
+        )
+      : diversify(pool, FEED_RANKED_SLOTS, diversityContext)
+    rankedIds.push(...picked.map(item => item.beatId))
   }
 
-  // explore fills the page remainder:
-  // - both/change2: 1 random slot (zero-affinity gate) + 1 new-beat slot
-  //   (exclusions only, beta draw, fallback random); extra remainder random
-  // - baseline/change1: 2 random gated slots
+  // explore fills the page remainder (2 zero-affinity random slots when the
+  // pool allows; more when a small DB can't fill ranked slots)
   const remaining = FEED_PAGE_SIZE - rankedIds.length
-  let exploreIds: string[] = []
-  if (useNewBeatSlot) {
-    const randomSlotCount = Math.min(remaining, FEED_EXPLORE_RANDOM_SLOTS)
-    const randomExploreIds = await exploreBeats(userId, [...seen, ...rankedIds], randomSlotCount, rng)
-    const newBeatIds: string[] = []
-    const newBeatSlots = remaining >= FEED_EXPLORE_SLOTS
-      ? Math.min(FEED_NEW_BEAT_SLOTS, remaining - randomSlotCount)
-      : 0
-    if (newBeatSlots > 0) {
-      const excludedForNew = [...seen, ...rankedIds, ...randomExploreIds]
-      const pickedNew = await pickNewBeatSlot(userId, excludedForNew, since, rng)
-      if (pickedNew) {
-        newBeatIds.push(pickedNew)
-      } else {
-        newBeatIds.push(...(await exploreBeats(userId, excludedForNew, newBeatSlots, rng)))
-      }
-    }
-    exploreIds = [...randomExploreIds, ...newBeatIds]
-  } else {
-    const exploreCount = remaining >= FEED_EXPLORE_SLOTS ? FEED_EXPLORE_SLOTS : remaining
-    exploreIds = await exploreBeats(userId, [...seen, ...rankedIds], exploreCount, rng)
-  }
+  const exploreCount = remaining >= FEED_EXPLORE_SLOTS ? FEED_EXPLORE_SLOTS : remaining
+  const exploreIds = await exploreBeats(userId, [...seen, ...rankedIds], exploreCount, rng)
   let topUp: string[] = []
   if (rankedIds.length + exploreIds.length < FEED_PAGE_SIZE) {
     topUp = await exploreBeats(

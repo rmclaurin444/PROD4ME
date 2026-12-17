@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Feed end-to-end library tests. Run:
  *   node --env-file=.env --test scripts/feed.test.ts
  *
@@ -8,7 +8,7 @@
  *   3) pagination returns no duplicates
  *   4) tag filter returns only matching beats (+404 case via FeedTagNotFoundError)
  *
- * Fixtures: zx* emails, zxcheck-* slug tags — self-cleaning.
+ * Fixtures: zx* emails, zxcheck-* slug tags â€” self-cleaning.
  */
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -79,7 +79,7 @@ for (let i = 0; i < 5; i++) {
 await rebuildUserVector(trapLover.id)
 await rebuildUserVector(jazzLover.id)
 
-// 1) different histories → different feeds
+// 1) different histories â†’ different feeds
 test('(1) two users with different histories get different feeds', async () => {
   const [trapPage, jazzPage] = await Promise.all([
     getFeedPage(trapLover.id),
@@ -103,7 +103,7 @@ test('(1) two users with different histories get different feeds', async () => {
   assert.notEqual(trapTop.id, jazzTop.id, 'the two users lead different feeds')
 })
 
-// 2) zero-event user → populated feed via cold start (popularity × recency)
+// 2) zero-event user â†’ populated feed via cold start (popularity Ã— recency)
 test('(2) a 0-event user gets a populated feed', async () => {
   const page = await getFeedPage(freshUser.id)
   assert.ok(page.beats.length > 0, 'cold-start feed is populated')
@@ -113,7 +113,7 @@ test('(2) a 0-event user gets a populated feed', async () => {
   assert.equal(ids.size, page.beats.length, 'no duplicates within one page')
 })
 
-// 3) pagination: walk every page — no duplicate beats in one session
+// 3) pagination: walk every page â€” no duplicate beats in one session
 test('(3) pagination returns no duplicates', async () => {
   const seen = new Set<string>()
   let cursor: string | null = null
@@ -396,162 +396,56 @@ test('(9) cold start gives new zero-event beats a non-zero score', async () => {
   }
 })
 
-// 10) producer decay: repeat beats by one producer are demoted on ranked page
-test('(10) producer decay demotes a repeat producer below a competitor', async () => {
-  const tagDecay = await prisma.tag.create({
-    data: { name: `zxfx-decay-${stamp}`, slug: `zxcheck-decay-${stamp}` },
+// 10) diversity: one producer cannot fill the ranked slots
+test('(10) ranked page caps repetition from one producer', async () => {
+  const tagDiv = await prisma.tag.create({
+    data: { name: `zxfx-div-${stamp}`, slug: `zxcheck-div-${stamp}` },
   })
   const producerR = await prisma.user.create({
     data: {
-      username: `zx_u_decayprod_${stamp}`,
-      email: `zxdecayprod-${stamp}@test.dev`,
-      name: 'Zx Decay Producer',
-      password: 'x',
-      role: 'PRODUCER',
-    },
-  })
-  const producerS = await prisma.user.create({
-    data: {
-      username: `zx_u_decaycomp_${stamp}`,
-      email: `zxdecaycomp-${stamp}@test.dev`,
-      name: 'Zx Decay Competitor',
+      username: `zx_u_divprod_${stamp}`,
+      email: `zxdivprod-${stamp}@test.dev`,
+      name: 'Zx Div Producer',
       password: 'x',
       role: 'PRODUCER',
     },
   })
   const viewer = await prisma.user.create({
     data: {
-      username: `zx_u_decayview_${stamp}`,
-      email: `zxdecayview-${stamp}@test.dev`,
-      name: 'Zx Decay Viewer',
+      username: `zx_u_divview_${stamp}`,
+      email: `zxdivview-${stamp}@test.dev`,
+      name: 'Zx Div Viewer',
       password: 'x',
       role: 'ARTIST',
     },
   })
   try {
-    const sameTime = new Date()
-    const rBeats = []
-    for (let i = 0; i < 4; i++) rBeats.push(await makeBeat(producerR.id, `ZX Decay R ${i}`, [tagDecay]))
-    const sBeat = await makeBeat(producerS.id, 'ZX Decay S', [tagDecay])
-    await prisma.beat.updateMany({
-      where: { id: { in: rBeats.map(b => b.id) } },
-      data: { createdAt: sameTime },
-    })
-    // competitor slightly older → raw score just below R's raw score
-    await prisma.beat.update({
-      where: { id: sBeat.id },
-      data: { createdAt: new Date(sameTime.getTime() - 24 * 60 * 60 * 1000) },
-    })
-
+    for (let i = 0; i < 6; i++) {
+      await makeBeat(producerR.id, `ZX Div Beat ${i}`, [tagDiv])
+    }
     for (let i = 0; i < 5; i++) {
       await prisma.engagementEvent.create({
         data: { userId: viewer.id, beatId: jazzBeats[i]!.id, type: 'LIKE' },
       })
     }
     const taste = new Array(VECTOR_DIM).fill(0)
-    taste[tagDecay.vectorIndex!] = 1
+    taste[tagDiv.vectorIndex!] = 1
     await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = ${`[${taste.join(',')}]`}::vector WHERE id = ${viewer.id}`
 
-    const page = await getFeedPage(viewer.id, { tag: tagDecay.name })
+    const page = await getFeedPage(viewer.id)
     assert.equal(page.coldStart, false, 'viewer is warm')
-    const producers = page.beats.map(b => b.producerId)
-    const firstR = producers.indexOf(producerR.id)
-    const secondR = producers.indexOf(producerR.id, firstR + 1)
-    const sIdx = producers.indexOf(producerS.id)
-    assert.ok(firstR >= 0 && secondR > firstR && sIdx >= 0, 'all fixture beats present')
+    const fromProducerR = page.beats.filter(b => b.producerId === producerR.id)
+    assert.ok(fromProducerR.length > 0, 'producerR beats still shown')
     assert.ok(
-      sIdx > firstR && sIdx < secondR,
-      `competitor ranks between first and second repeat beat (R=${firstR}, S=${sIdx}, R2=${secondR})`,
+      fromProducerR.length <= 2,
+      `producer capped at 2 beats per page (got ${fromProducerR.length})`,
     )
   } finally {
     await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
     await prisma.user.delete({ where: { id: producerR.id } }).catch(() => {})
-    await prisma.user.delete({ where: { id: producerS.id } }).catch(() => {})
-    await prisma.tag.delete({ where: { id: tagDecay.id } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagDiv.id } }).catch(() => {})
   }
 })
-
-// 11 is defined below (tag pagination); 12 tests cursor producer lookup
-test('(12) producer decay counts producers from earlier pages via cursor beat ids', async () => {
-  const tagPage = await prisma.tag.create({
-    data: { name: `zxfx-page-${stamp}`, slug: `zxcheck-page-${stamp}` },
-  })
-  const producerR = await prisma.user.create({
-    data: {
-      username: `zx_u_pageprod_${stamp}`,
-      email: `zxpageprod-${stamp}@test.dev`,
-      name: 'Zx Page Producer',
-      password: 'x',
-      role: 'PRODUCER',
-    },
-  })
-  const producerS = await prisma.user.create({
-    data: {
-      username: `zx_u_pagecomp_${stamp}`,
-      email: `zxpagecomp-${stamp}@test.dev`,
-      name: 'Zx Page Competitor',
-      password: 'x',
-      role: 'PRODUCER',
-    },
-  })
-  const viewer = await prisma.user.create({
-    data: {
-      username: `zx_u_pageview_${stamp}`,
-      email: `zxpageview-${stamp}@test.dev`,
-      name: 'Zx Page Viewer',
-      password: 'x',
-      role: 'ARTIST',
-    },
-  })
-  try {
-    const now = new Date()
-    for (let i = 0; i < 12; i++) {
-      await makeBeat(producerR.id, `ZX Page R ${i}`, [tagPage])
-    }
-    await prisma.beat.updateMany({
-      where: { producerId: producerR.id, tags: { some: { id: tagPage.id } } },
-      data: { createdAt: now },
-    })
-    for (let i = 0; i < 5; i++) {
-      await prisma.engagementEvent.create({
-        data: { userId: viewer.id, beatId: jazzBeats[i]!.id, type: 'LIKE' },
-      })
-    }
-    const taste = new Array(VECTOR_DIM).fill(0)
-    taste[tagPage.vectorIndex!] = 1
-    await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = ${`[${taste.join(',')}]`}::vector WHERE id = ${viewer.id}`
-
-    const page1 = await getFeedPage(viewer.id, { tag: tagPage.name })
-    assert.equal(page1.beats.length, 10)
-    assert.ok(page1.beats.every(b => b.producerId === producerR.id), 'page 1 all producer R')
-    assert.ok(page1.nextCursor, 'page 1 cursor present')
-    const decoded = JSON.parse(Buffer.from(page1.nextCursor!, 'base64url').toString('utf8'))
-    assert.deepEqual(Object.keys(decoded), ['s'], 'cursor format unchanged (only beat ids)')
-
-    // competitor beats appear before page 2, raw score slightly lower than R
-    const sBeats = []
-    for (let i = 0; i < 2; i++) sBeats.push(await makeBeat(producerS.id, `ZX Page S ${i}`, [tagPage]))
-    await prisma.beat.updateMany({
-      where: { id: { in: sBeats.map(b => b.id) } },
-      data: { createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
-    })
-
-    const page2 = await getFeedPage(viewer.id, { tag: tagPage.name, cursor: page1.nextCursor })
-    const sIdx = page2.beats.map(b => b.producerId).lastIndexOf(producerS.id)
-    const rIdx = page2.beats.map(b => b.producerId).indexOf(producerR.id)
-    assert.ok(sIdx >= 0 && rIdx >= 0, 'both producers on page 2')
-    assert.ok(
-      sIdx < rIdx,
-      `session producer count from cursor demotes R below S on page 2 (S=${sIdx}, R=${rIdx})`,
-    )
-  } finally {
-    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
-    await prisma.user.delete({ where: { id: producerR.id } }).catch(() => {})
-    await prisma.user.delete({ where: { id: producerS.id } }).catch(() => {})
-    await prisma.tag.delete({ where: { id: tagPage.id } }).catch(() => {})
-  }
-})
-
 // 11) tag mode slices to FEED_PAGE_SIZE and paginates the rest
 test('(11) tag mode returns at most one page and paginates', async () => {
   const tagSlice = await prisma.tag.create({
@@ -588,125 +482,6 @@ test('(11) tag mode returns at most one page and paginates', async () => {
   } finally {
     await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
     await prisma.tag.delete({ where: { id: tagSlice.id } }).catch(() => {})
-  }
-})
-
-// 13) new-beat slot: beats under 50 impressions, own-producer events excluded
-test('(13) new-beat slot picks fresh low-impression beat; producer-own streams ignored', async () => {
-  const tagA = await prisma.tag.create({
-    data: { name: `zxfx-nbA-${stamp}`, slug: `zxcheck-nbA-${stamp}` },
-  })
-  const viewer = await prisma.user.create({
-    data: {
-      username: `zx_u_nbview_${stamp}`,
-      email: `zxnbview-${stamp}@test.dev`,
-      name: 'Zx New Beat Slot Viewer',
-      password: 'x',
-      role: 'ARTIST',
-    },
-  })
-  const producerR = await prisma.user.create({
-    data: {
-      username: `zx_u_nbprod_${stamp}`,
-      email: `zxnbprod-${stamp}@test.dev`,
-      name: 'Zx New Beat Prod',
-      password: 'x',
-      role: 'PRODUCER',
-    },
-  })
-  const streamer = await prisma.user.create({
-    data: {
-      username: `zx_u_nbstream_${stamp}`,
-      email: `zxnbstream-${stamp}@test.dev`,
-      name: 'Zx New Beat Streamer',
-      password: 'x',
-      role: 'ARTIST',
-    },
-  })
-  const fillerProducers: string[] = []
-  const fixtureBeatIds: string[] = []
-  let restoreSoldIds: string[] = []
-  try {
-    for (let i = 0; i < 8; i++) {
-      const fp = await prisma.user.create({
-        data: {
-          username: `zx_u_nbfill_${i}_${stamp}`,
-          email: `zxnbfill${i}-${stamp}@test.dev`,
-          name: `Zx NB Filler Prod ${i}`,
-          password: 'x',
-          role: 'PRODUCER',
-        },
-      })
-      fillerProducers.push(fp.id)
-      const filler = await makeBeat(fp.id, `ZX NB Filler ${i}`, [tagA])
-      fixtureBeatIds.push(filler.id)
-    }
-    const targetNew = await makeBeat(producerR.id, 'ZX NB Target Qualifies', [tagA])
-    const highImpressions = await makeBeat(producerR.id, 'ZX NB Blocked 50 Impressions', [tagA])
-    fixtureBeatIds.push(targetNew.id, highImpressions.id)
-    const old = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
-    await prisma.beat.updateMany({
-      where: { id: { in: [targetNew.id, highImpressions.id] } },
-      data: { createdAt: old },
-    })
-
-    // producer-own 55 STREAM/SKIP events on targetNew must NOT count as impressions
-    const ownEvents = Array.from({ length: 55 }, () => ({
-      userId: producerR.id,
-      beatId: targetNew.id,
-      type: 'STREAM' as const,
-    }))
-    await prisma.engagementEvent.createMany({ data: ownEvents })
-    // non-producer 50 STREAM events on highImpressions => excluded (>= limit)
-    const otherEvents = Array.from({ length: 50 }, () => ({
-      userId: streamer.id,
-      beatId: highImpressions.id,
-      type: 'STREAM' as const,
-    }))
-    await prisma.engagementEvent.createMany({ data: otherEvents })
-
-    // warm viewer whose taste is tagA: all fixture beats are affinity-tagged,
-    // so the gated random explore slot cannot pick them
-    for (let i = 0; i < 5; i++) {
-      await prisma.engagementEvent.create({
-        data: { userId: viewer.id, beatId: jazzBeats[i]!.id, type: 'LIKE' },
-      })
-    }
-    const taste = new Array(VECTOR_DIM).fill(0)
-    taste[tagA.vectorIndex!] = 1
-    await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = ${`[${taste.join(',')}]`}::vector WHERE id = ${viewer.id}`
-
-    // isolate pool: sell every other beat temporarily, restore in finally
-    const allBeats = await prisma.beat.findMany({ select: { id: true, exclusiveSold: true } })
-    const fixtureSet = new Set(fixtureBeatIds)
-    restoreSoldIds = allBeats
-      .filter(b => !fixtureSet.has(b.id) && !b.exclusiveSold)
-      .map(b => b.id)
-    await prisma.beat.updateMany({
-      where: { id: { in: restoreSoldIds } },
-      data: { exclusiveSold: true },
-    })
-
-    const page = await getFeedPage(viewer.id, { seed: 1234 })
-    const ids = page.beats.map(b => b.id)
-    const titles = page.beats.map(b => b.title).join(' | ')
-    assert.ok(ids.includes(targetNew.id), `qualifying under-50-impression beat fills new-beat slot (got ${titles})`)
-    assert.ok(!ids.includes(highImpressions.id), `beat at 50 impressions excluded from new-beat slot (got ${titles})`)
-    assert.equal(page.beats.length, 9, `8 ranked + 1 new-beat slot (got ${page.beats.length})`)
-    assert.equal(ids[8], targetNew.id, 'new-beat slot follows ranked slots')
-  } finally {
-    if (restoreSoldIds.length > 0) {
-      await prisma.beat
-        .updateMany({ where: { id: { in: restoreSoldIds } }, data: { exclusiveSold: false } })
-        .catch(() => {})
-    }
-    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
-    await prisma.user.delete({ where: { id: streamer.id } }).catch(() => {})
-    await prisma.user.delete({ where: { id: producerR.id } }).catch(() => {})
-    for (const id of fillerProducers) {
-      await prisma.user.delete({ where: { id } }).catch(() => {})
-    }
-    await prisma.tag.delete({ where: { id: tagA.id } }).catch(() => {})
   }
 })
 

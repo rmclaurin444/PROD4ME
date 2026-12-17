@@ -1,17 +1,19 @@
 /**
- * Paired feed evaluation harness. Usage:
- *   node --env-file=.env scripts/eval-feed.ts --label paired-baseline \
- *     --beats 500 --producers 20 --artists 100 --seeds 42,43,44 \
- *     --rng-seeds 1001,1002,1003,1004,1005,1006 --out <json>
+ * Feed ranking evaluation harness (baseline ranking path).
  *
- * Per seed: clean + seed once, eval setup once, then run all 4 variants
- * (baseline, change1, change2, both) against the SAME dataset with the SAME
- * RNG seeds, alternating variant order per RNG seed, after a warm-up pass.
+ *   node --env-file=.env scripts/eval-feed.ts --label baseline \
+ *     --beats 500 --producers 20 --artists 100 --seeds 42,43,44 \
+ *     --rng-seed 1001 --out <json>
+ *
+ * Each seed: clean dev dataset, reseed, eval-only setup (seeded STREAM
+ * impressions, 5 new zero-event producers x 3 beats, Follow rows from
+ * FOLLOW_PRODUCER events, hold out each artist's 5 most recent positive
+ * events), rank page 1 and report metrics.
  */
 import { writeFile } from 'node:fs/promises'
 import { prisma } from '../lib/prisma.ts'
 import { purgeDevDataset, seedDevDataset, mulberry32 } from '../lib/dev-seed.ts'
-import { getFeedPage, type EvalVariant } from '../lib/recommendations/feed.ts'
+import { getFeedPage } from '../lib/recommendations/feed.ts'
 import { EVENT_WEIGHTS, type EventTypeName } from '../lib/recommendations/constants.ts'
 import { rebuildBeatVector, rebuildUserVector } from '../lib/recommendations/vectors.ts'
 
@@ -21,7 +23,6 @@ const POSITIVE_TYPES = (Object.keys(EVENT_WEIGHTS) as EventTypeName[]).filter(
   t => (EVENT_WEIGHTS[t] ?? 0) > 0,
 )
 const HOLD_OUT_EVENTS = 5
-const VARIANTS: EvalVariant[] = ['baseline', 'change1', 'change2', 'both']
 
 function argValue(name: string): string | undefined {
   const index = process.argv.indexOf(name)
@@ -34,23 +35,20 @@ function argNumber(name: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback
 }
 
-const label = argValue('--label') ?? 'paired'
+const label = argValue('--label') ?? 'run'
 const seeds = (argValue('--seeds') ?? '42,43,44')
   .split(',')
   .map(s => Number.parseInt(s.trim(), 10))
   .filter(Number.isFinite)
-const rngSeeds = (argValue('--rng-seeds') ?? '1001,1002,1003,1004,1005,1006')
-  .split(',')
-  .map(s => Number.parseInt(s.trim(), 10))
-  .filter(Number.isFinite)
+const rngSeed = argNumber('--rng-seed', 1001)
 const beatsCount = argNumber('--beats', 500)
 const producersCount = argNumber('--producers', 20)
 const artistsCount = argNumber('--artists', 100)
 const eventsPerUser = argNumber('--events', 40)
 const outPath = argValue('--out')
 
-type VariantMetrics = {
-  variant: EvalVariant
+type SeedMetrics = {
+  seed: number
   recallAt10: number
   recallHits: number
   recallTargets: number
@@ -58,11 +56,8 @@ type VariantMetrics = {
   distinctProducersShown: number
   newProducerShare: number
   p95GetFeedPageMs: number
-}
-
-type DatasetResult = {
-  seed: number
-  variants: Record<EvalVariant, VariantMetrics>
+  users: number
+  pageBeats: number
 }
 
 async function addSeededStreams(seed: number): Promise<{ beatsAbove50: number; beatsBelow50: number }> {
@@ -82,9 +77,7 @@ async function addSeededStreams(seed: number): Promise<{ beatsAbove50: number; b
     orderBy: { id: 'asc' },
   })
   if (artists.length === 0 || beatRows.length === 0) return { beatsAbove50: 0, beatsBelow50: 0 }
-
   const rows: Array<{ userId: string; beatId: string; type: 'STREAM'; createdAt: Date }> = []
-  const windowMs = 14 * DAY_MS
   const now = Date.now()
   let beatsAbove50 = 0
   let beatsBelow50 = 0
@@ -104,7 +97,7 @@ async function addSeededStreams(seed: number): Promise<{ beatsAbove50: number; b
         userId: artists[Math.floor(rand() * artists.length)]!.id,
         beatId: beat.id,
         type: 'STREAM',
-        createdAt: new Date(now - rand() * windowMs),
+        createdAt: new Date(now - rand() * 14 * DAY_MS),
       })
     }
   }
@@ -173,9 +166,8 @@ async function holdOutRecentPositive(): Promise<Map<string, Set<string>>> {
     select: { id: true },
     orderBy: { email: 'asc' },
   })
-  const artistIds = artists.map(a => a.id)
   const events = await prisma.engagementEvent.findMany({
-    where: { userId: { in: artistIds }, type: { in: POSITIVE_TYPES } },
+    where: { userId: { in: artists.map(a => a.id) }, type: { in: POSITIVE_TYPES } },
     select: { id: true, userId: true, beatId: true, type: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   })
@@ -222,8 +214,8 @@ function p95(times: number[]): number {
   return sorted[index]!
 }
 
-async function runSeed(seed: number): Promise<DatasetResult> {
-  console.log(`\n=== seed ${seed}: clean + seed once ===`)
+async function runSeed(seed: number): Promise<SeedMetrics> {
+  console.log(`\n=== seed ${seed}: clean + reseed ===`)
   await purgeDevDataset()
   await seedDevDataset({
     beats: beatsCount,
@@ -249,168 +241,71 @@ async function runSeed(seed: number): Promise<DatasetResult> {
     orderBy: { email: 'asc' },
   })
   const prodCounts = await producerEventCounts()
+  let hits = 0
+  let totalTargets = 0
+  let maxPerProducer = 0
+  let newProducerBeats = 0
+  let totalPageBeats = 0
+  const shownProducers = new Set<string>()
+  const times: number[] = []
 
-  // warm-up pass per variant (discarded) so p95 is fair
-  for (const variant of VARIANTS) {
-    for (const artist of artists) {
-      await getFeedPage(artist.id, { seed: 999, evalVariant: variant })
-    }
-  }
+  for (const artist of artists) {
+    const started = performance.now()
+    const page = await getFeedPage(artist.id, { seed: rngSeed })
+    times.push(performance.now() - started)
 
-  const acc = new Map<EvalVariant, {
-    hits: number
-    targets: number
-    maxPerProducer: number
-    producers: Set<string>
-    newBeats: number
-    pageBeats: number
-    times: number[]
-  }>()
-  for (const variant of VARIANTS) {
-    acc.set(variant, {
-      hits: 0,
-      targets: 0,
-      maxPerProducer: 0,
-      producers: new Set<string>(),
-      newBeats: 0,
-      pageBeats: 0,
-      times: [],
-    })
-  }
-
-  for (let r = 0; r < rngSeeds.length; r++) {
-    const rngSeed = rngSeeds[r]!
-    const order = r % 2 === 0 ? VARIANTS : [...VARIANTS].reverse()
-    for (const variant of order) {
-      const a = acc.get(variant)!
-      for (const artist of artists) {
-        const started = performance.now()
-        const page = await getFeedPage(artist.id, { seed: rngSeed, evalVariant: variant })
-        a.times.push(performance.now() - started)
-
-        const shownIds = new Set(page.beats.map(b => b.id))
-        const userTargets = targets.get(artist.id)
-        if (userTargets) {
-          for (const id of userTargets) {
-            a.targets += 1
-            if (shownIds.has(id)) a.hits += 1
-          }
-        }
-        const perProducer = new Map<string, number>()
-        for (const beat of page.beats) {
-          perProducer.set(beat.producerId, (perProducer.get(beat.producerId) ?? 0) + 1)
-          a.producers.add(beat.producerId)
-          a.pageBeats += 1
-          if ((prodCounts.get(beat.producerId) ?? 0) < 10) a.newBeats += 1
-        }
-        for (const count of perProducer.values()) {
-          if (count > a.maxPerProducer) a.maxPerProducer = count
-        }
+    const shownIds = new Set(page.beats.map(b => b.id))
+    const userTargets = targets.get(artist.id)
+    if (userTargets) {
+      for (const id of userTargets) {
+        totalTargets += 1
+        if (shownIds.has(id)) hits += 1
       }
     }
-  }
-
-  const variants = {} as Record<EvalVariant, VariantMetrics>
-  for (const variant of VARIANTS) {
-    const a = acc.get(variant)!
-    variants[variant] = {
-      variant,
-      recallAt10: a.targets > 0 ? a.hits / a.targets : 0,
-      recallHits: a.hits,
-      recallTargets: a.targets,
-      maxBeatsPerProducerPage1: a.maxPerProducer,
-      distinctProducersShown: a.producers.size,
-      newProducerShare: a.pageBeats > 0 ? a.newBeats / a.pageBeats : 0,
-      p95GetFeedPageMs: p95(a.times),
+    const perProducer = new Map<string, number>()
+    for (const beat of page.beats) {
+      perProducer.set(beat.producerId, (perProducer.get(beat.producerId) ?? 0) + 1)
+      shownProducers.add(beat.producerId)
+      totalPageBeats += 1
+      if ((prodCounts.get(beat.producerId) ?? 0) < 10) newProducerBeats += 1
+    }
+    for (const count of perProducer.values()) {
+      if (count > maxPerProducer) maxPerProducer = count
     }
   }
-  return { seed, variants }
-}
 
-function fmt(n: number, digits = 3): string {
-  return n.toFixed(digits)
+  return {
+    seed,
+    recallAt10: totalTargets > 0 ? hits / totalTargets : 0,
+    recallHits: hits,
+    recallTargets: totalTargets,
+    maxBeatsPerProducerPage1: maxPerProducer,
+    distinctProducersShown: shownProducers.size,
+    newProducerShare: totalPageBeats > 0 ? newProducerBeats / totalPageBeats : 0,
+    p95GetFeedPageMs: p95(times),
+    users: artists.length,
+    pageBeats: totalPageBeats,
+  }
 }
 
 async function main() {
-  const datasets: DatasetResult[] = []
-  for (const seed of seeds) datasets.push(await runSeed(seed))
+  const results: SeedMetrics[] = []
+  for (const seed of seeds) results.push(await runSeed(seed))
+  const avg = (get: (r: SeedMetrics) => number) =>
+    results.reduce((s, r) => s + get(r), 0) / results.length
 
-  const avg = (variant: EvalVariant, get: (m: VariantMetrics) => number) =>
-    datasets.reduce((s, d) => s + get(d.variants[variant]), 0) / datasets.length
+  console.log(`\n### ${label}`)
+  console.log(`| Metric | ${seeds.join(' | ')} | Average |`)
+  console.log(`|---|${seeds.map(() => '---').join('|')}|---|`)
+  const row = (name: string, get: (r: SeedMetrics) => string, avgValue: string) =>
+    console.log(`| ${name} | ${results.map(r => get(r)).join(' | ')} | ${avgValue} |`)
+  row('Recall@10', r => r.recallAt10.toFixed(3), avg(r => r.recallAt10).toFixed(3))
+  row('Max beats per producer on page 1', r => String(r.maxBeatsPerProducerPage1), avg(r => r.maxBeatsPerProducerPage1).toFixed(2))
+  row('Distinct producers shown', r => String(r.distinctProducersShown), avg(r => r.distinctProducersShown).toFixed(1))
+  row('Share page 1 from <10-event producers', r => r.newProducerShare.toFixed(4), avg(r => r.newProducerShare).toFixed(4))
+  row('p95 getFeedPage ms', r => r.p95GetFeedPageMs.toFixed(2), avg(r => r.p95GetFeedPageMs).toFixed(2))
 
-  console.log(`\n### ${label} — averages over datasets (paired, ${rngSeeds.length} RNG seeds each)`)
-  console.log(`| Metric | baseline | change1 | change2 | both |`)
-  console.log(`|---|---|---|---|---|`)
-  const rowAbs = (name: string, get: (m: VariantMetrics) => string) =>
-    console.log(`| ${name} | ${VARIANTS.map(v => get({
-      variant: v,
-      recallAt10: avg(v, m => m.recallAt10),
-      recallHits: 0,
-      recallTargets: 0,
-      maxBeatsPerProducerPage1: avg(v, m => m.maxBeatsPerProducerPage1),
-      distinctProducersShown: avg(v, m => m.distinctProducersShown),
-      newProducerShare: avg(v, m => m.newProducerShare),
-      p95GetFeedPageMs: avg(v, m => m.p95GetFeedPageMs),
-    })).join(' | ')} |`)
-  rowAbs('Recall@10', m => fmt(m.recallAt10, 4))
-  rowAbs('Max beats per producer on page 1', m => fmt(m.maxBeatsPerProducerPage1, 2))
-  rowAbs('Distinct producers shown', m => fmt(m.distinctProducersShown, 1))
-  rowAbs('Share page 1 from <10-event producers', m => fmt(m.newProducerShare, 4))
-  rowAbs('p95 getFeedPage ms', m => fmt(m.p95GetFeedPageMs, 2))
-
-  console.log(`\n### ${label} — per-dataset difference from baseline (Δ)`)
-  console.log(`| Dataset | Variant | Δ Recall@10 rel | Δ Max/prod | Δ Distinct | Δ <10-event share | Δ p95 rel |`)
-  console.log(`|---|---|---|---|---|---|---|`)
-  for (const d of datasets) {
-    const base = d.variants.baseline
-    for (const variant of VARIANTS) {
-      if (variant === 'baseline') continue
-      const v = d.variants[variant]
-      const recallRel = base.recallAt10 > 0 ? (v.recallAt10 / base.recallAt10 - 1) * 100 : 0
-      const p95Rel = base.p95GetFeedPageMs > 0 ? (v.p95GetFeedPageMs / base.p95GetFeedPageMs - 1) * 100 : 0
-      console.log(
-        `| ${d.seed} | ${variant} | ${recallRel >= 0 ? '+' : ''}${recallRel.toFixed(2)}% | ` +
-          `${v.maxBeatsPerProducerPage1 - base.maxBeatsPerProducerPage1 >= 0 ? '+' : ''}${(v.maxBeatsPerProducerPage1 - base.maxBeatsPerProducerPage1).toFixed(2)} | ` +
-          `${v.distinctProducersShown - base.distinctProducersShown >= 0 ? '+' : ''}${(v.distinctProducersShown - base.distinctProducersShown).toFixed(1)} | ` +
-          `${v.newProducerShare - base.newProducerShare >= 0 ? '+' : ''}${(v.newProducerShare - base.newProducerShare).toFixed(4)} | ` +
-          `${p95Rel >= 0 ? '+' : ''}${p95Rel.toFixed(2)}% |`,
-      )
-    }
-  }
-
-  // average deltas for both vs baseline
-  const baseAvg = {
-    recall: avg('baseline', m => m.recallAt10),
-    max: avg('baseline', m => m.maxBeatsPerProducerPage1),
-    distinct: avg('baseline', m => m.distinctProducersShown),
-    share: avg('baseline', m => m.newProducerShare),
-    p95: avg('baseline', m => m.p95GetFeedPageMs),
-  }
-  const avgDeltas: Record<string, { recallRelPct: number; shareDelta: number; p95RelPct: number }> = {}
-  for (const variant of VARIANTS) {
-    const v = {
-      recall: avg(variant, m => m.recallAt10),
-      share: avg(variant, m => m.newProducerShare),
-      p95: avg(variant, m => m.p95GetFeedPageMs),
-    }
-    avgDeltas[variant] = {
-      recallRelPct: baseAvg.recall > 0 ? (v.recall / baseAvg.recall - 1) * 100 : 0,
-      shareDelta: v.share - baseAvg.share,
-      p95RelPct: baseAvg.p95 > 0 ? (v.p95 / baseAvg.p95 - 1) * 100 : 0,
-    }
-  }
-  console.log(`\n### ${label} — average Δ vs baseline`)
-  console.log(`| Variant | Δ Recall rel | Δ <10-event share | Δ p95 rel |`)
-  console.log(`|---|---|---|---|`)
-  for (const variant of VARIANTS) {
-    const d = avgDeltas[variant]!
-    console.log(
-      `| ${variant} | ${d.recallRelPct >= 0 ? '+' : ''}${d.recallRelPct.toFixed(2)}% | ` +
-        `${d.shareDelta >= 0 ? '+' : ''}${d.shareDelta.toFixed(4)} | ${d.p95RelPct >= 0 ? '+' : ''}${d.p95RelPct.toFixed(2)}% |`,
-    )
-  }
-
-  const payload = { label, seeds, rngSeeds, beats: beatsCount, producers: producersCount, artists: artistsCount, holdOutEvents: HOLD_OUT_EVENTS, datasets, avgDeltas }
+  const payload = { label, seeds, rngSeed, beats: beatsCount, producers: producersCount, artists: artistsCount, holdOutEvents: HOLD_OUT_EVENTS, results }
   if (outPath) await writeFile(outPath, JSON.stringify(payload, null, 2))
 }
 

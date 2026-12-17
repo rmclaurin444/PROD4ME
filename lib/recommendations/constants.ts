@@ -74,25 +74,8 @@ export const COLD_RECENCY_WEIGHT = 0.5
 export const FEED_PAGE_SIZE = 10
 export const FEED_RANKED_SLOTS = 8
 export const FEED_EXPLORE_SLOTS = 2
-/** Explore slot split: 1 random (zero-affinity gate) + 1 new-beat slot. */
-export const FEED_EXPLORE_RANDOM_SLOTS = 1
-export const FEED_NEW_BEAT_SLOTS = 1
-/** New-beat slot: eligible beats with fewer impressions than this (all-time). */
-export const NEW_BEAT_IMPRESSION_LIMIT = 50
-/** Beta(ALPHA + p, BETA + n - p) draw priors for the new-beat slot. */
-export const NEW_BEAT_ALPHA_PRIOR = 1
-export const NEW_BEAT_BETA_PRIOR = 9
-/** Event types that count as impressions (producer's own excluded). */
-export const NEW_BEAT_IMPRESSION_EVENT_TYPES = ['STREAM', 'SKIP'] as const
-/** Event types that count toward distinct positive users (p). */
-export const NEW_BEAT_POSITIVE_EVENT_TYPES = ['LIKE', 'SAVE', 'COMMENT'] as const
 
-/** Producer decay re-rank: factor = (1 - floor) * base^k + floor where k is
- *  the number of higher-scored beats by that producer (plus session beats). */
-export const PRODUCER_DECAY_BASE = 0.5
-export const PRODUCER_DECAY_FLOOR = 0.25
-
-/** Baseline MMR diversity constants (eval baseline/Change2-only variants). */
+/** Baseline MMR diversity constants. */
 export const DIVERSITY_LAMBDA = 0.7
 export const MAX_BEATS_PER_PRODUCER = 2
 export const NEW_PRODUCER_BONUS = 0.05

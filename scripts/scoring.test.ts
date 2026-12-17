@@ -11,12 +11,14 @@ import assert from 'node:assert/strict'
 import { prisma } from '../lib/prisma.ts'
 import { rebuildBeatVector, rebuildUserVector } from '../lib/recommendations/vectors.ts'
 import {
+  buildContext,
   getCandidates,
   rankCandidates,
   scoreBeat,
   daysSince,
 } from '../lib/recommendations/scoring.ts'
 import type { ScoreContext } from '../lib/recommendations/scoring.ts'
+import { SCORE_WEIGHTS, VECTOR_DIM } from '../lib/recommendations/constants.ts'
 
 const stamp = Date.now().toString(36)
 
@@ -85,7 +87,7 @@ const beatExclusiveB4 = await makeBeat(producerB.id, 'ZX Sold Excl', [tagTrap], 
 
 // unit vector pointing exactly at the trap slot
 async function setTasteAtTrap(unit = true) {
-  const v = new Array(256).fill(0)
+  const v = new Array(VECTOR_DIM).fill(0)
   if (unit) v[trapIndex] = 1
   const literal = `[${v.join(',')}]`
   await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = ${literal}::vector WHERE id = ${user.id}`
@@ -275,6 +277,97 @@ test('(f) empty array for a user with a null tasteVector', async () => {
   await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = NULL WHERE id = ${user.id}`
   assert.deepEqual(await getCandidates(user.id), [])
   assert.deepEqual(await rankCandidates(user.id), [])
+})
+
+// (g) popularity counts distinct positive-weight engagers, excluding own producer
+test('(g) popularity counts distinct positive-weight engagers only', async () => {
+  const popularBeat = await makeBeat(producerA.id, 'ZX Popular', [tagTrap])
+  const skippedBeat = await makeBeat(producerB.id, 'ZX Skipped', [tagTrap])
+  const engagers: string[] = []
+  try {
+    for (let i = 0; i < 3; i++) {
+      const u = await prisma.user.create({
+        data: {
+          username: `zx_u_pop_${i}_${stamp}`,
+          email: `zxpop${i}-${stamp}@test.dev`,
+          name: `Pop ${i}`,
+          password: 'x',
+          role: 'ARTIST',
+        },
+      })
+      engagers.push(u.id)
+      await prisma.engagementEvent.create({
+        data: { userId: u.id, beatId: popularBeat.id, type: 'LIKE' },
+      })
+    }
+    // skippedBeat: 2 distinct likers + many SKIPs (same users) — raw row count
+    // is much higher, distinct positive engagers lower
+    for (let i = 0; i < 2; i++) {
+      const uid = engagers[i]!
+      await prisma.engagementEvent.create({
+        data: { userId: uid, beatId: skippedBeat.id, type: 'LIKE' },
+      })
+      for (let k = 0; k < 10; k++) {
+        await prisma.engagementEvent.create({
+          data: { userId: uid, beatId: skippedBeat.id, type: 'SKIP' },
+        })
+      }
+    }
+    // producer's own engagement on their own beat never counts
+    await prisma.engagementEvent.create({
+      data: { userId: producerB.id, beatId: skippedBeat.id, type: 'LIKE' },
+    })
+
+    const ctx = await buildContext(user.id, [
+      { beatId: popularBeat.id, similarity: 0 },
+      { beatId: skippedBeat.id, similarity: 0 },
+    ])
+    assert.equal(ctx.eventCountsPerBeat[popularBeat.id], 3, '3 distinct likers')
+    assert.equal(
+      ctx.eventCountsPerBeat[skippedBeat.id],
+      2,
+      'skips and own-producer events excluded from popularity',
+    )
+  } finally {
+    for (const id of engagers) {
+      await prisma.user.delete({ where: { id } }).catch(() => {})
+    }
+  }
+})
+
+// (h) producer affinity clamped to [-1, 1] despite heavy skips
+test('(h) producer affinity is clamped so skips cannot outweigh similarity', () => {
+  const now = new Date()
+  const heavySkip: ScoreContext = {
+    producerAffinities: { [producerA.id]: -20 },
+    maxProducerAffinity: 5,
+    eventCountsPerBeat: {},
+    maxEventCount: 0,
+    followedProducerIds: [],
+  }
+  const neutral: ScoreContext = {
+    ...heavySkip,
+    producerAffinities: {},
+    maxProducerAffinity: 0,
+  }
+  const skipped = scoreBeat(
+    user.id,
+    { id: 'b-skip', producerId: producerA.id, createdAt: now },
+    1,
+    heavySkip,
+  )
+  const baseline = scoreBeat(
+    user.id,
+    { id: 'b-base', producerId: producerA.id, createdAt: now },
+    1,
+    neutral,
+  )
+  const penalty = baseline - skipped
+  assert.ok(
+    penalty <= SCORE_WEIGHTS.producer + 1e-9,
+    `affinity penalty capped at producer weight ${SCORE_WEIGHTS.producer} (got ${penalty})`,
+  )
+  assert.ok(skipped >= 0.4, `perfect tag match keeps positive score despite skips (got ${skipped})`)
 })
 
 after(async () => {

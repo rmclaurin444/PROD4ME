@@ -174,6 +174,7 @@ test('cold start below 5 events, full scoring at 5+', async () => {
       data: { userId: coldUser.id, beatId: beat.id, type: 'LIKE' },
     })
   }
+  await rebuildUserVector(coldUser.id)
   const warmPage = await getFeedPage(coldUser.id)
   assert.equal(warmPage.coldStart, false, '5 events → full scoring')
 

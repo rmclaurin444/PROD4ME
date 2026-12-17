@@ -44,7 +44,7 @@ export const EVENT_WINDOW_DAYS = 90
 export const SEEN_EXCLUSION_DAYS = 7
 
 /** Embedding geometry. */
-export const VECTOR_DIM = 256
+export const VECTOR_DIM = 512
 
 /** Final score blend for feed ranking. Must the four keys total 1.0. */
 export const SCORE_WEIGHTS = {
@@ -57,10 +57,46 @@ export const SCORE_WEIGHTS = {
 /** Producer affinity multiplier applied to the similarity term. */
 export const FOLLOW_BONUS = 0.15
 
+/** Normalized producer affinity is clamped to this range so skips can never
+ *  outweigh a perfect tag match. */
+export const PRODUCER_AFFINITY_MIN = -1
+export const PRODUCER_AFFINITY_MAX = 1
+
+/** Cold-start blend: similarity from signup interest tags vs base score. */
+export const COLD_SIMILARITY_WEIGHT = 0.5
+
+/** Cold-start base score: weighted sum of popularity and recency (must total 1.0),
+ *  so a zero-event beat keeps a non-zero recency contribution. */
+export const COLD_POPULARITY_WEIGHT = 0.5
+export const COLD_RECENCY_WEIGHT = 0.5
+
 /** Feed shape: ranked slots first, then explore (unranked) slots. */
 export const FEED_PAGE_SIZE = 10
 export const FEED_RANKED_SLOTS = 8
 export const FEED_EXPLORE_SLOTS = 2
+/** Explore slot split: 1 random (zero-affinity gate) + 1 new-beat slot. */
+export const FEED_EXPLORE_RANDOM_SLOTS = 1
+export const FEED_NEW_BEAT_SLOTS = 1
+/** New-beat slot: eligible beats with fewer impressions than this (all-time). */
+export const NEW_BEAT_IMPRESSION_LIMIT = 50
+/** Beta(ALPHA + p, BETA + n - p) draw priors for the new-beat slot. */
+export const NEW_BEAT_ALPHA_PRIOR = 1
+export const NEW_BEAT_BETA_PRIOR = 9
+/** Event types that count as impressions (producer's own excluded). */
+export const NEW_BEAT_IMPRESSION_EVENT_TYPES = ['STREAM', 'SKIP'] as const
+/** Event types that count toward distinct positive users (p). */
+export const NEW_BEAT_POSITIVE_EVENT_TYPES = ['LIKE', 'SAVE', 'COMMENT'] as const
+
+/** Producer decay re-rank: factor = (1 - floor) * base^k + floor where k is
+ *  the number of higher-scored beats by that producer (plus session beats). */
+export const PRODUCER_DECAY_BASE = 0.5
+export const PRODUCER_DECAY_FLOOR = 0.25
+
+/** Baseline MMR diversity constants (eval baseline/Change2-only variants). */
+export const DIVERSITY_LAMBDA = 0.7
+export const MAX_BEATS_PER_PRODUCER = 2
+export const NEW_PRODUCER_BONUS = 0.05
+export const NEW_PRODUCER_EVENT_THRESHOLD = 10
 
 /** Cold-start: below this many weighted events a user has no usable vector. */
 export const COLD_START_MIN_EVENTS = 5

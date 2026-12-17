@@ -123,7 +123,7 @@ AUTH_SECRET="<a long random string>"
 
 `STRIPE_SECRET_KEY` (test mode) is optional — without it, paid checkout is disabled but everything else works.
 
-> **Note:** the database **must have the [pgvector](https://github.com/pgvector/pgvector) extension** — the recommendation system stores 256-dimension tag/taste vectors (see the `add_pgvector_tag_vectors` migration). A plain vanilla Postgres will fail on `prisma migrate deploy`. The Docker image below (`pgvector/pgvector:pg17`) ships with it preinstalled; for native installs, see the per-OS notes.
+> **Note:** the database **must have the [pgvector](https://github.com/pgvector/pgvector) extension** — the recommendation system stores 512-dimension tag/taste vectors (see the `add_pgvector_tag_vectors` migration). A plain vanilla Postgres will fail on `prisma migrate deploy`. The Docker image below (`pgvector/pgvector:pg17`) ships with it preinstalled; for native installs, see the per-OS notes.
 
 ### 2. Install dependencies
 
@@ -359,7 +359,7 @@ score = 0.60 × similarity      // cosine between the beat's tagVector and your 
       [+ FOLLOW_BONUS 0.15 if you follow the producer]  // capped at 1.0
 ```
 
-Similarity comes from pgvector: beats carry a 256-dimension multi-hot vector over their tags (`L2-normalized`); users carry an accumulated, decayed `tasteVector` rebuilt after every event. Explore beats are picked so that **none** of their tags touched your taste.
+Similarity comes from pgvector: beats carry a 512-dimension multi-hot vector over their tags (`L2-normalized`); users carry an accumulated, decayed `tasteVector` rebuilt after every event. Explore beats are picked so that **none** of their tags touched your taste.
 
 ### Feed composition
 

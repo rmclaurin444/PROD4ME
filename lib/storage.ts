@@ -19,8 +19,10 @@ import { getAppUrl } from './app-url.ts'
 // R2 always uses HTTPS, path-style URLs and the region string "auto".
 
 // R2_ENDPOINT may be given as a bare host or a full URL — strip the scheme
-// and any path.
-const endPoint = (process.env.R2_ENDPOINT ?? '').replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+// and any path. Explicit http:// (local MinIO) is preserved; otherwise https.
+const rawEndpoint = (process.env.R2_ENDPOINT ?? '').trim()
+const endpointProtocol = rawEndpoint.startsWith('http://') ? 'http' : 'https'
+const endPoint = rawEndpoint.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 const region = process.env.R2_REGION || 'auto'
 // MEDIA_PROXY=1: images are served through the /api/media redirect route
 // instead of direct bucket URLs (for deployments whose public bucket has no
@@ -38,7 +40,7 @@ function getClient(): S3Client {
     }
     client = new S3Client({
       region,
-      endpoint: `https://${endPoint}`,
+      endpoint: `${endpointProtocol}://${endPoint}`,
       credentials: {
         accessKeyId: process.env.R2_ACCESS_KEY_ID,
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
@@ -56,12 +58,14 @@ export const BUCKET_ARTWORK = process.env.R2_PUBLIC_BUCKET ?? ''
 
 /** Cleaned base of R2_PUBLIC_URL (or the account endpoint as a fallback). */
 function publicBase(): string {
-  const raw = process.env.R2_PUBLIC_URL
+  const raw = process.env.R2_PUBLIC_URL?.trim()
   if (raw) {
-    const host = raw.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '')
-    if (host) return `https://${host}`
+    const trimmed = raw.replace(/\/+$/, '')
+    if (trimmed) {
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    }
   }
-  return `https://${endPoint}/${BUCKET_ARTWORK}`
+  return `${endpointProtocol}://${endPoint}/${BUCKET_ARTWORK}`
 }
 
 export const AUDIO_MIME_TYPES = [

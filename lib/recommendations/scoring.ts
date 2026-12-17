@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.ts'
-import { CANDIDATE_LIMIT, DECAY_HALF_LIFE_DAYS, EVENT_WINDOW_DAYS, EVENT_WEIGHTS, FOLLOW_BONUS, RECENCY_ZERO_DAYS, SCORE_WEIGHTS, SEEN_EXCLUSION_DAYS, type EventTypeName } from './constants.ts'
+import { CANDIDATE_LIMIT, DECAY_HALF_LIFE_DAYS, EVENT_WINDOW_DAYS, EVENT_WEIGHTS, FOLLOW_BONUS, PRODUCER_AFFINITY_MAX, PRODUCER_AFFINITY_MIN, RECENCY_ZERO_DAYS, SCORE_WEIGHTS, SEEN_EXCLUSION_DAYS, type EventTypeName } from './constants.ts'
 
 export type Candidate = { beatId: string; similarity: number }
 
@@ -122,8 +122,12 @@ export function scoreBeat(
   context: ScoreContext,
 ): number {
   const affinitySum = context.producerAffinities[beat.producerId] ?? 0
-  const producerAffinity =
+  const rawAffinity =
     context.maxProducerAffinity > 0 ? affinitySum / context.maxProducerAffinity : 0
+  const producerAffinity = Math.min(
+    Math.max(rawAffinity, PRODUCER_AFFINITY_MIN),
+    PRODUCER_AFFINITY_MAX,
+  )
 
   const age = daysSince(beat.createdAt)
   const recency = age >= RECENCY_ZERO_DAYS ? 0 : 1 - age / RECENCY_ZERO_DAYS
@@ -146,12 +150,43 @@ export function scoreBeat(
   return Math.min(score, 1)
 }
 
+const POSITIVE_EVENT_TYPES = (Object.keys(EVENT_WEIGHTS) as EventTypeName[]).filter(
+  type => (EVENT_WEIGHTS[type] ?? 0) > 0,
+)
+
+/**
+ * Distinct users with positive-weight engagement on each beat within the
+ * window, excluding the beat's own producer. Streams (weight 0) and skips
+ * (negative) never count toward popularity.
+ */
+export async function positiveEngagerCounts(
+  beatIds: string[],
+  windowStart: Date = new Date(Date.now() - EVENT_WINDOW_DAYS * DAY_MS),
+): Promise<Record<string, number>> {
+  const ids = Array.from(new Set(safeIds(beatIds)))
+  const counts: Record<string, number> = {}
+  if (ids.length === 0 || POSITIVE_EVENT_TYPES.length === 0) return counts
+  const grouped = await prisma.$queryRaw<Array<{ beatId: string; n: bigint | number }>>`
+    SELECT e."beatId" AS "beatId", COUNT(DISTINCT e."userId") AS n
+    FROM "EngagementEvent" e
+    JOIN "Beat" b ON b.id = e."beatId"
+    WHERE e."beatId" IN (${Prisma.join(ids.map(id => Prisma.sql`${id}`))})
+      AND e."createdAt" >= ${windowStart}
+      AND e."type"::text IN (${Prisma.join(POSITIVE_EVENT_TYPES.map(type => Prisma.sql`${type}`))})
+      AND b."producerId" <> e."userId"
+    GROUP BY e."beatId"`
+  for (const row of grouped) {
+    counts[row.beatId] = Number(row.n)
+  }
+  return counts
+}
+
 /**
  * Computes the shared ScoreContext for a candidate set:
  *  - producer affinity: decayed weighted event sums on a producer's beats,
  *    normalized by the max across the candidate set (0 when max is 0)
- *  - popularity: engagement-event count per candidate beat over the window,
- *    normalized by the max in the candidate set
+ *  - popularity: distinct positive-weight engagers per candidate beat over the
+ *    window (own producer excluded), normalized by the max in the candidate set
  */
 export async function buildContext(
   userId: string,
@@ -176,18 +211,7 @@ export async function buildContext(
 
   const maxProducerAffinity = Math.max(0, ...Object.values(producerAffinities))
 
-  const eventCountsPerBeat: Record<string, number> = {}
-  if (beatIds.length > 0) {
-    const grouped = await prisma.engagementEvent.groupBy({
-      by: ['beatId'],
-      where: { beatId: { in: beatIds }, createdAt: { gte: windowStart } },
-      _count: { _all: true },
-    })
-    for (const group of grouped) {
-      eventCountsPerBeat[group.beatId] = group._count._all
-    }
-  }
-
+  const eventCountsPerBeat = await positiveEngagerCounts(beatIds, windowStart)
   const maxEventCount = Math.max(0, ...Object.values(eventCountsPerBeat))
 
   return {

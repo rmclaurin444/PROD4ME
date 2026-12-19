@@ -16,3 +16,10 @@ listener.err.log
 listener.log
 # Large archives (e.g. local MinIO image exports)
 *.tar
+
+# Web agent testers: screenshots, run logs, browser state, saved sign-ins, generated report
+# Keep traces/ and tests/ (and fixtures/ if a test uploads files) in git.
+web-agent-testers/runs/
+web-agent-testers/run/
+web-agent-testers/report/
+web-agent-testers/signin/

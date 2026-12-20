@@ -30,3 +30,10 @@ covers only what this change touches.
 - `lib/recommendations/feed.ts`: `getFeedPage(userId, opts) → { beats, nextCursor, coldStart, caughtUp }`
   unchanged in shape.
 - `components/app/beat-preview-audio.tsx`: `BeatPreviewAudio({ src, title })` unchanged props.
+- `lib/audio-state.ts` (built by T04): `isAudioUnavailable(el: { error, networkState } | null) → boolean`,
+  `NETWORK_NO_SOURCE = 3`. Pure, no React. Used by `components/app/beat-preview-audio.tsx`.
+- `lib/recommendations/feed.ts` (T03): `fallbackWhere(userId, excludedIds)`; fallback pages carry a cursor;
+  a strict chain that runs out continues into fallback pages.
+- Browser checks: Playwright is installed at `C:/Users/premi/AppData/Local/Temp/claude/s/135813275028/scratchpad/pw`
+  (Chromium in `%LOCALAPPDATA%\ms-playwright`). `next start` needs AUTH_TRUST_HOST, APP_URL and both
+  STRIPE_CONNECT_*_WEBHOOK_SECRET: set dummy values in the shell only, never in a file.

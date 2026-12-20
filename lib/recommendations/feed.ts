@@ -587,10 +587,91 @@ export async function getFeedPage(
   }
 
   const pageIds = [...rankedIds, ...exploreIds, ...topUp]
-  if (pageIds.length === 0) {
+
+  const rowsById: Awaited<ReturnType<typeof fetchBeatRows>> =
+    pageIds.length > 0 ? await fetchBeatRows(pageIds) : new Map()
+  const beats: ShapedBeat[] = []
+  for (const id of pageIds) {
+    const row = rowsById.get(id)
+    if (row) beats.push(await shapeBeat(row))
+  }
+
+  // Ranking and explore gave nothing (typically: the user streamed every beat
+  // in the last SEEN_EXCLUSION_DAYS, so the strict pool is empty). The feed
+  // must not go blank while beats exist: fall back, paged by the cursor.
+  if (beats.length === 0) {
+    return fallbackPage(userId, seen, coldStart)
+  }
+
+  // Pagination must follow the real eligible pool, not the page length:
+  // diversify/explore can return a shorter page (< FEED_PAGE_SIZE) while
+  // more allowed, undelivered beats still exist.
+  const deliveredIds = [...seen, ...beats.map(b => b.id)]
+  let hasMore = Boolean(
+    await prisma.beat.findFirst({
+      where: exclusionsWhere(userId, deliveredIds, since),
+      select: { id: true },
+    })
+  )
+  // Strict pool exhausted: keep the chain going into the fallback tier while
+  // undelivered unowned, unsold beats remain, so "next" never dead-ends. Only
+  // while the cursor can still hold every delivered id (fallback beats are not
+  // covered by the 7-day rule, so a dropped id could repeat).
+  if (!hasMore && deliveredIds.length <= FEED_CURSOR_MAX_IDS) {
+    hasMore = Boolean(
+      await prisma.beat.findFirst({
+        where: fallbackWhere(userId, deliveredIds),
+        select: { id: true },
+      })
+    )
+  }
+  return {
+    beats,
+    nextCursor: hasMore ? encodeCursor(deliveredIds) : null,
+    coldStart,
+    caughtUp: false,
+  }
+}
+
+/** Fallback pool: every unowned, unsold beat not already delivered. */
+function fallbackWhere(userId: string, excludedIds: string[]) {
+  return { producerId: { not: userId }, exclusiveSold: false, id: { notIn: excludedIds } }
+}
+
+/**
+ * Fallback tier for the personalized feed: relaxes the 7-day seen rule and the
+ * affinity gate (own beats and sold exclusives stay out), ranked by
+ * popularity × recency. Paged like the main feed: ids already in the cursor
+ * are excluded and a cursor is returned while more fallback beats remain.
+ * Marked caughtUp so the client can say the user has seen everything new.
+ * When nothing is left (or the user owns every unsold beat) the page is empty
+ * with no cursor; own beats never appear.
+ *
+ * No cursor is issued once the delivered ids would exceed FEED_CURSOR_MAX_IDS:
+ * the cursor would drop the oldest ids and fallback beats are not excluded by
+ * the 7-day rule, so a later page could repeat one.
+ */
+async function fallbackPage(
+  userId: string,
+  seen: string[],
+  coldStart: boolean,
+): Promise<FeedPageResult> {
+  const pool = await prisma.beat.findMany({
+    where: fallbackWhere(userId, seen),
+    select: { id: true, createdAt: true },
+  })
+  if (pool.length === 0) {
     return { beats: [], nextCursor: null, coldStart, caughtUp: false }
   }
 
+  const { counts, max } = await eventCountsFor(pool.map(row => row.id))
+  pool.sort(
+    (a, b) =>
+      coldBaseScore(b, counts, max) - coldBaseScore(a, counts, max) ||
+      +new Date(b.createdAt) - +new Date(a.createdAt) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  )
+  const pageIds = pool.slice(0, FEED_PAGE_SIZE).map(row => row.id)
   const rowsById = await fetchBeatRows(pageIds)
   const beats: ShapedBeat[] = []
   for (const id of pageIds) {
@@ -598,57 +679,12 @@ export async function getFeedPage(
     if (row) beats.push(await shapeBeat(row))
   }
 
-  // No beats loaded at all — but the DB has beats? The strict rules (7-day
-  // seen-exclusion + zero-affinity explore) can empty out a small feed for a
-  // user who recently engaged with everything. Fallback tier: relax the seen
-  // rule and the affinity gate (own beats and sold exclusives stay out),
-  // ranked by popularity × recency. A feed must not go blank while unowned,
-  // unsold beats exist. Marked caughtUp so the client can say so.
-  if (beats.length === 0) {
-    const fallbackRows = await prisma.beat.findMany({
-      where: { producerId: { not: userId }, exclusiveSold: false, id: { notIn: seen } },
-      include: beatInclude,
-      orderBy: { createdAt: 'desc' },
-      take: FEED_PAGE_SIZE,
-    })
-    if (fallbackRows.length === 0) {
-      // last resort: the user owns every beat on the platform — show their
-      // library rather than a blank page (sold exclusives still excluded)
-      fallbackRows.push(
-        ...(await prisma.beat.findMany({
-          where: { exclusiveSold: false },
-          include: beatInclude,
-          orderBy: { createdAt: 'desc' },
-          take: FEED_PAGE_SIZE,
-        })),
-      )
-    }
-    if (fallbackRows.length > 0) {
-      const { counts, max } = await eventCountsFor(fallbackRows.map(row => row.id))
-      fallbackRows.sort(
-        (a, b) =>
-          coldBaseScore(b, counts, max) - coldBaseScore(a, counts, max) ||
-          +new Date(b.createdAt) - +new Date(a.createdAt),
-      )
-      const fallbackBeats = await Promise.all(fallbackRows.map(shapeBeat))
-      return { beats: fallbackBeats, nextCursor: null, coldStart, caughtUp: true }
-    }
-  }
-
-  // Pagination must follow the real eligible pool, not the page length:
-  // diversify/explore can return a shorter page (< FEED_PAGE_SIZE) while
-  // more allowed, undelivered beats still exist.
-  const deliveredIds = [...seen, ...beats.map(b => b.id)]
-  const hasMore = Boolean(
-    await prisma.beat.findFirst({
-      where: exclusionsWhere(userId, deliveredIds, since),
-      select: { id: true },
-    })
-  )
+  const deliveredIds = [...seen, ...pageIds]
+  const hasMore = pool.length > pageIds.length && deliveredIds.length <= FEED_CURSOR_MAX_IDS
   return {
     beats,
     nextCursor: hasMore ? encodeCursor(deliveredIds) : null,
     coldStart,
-    caughtUp: false,
+    caughtUp: true,
   }
 }

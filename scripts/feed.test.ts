@@ -58,6 +58,19 @@ async function makeBeat(producerId: string, title: string, tags: Array<{ id: str
 }
 
 // 6 pure trap + 6 pure jazz mixings across two producers
+/** A recent STREAM (weight 0: no taste signal, no cold-start progress) from
+ *  the viewer on every beat not in `keep`, so the 7-day engagement exclusion
+ *  takes them out of ranking and explore. */
+async function streamEverythingExcept(userId: string, keep: Set<string>) {
+  const others = await prisma.beat.findMany({
+    where: { id: { notIn: [...keep] } },
+    select: { id: true },
+  })
+  await prisma.engagementEvent.createMany({
+    data: others.map(beat => ({ userId, beatId: beat.id, type: 'STREAM' as const })),
+  })
+}
+
 const trapBeats: Array<Awaited<ReturnType<typeof makeBeat>>> = []
 const jazzBeats: Array<Awaited<ReturnType<typeof makeBeat>>> = []
 for (let i = 0; i < 6; i++) {
@@ -515,8 +528,19 @@ test('(12) short page keeps cursor while eligible beats remain', async () => {
       const owner = i % 2 === 0 ? producerP.id : producerQ.id
       shortBeats.push(await makeBeat(owner, `ZX Short Beat ${i}`, [tagShort]))
     }
+    // Own fixture only: every other beat in the database gets a recent
+    // weight-0 STREAM from the viewer, so the 7-day rule removes it from
+    // ranking and explore. Without this, a database with beats from many
+    // producers (or tagless leftovers that pass the explore gate) fills the
+    // page to 10 and the short page never happens.
+    const shortIds = new Set(shortBeats.map(beat => beat.id))
+    await streamEverythingExcept(viewer.id, shortIds)
 
     const first = await getFeedPage(viewer.id)
+    assert.equal(first.caughtUp, false, 'strict pool still has the fixture beats')
+    for (const beat of first.beats) {
+      assert.ok(shortIds.has(beat.id), `non-fixture beat leaked into page: ${beat.id}`)
+    }
     assert.ok(first.beats.length < 10, `expected short page, got ${first.beats.length}`)
     assert.ok(first.nextCursor, 'short page with remaining eligible beats has a cursor')
 
@@ -525,6 +549,8 @@ test('(12) short page keeps cursor while eligible beats remain', async () => {
     let rounds = 0
     while (cursor) {
       const page = await getFeedPage(viewer.id, { cursor })
+      // the strict pool is exhausted once fallback pages start (covered by 16)
+      if (page.caughtUp) break
       for (const beat of page.beats) {
         assert.ok(!seen.has(beat.id), `duplicate beat across short pages: ${beat.id}`)
         seen.add(beat.id)
@@ -539,6 +565,207 @@ test('(12) short page keeps cursor while eligible beats remain', async () => {
   } finally {
     await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
     await prisma.tag.delete({ where: { id: tagShort.id } }).catch(() => {})
+  }
+})
+
+// 13) ranking and explore give nothing (viewer streamed every beat this week):
+// the fallback tier runs, pages through its cursor, never repeats a beat, and
+// keeps own beats out
+test('(13) empty ranked pool falls back and pages without repeats', async () => {
+  const tagFall = await prisma.tag.create({
+    data: { name: `zxfx-fall-${stamp}`, slug: `zxcheck-fall-${stamp}` },
+  })
+  const viewer = await prisma.user.create({
+    data: {
+      username: `zx_u_fall_${stamp}`,
+      email: `zxfall-${stamp}@test.dev`,
+      name: 'Zx Fallback Viewer',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    const fallBeats = []
+    for (let i = 0; i < 12; i++) {
+      const owner = i % 2 === 0 ? producerP.id : producerQ.id
+      fallBeats.push(await makeBeat(owner, `ZX Fallback Beat ${i}`, [tagFall]))
+    }
+    const ownBeat = await makeBeat(viewer.id, 'ZX Fallback Own Beat', [tagFall])
+    const soldBeat = await makeBeat(producerP.id, 'ZX Fallback Sold Beat', [tagFall])
+    await prisma.beat.update({
+      where: { id: soldBeat.id },
+      data: { exclusiveSold: true, exclusivePriceCents: 49900 },
+    })
+    await streamEverythingExcept(viewer.id, new Set())
+
+    const eligible = await prisma.beat.count({
+      where: { producerId: { not: viewer.id }, exclusiveSold: false },
+    })
+    assert.ok(eligible > 10, 'fixture alone gives more than one page')
+
+    const seen = new Set<string>()
+    let cursor: string | null = null
+    let pages = 0
+    do {
+      const page = await getFeedPage(viewer.id, { cursor })
+      pages += 1
+      assert.equal(page.caughtUp, true, `page ${pages} comes from the fallback tier`)
+      assert.ok(page.beats.length > 0, `fallback page ${pages} is not blank`)
+      assert.ok(page.beats.length <= 10, 'fallback page capped at FEED_PAGE_SIZE')
+      for (const beat of page.beats) {
+        assert.ok(!seen.has(beat.id), `duplicate beat across fallback pages: ${beat.id}`)
+        assert.notEqual(beat.id, ownBeat.id, 'own beat never in the fallback tier')
+        assert.notEqual(beat.id, soldBeat.id, 'sold exclusive never in the fallback tier')
+        seen.add(beat.id)
+      }
+      cursor = page.nextCursor
+      if (pages > 40) throw new Error('fallback pagination did not terminate')
+    } while (cursor !== null)
+
+    assert.ok(pages >= 2, `fallback paged (got ${pages} page)`)
+    if (eligible <= 300) {
+      assert.equal(seen.size, eligible, 'every eligible beat delivered exactly once')
+      for (const beat of fallBeats) {
+        assert.ok(seen.has(beat.id), `fixture beat missing from fallback pages: ${beat.id}`)
+      }
+    }
+  } finally {
+    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagFall.id } }).catch(() => {})
+  }
+})
+
+// 15) the seeded artist (prisma/seed.mjs) pages through its cursor; read-only.
+// Skipped when the database was not seeded or holds too few beats for 2 pages.
+test('(15) seeded artist gets at least 2 pages', async t => {
+  const artist = await prisma.user.findUnique({ where: { email: 'artist@test.com' } })
+  if (!artist) return t.skip('artist@test.com not seeded')
+  const eligible = await prisma.beat.count({
+    where: { producerId: { not: artist.id }, exclusiveSold: false },
+  })
+  if (eligible <= 10) return t.skip(`only ${eligible} eligible beats`)
+
+  const seen = new Set<string>()
+  let cursor: string | null = null
+  let pages = 0
+  do {
+    const page = await getFeedPage(artist.id, { cursor })
+    pages += 1
+    assert.ok(page.beats.length > 0, `artist page ${pages} is not blank`)
+    for (const beat of page.beats) {
+      assert.ok(!seen.has(beat.id), `duplicate beat across artist pages: ${beat.id}`)
+      seen.add(beat.id)
+    }
+    cursor = page.nextCursor
+  } while (cursor !== null && pages < 3)
+  assert.ok(pages >= 2, `artist got ${pages} page(s)`)
+})
+
+// 16) a chain that exhausts the strict pool keeps a cursor and flows into
+// fallback pages, with no repeats across the whole chain
+test('(16) strict pool exhausted continues into fallback pages', async () => {
+  const tagFlow = await prisma.tag.create({
+    data: { name: `zxfx-flow-${stamp}`, slug: `zxcheck-flow-${stamp}` },
+  })
+  const viewer = await prisma.user.create({
+    data: {
+      username: `zx_u_flow_${stamp}`,
+      email: `zxflow-${stamp}@test.dev`,
+      name: 'Zx Flow Viewer',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    // 3 fresh fixture beats are the only strict-eligible ones; 12 more exist
+    // but were streamed this week, so they are fallback-only
+    const strictBeats = []
+    for (let i = 0; i < 3; i++) {
+      const owner = i % 2 === 0 ? producerP.id : producerQ.id
+      strictBeats.push(await makeBeat(owner, `ZX Flow Strict ${i}`, [tagFlow]))
+    }
+    for (let i = 0; i < 12; i++) {
+      const owner = i % 2 === 0 ? producerP.id : producerQ.id
+      await makeBeat(owner, `ZX Flow Seen ${i}`, [tagFlow])
+    }
+    const strictIds = new Set(strictBeats.map(beat => beat.id))
+    await streamEverythingExcept(viewer.id, strictIds)
+
+    const eligible = await prisma.beat.count({
+      where: { producerId: { not: viewer.id }, exclusiveSold: false },
+    })
+
+    const seen = new Set<string>()
+    let cursor: string | null = null
+    let pages = 0
+    let strictPages = 0
+    let fallbackPages = 0
+    do {
+      const page = await getFeedPage(viewer.id, { cursor })
+      pages += 1
+      if (page.caughtUp) {
+        fallbackPages += 1
+      } else {
+        assert.equal(fallbackPages, 0, 'no strict page after fallback started')
+        strictPages += 1
+        for (const beat of page.beats) {
+          assert.ok(strictIds.has(beat.id), `strict page served a streamed beat: ${beat.id}`)
+        }
+      }
+      for (const beat of page.beats) {
+        assert.ok(!seen.has(beat.id), `duplicate beat across the chain: ${beat.id}`)
+        seen.add(beat.id)
+      }
+      cursor = page.nextCursor
+      if (pages > 40) throw new Error('strict-to-fallback pagination did not terminate')
+    } while (cursor !== null)
+
+    assert.ok(strictPages >= 1, 'chain starts on strict pages')
+    assert.ok(fallbackPages >= 1, 'chain continues into fallback pages')
+    for (const id of strictIds) assert.ok(seen.has(id), `strict beat missing: ${id}`)
+    if (eligible <= 300) {
+      assert.equal(seen.size, eligible, 'every eligible beat delivered exactly once')
+    }
+  } finally {
+    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagFlow.id } }).catch(() => {})
+  }
+})
+
+// 17) a viewer whose only remaining unsold beats are their own gets an empty
+// page and no cursor: own beats never fill the feed. Scoped with a cursor that
+// already holds every other beat in the database.
+test('(17) only own beats left gives an empty page and no cursor', async () => {
+  const tagOwn = await prisma.tag.create({
+    data: { name: `zxfx-own-${stamp}`, slug: `zxcheck-own-${stamp}` },
+  })
+  const viewer = await prisma.user.create({
+    data: {
+      username: `zx_u_own_${stamp}`,
+      email: `zxown-${stamp}@test.dev`,
+      name: 'Zx Own Viewer',
+      password: 'x',
+      role: 'PRODUCER',
+    },
+  })
+  try {
+    await makeBeat(viewer.id, 'ZX Own Beat 0', [tagOwn])
+    await makeBeat(viewer.id, 'ZX Own Beat 1', [tagOwn])
+    await streamEverythingExcept(viewer.id, new Set())
+    const others = await prisma.beat.findMany({
+      where: { producerId: { not: viewer.id } },
+      select: { id: true },
+    })
+    const cursor = Buffer.from(JSON.stringify({ s: others.map(beat => beat.id) }), 'utf8').toString(
+      'base64url',
+    )
+
+    const page = await getFeedPage(viewer.id, { cursor })
+    assert.deepEqual(page.beats, [], 'no beats: own beats stay out')
+    assert.equal(page.nextCursor, null, 'no cursor when nothing is left')
+  } finally {
+    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagOwn.id } }).catch(() => {})
   }
 })
 

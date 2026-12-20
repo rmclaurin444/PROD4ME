@@ -117,6 +117,8 @@ export const DEFAULT_EMAIL_FROM = 'PROD4ME <onboarding@resend.dev>'
 type ProviderError = {
   name?: string
   message?: string
+  /** Resend only: the HTTP status (403 for a refused sender). */
+  statusCode?: number | null
   error?: string
   details?: unknown
 }
@@ -165,7 +167,113 @@ export function fromHeader(provider: EmailProvider = emailProviderLabel()): stri
   return address
 }
 
-export type SendEmailResult = { sent: boolean; id: string | null }
+export type SendEmailResult = {
+  sent: boolean
+  id: string | null
+  /** The From header the provider accepted (set when sent). */
+  from?: string
+  /** True when EMAIL_FROM was refused and the dev fallback sender was used. */
+  fallback?: boolean
+}
+
+/**
+ * Why Resend refused the sender, when it did:
+ *   domain_not_verified → "The prod4me.com domain is not verified. Please, add
+ *                          and verify your domain on https://resend.com/domains"
+ *   key_not_allowed     → "This API key is not authorized to send emails from
+ *                          prod4me.com", or "The associated domain with your
+ *                          API key is not verified …" — the domain may well
+ *                          be verified; the key is scoped to another domain
+ *                          or belongs to another Resend team.
+ * Anything else (bad recipient, quota, invalid key …) returns null: a
+ * different sender would not help.
+ */
+export type SenderRejection = { kind: 'domain_not_verified' | 'key_not_allowed'; domain: string | null }
+
+export function senderRejection(error: ProviderError, from?: string): SenderRejection | null {
+  const message = error.message ?? ''
+  const fallbackDomain = (from ? bareAddress(from) : null)?.split('@')[1] ?? null
+  const keyScope = message.match(/api key is not authorized to send (?:emails )?from\s+([^\s.,;:'"]+(?:\.[^\s.,;:'"]+)+)/i)
+  if (keyScope) return { kind: 'key_not_allowed', domain: keyScope[1] ?? fallbackDomain }
+  // A key restricted to one domain, where that domain is not verified in the
+  // key's team: "The associated domain with your API key is not verified.
+  // Please, create a new API key with full access or with a verified domain."
+  if (/associated domain with your api key is not verified/i.test(message)) {
+    return { kind: 'key_not_allowed', domain: fallbackDomain }
+  }
+  const unverified = message.match(/(?:the\s+)?([^\s,;:'"]+\.[^\s,;:'"]+)\s+domain is not verified/i)
+  if (unverified || /domain is not verified/i.test(message)) {
+    return { kind: 'domain_not_verified', domain: unverified?.[1] ?? fallbackDomain }
+  }
+  return null
+}
+
+/** The Error thrown for a provider failure, readable and free of addresses. */
+function providerFailure(provider: EmailProvider, error: ProviderError, from: string): Error {
+  const providerName = provider === 'freeresend' ? 'FreeResend' : 'Resend'
+  const { name, message } = providerErrorText(error)
+  const rejection = provider === 'resend' ? senderRejection(error, from) : null
+  let hint = ''
+  if (rejection?.kind === 'key_not_allowed') {
+    hint =
+      ` — the RESEND_API_KEY is not allowed to send from ${rejection.domain ?? 'the EMAIL_FROM domain'}: ` +
+      'give the key full or sending access to that domain in Resend, or create a new key in the team where the domain is verified'
+  } else if (rejection?.kind === 'domain_not_verified') {
+    hint = ` — EMAIL_FROM must use a domain verified in Resend (${rejection.domain ?? 'the EMAIL_FROM domain'} is not)`
+  }
+  // Provider messages can quote the recipient (e.g. the SES sandbox's "Email
+  // address is not verified … x@y.com"); callers log this error, so strip
+  // addresses to keep them out of the logs.
+  return new Error(`${providerName} error: ${name}: ${redactEmails(message)}${hint}`)
+}
+
+export type OutgoingEmail = { to: string[]; subject: string; html: string; replyTo?: string }
+export type SendFn = (
+  payload: OutgoingEmail & { from: string }
+) => Promise<{ data: { id: string } | null; error: ProviderError | null }>
+
+/**
+ * One send, plus the development sender fallback.
+ *
+ * Outside production, when Resend refuses EMAIL_FROM's sender (domain not
+ * verified, or the API key may not send from it), the same message is sent
+ * once more from DEFAULT_EMAIL_FROM (onboarding@resend.dev). Resend only
+ * delivers that sandbox sender's mail to the account owner's own address and
+ * to *@resend.dev test addresses, so this keeps local checks working; it is
+ * not a way to mail real users. Production never falls back: it throws the
+ * refusal with what to fix. FreeResend is never retried (it has no sandbox
+ * sender). If the retry is refused too, both messages are thrown — no loop.
+ */
+export async function deliverEmail(opts: {
+  send: SendFn
+  provider: EmailProvider
+  from: string
+  production: boolean
+  message: OutgoingEmail
+}): Promise<SendEmailResult> {
+  const { send, provider, from, production, message } = opts
+  const first = await send({ ...message, from })
+  if (!first.error) return { sent: true, id: first.data?.id ?? null, from, fallback: false }
+
+  const firstError = providerFailure(provider, first.error, from)
+  const canFallBack =
+    provider === 'resend' &&
+    !production &&
+    senderRejection(first.error, from) !== null &&
+    bareAddress(from) !== bareAddress(DEFAULT_EMAIL_FROM)
+  if (!canFallBack) throw firstError
+
+  console.warn(
+    `[email:dev] ${firstError.message}. Retrying once from ${DEFAULT_EMAIL_FROM} ` +
+      '(development only; Resend delivers that sender only to the account owner and *@resend.dev).'
+  )
+  const retry = await send({ ...message, from: DEFAULT_EMAIL_FROM })
+  if (retry.error) {
+    const retryError = providerFailure(provider, retry.error, DEFAULT_EMAIL_FROM)
+    throw new Error(`${firstError.message}; the fallback from ${DEFAULT_EMAIL_FROM} was refused too: ${retryError.message}`)
+  }
+  return { sent: true, id: retry.data?.id ?? null, from: DEFAULT_EMAIL_FROM, fallback: true }
+}
 
 /** Sends an email when Resend is configured; otherwise logs it in dev. */
 export async function sendEmail(content: EmailContent): Promise<SendEmailResult> {
@@ -187,27 +295,25 @@ export async function sendEmail(content: EmailContent): Promise<SendEmailResult>
     throw new Error('RESEND_API_KEY is required in production')
   }
   const provider = emailProviderLabel()
-  // Resend reports failures in the result instead of throwing — surface them
-  // so callers (and the send-once markers in lib/emails/send.ts) see them.
-  const { data, error } = await client.emails.send({
+  const resend = client
+  // Resend reports failures in the result instead of throwing — deliverEmail
+  // surfaces them so callers (and the send-once markers in lib/emails/send.ts)
+  // see them.
+  return deliverEmail({
+    send: payload => resend.emails.send(payload),
+    provider,
     from: fromHeader(provider),
-    // Always an array: required by FreeResend, accepted by Resend.
-    to: [content.to],
-    subject: content.subject,
-    html,
-    // replyTo is a Resend feature; FreeResend's zod schema is strict — never
-    // send it there.
-    ...(content.replyTo && provider === 'resend' ? { replyTo: content.replyTo } : {}),
+    production: process.env.NODE_ENV === 'production',
+    message: {
+      // Always an array: required by FreeResend, accepted by Resend.
+      to: [content.to],
+      subject: content.subject,
+      html,
+      // replyTo is a Resend feature; FreeResend's zod schema is strict — never
+      // send it there.
+      ...(content.replyTo && provider === 'resend' ? { replyTo: content.replyTo } : {}),
+    },
   })
-  if (error) {
-    const providerName = provider === 'freeresend' ? 'FreeResend' : 'Resend'
-    const { name, message } = providerErrorText(error as ProviderError)
-    // Provider messages can quote the recipient (e.g. the SES sandbox's "Email
-    // address is not verified … x@y.com"); callers log this error, so strip
-    // addresses to keep them out of the logs.
-    throw new Error(`${providerName} error: ${name}: ${redactEmails(message)}`)
-  }
-  return { sent: true, id: data?.id ?? null }
 }
 
 export const EMAIL_TEMPLATES = {

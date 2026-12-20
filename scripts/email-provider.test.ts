@@ -25,6 +25,10 @@
  *   6) bareAddress / emailFromErrors / fromHeader
  *   7) providerErrorText reads both providers error shapes (FreeResend sends
  *      { error, details } with no name or message)
+ *   8) sender fallback (deliverEmail, stubbed send): outside production a
+ *      Resend sender refusal is retried once from DEFAULT_EMAIL_FROM; never in
+ *      production; never when the first send works; never for FreeResend; the
+ *      key-scope refusal says to fix the RESEND_API_KEY
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -72,14 +76,27 @@ test('bareAddress pulls the address out of a From header', () => {
 })
 
 test('EMAIL_FROM is only checked when RESEND_BASE_URL is set', () => {
-  const base = 'http://freeresend.railway.internal:3000/api'
-  assert.deepEqual(emailFromErrors('anything at all', undefined), [])
-  assert.deepEqual(emailFromErrors(undefined, undefined), [])
-  assert.deepEqual(emailFromErrors('PROD4ME <no-reply@mail.prod4me.studio>', base), [])
-  assert.deepEqual(emailFromErrors('no-reply@mail.prod4me.studio', base), [])
-  assert.match(emailFromErrors(undefined, base)[0], /EMAIL_FROM is required/)
-  assert.match(emailFromErrors('   ', base)[0], /EMAIL_FROM is required/)
-  assert.match(emailFromErrors('PROD4ME', base)[0], /must contain one email address/)
+  // emailFromErrors(from = process.env.EMAIL_FROM, baseUrl = process.env.RESEND_BASE_URL):
+  // passing `undefined` explicitly makes JavaScript use the default, i.e. the
+  // real environment. Run with --env-file=.env.local, EMAIL_FROM is set there,
+  // so "EMAIL_FROM is required" never fired. Unset both for this test so
+  // `undefined` really means "not configured".
+  const saved = { from: process.env.EMAIL_FROM, url: process.env.RESEND_BASE_URL }
+  delete process.env.EMAIL_FROM
+  delete process.env.RESEND_BASE_URL
+  try {
+    const base = 'http://freeresend.railway.internal:3000/api'
+    assert.deepEqual(emailFromErrors('anything at all', undefined), [])
+    assert.deepEqual(emailFromErrors(undefined, undefined), [])
+    assert.deepEqual(emailFromErrors('PROD4ME <no-reply@mail.prod4me.studio>', base), [])
+    assert.deepEqual(emailFromErrors('no-reply@mail.prod4me.studio', base), [])
+    assert.match(emailFromErrors(undefined, base)[0], /EMAIL_FROM is required/)
+    assert.match(emailFromErrors('   ', base)[0], /EMAIL_FROM is required/)
+    assert.match(emailFromErrors('PROD4ME', base)[0], /must contain one email address/)
+  } finally {
+    if (saved.from !== undefined) process.env.EMAIL_FROM = saved.from
+    if (saved.url !== undefined) process.env.RESEND_BASE_URL = saved.url
+  }
 })
 
 test('RESEND_BASE_URL validation', () => {
@@ -184,7 +201,10 @@ test('sendEmail goes through FreeResend when RESEND_BASE_URL is set', async () =
     assert.equal(fromHeader('freeresend'), 'no-reply@mail.example.com')
 
     const result = await sendEmail({ to: 'artist@example.com', subject: 'Hi', heading: 'Hello', lines: ['Line'] })
-    assert.deepEqual(result, { sent: true })
+    // sendEmail returns the provider's message id (scripts/check-email.ts
+    // follows it) and the sender that was used; an earlier version returned
+    // only { sent }.
+    assert.deepEqual(result, { sent: true, id: 'fake-id', from: 'no-reply@mail.example.com', fallback: false })
     assert.equal(requests.length, 1)
     assert.equal(requests[0].method, 'POST')
     assert.equal(requests[0].url, '/api/emails')
@@ -247,4 +267,171 @@ test('provider errors are readable in both shapes', async () => {
   })
   // Nothing usable at all
   assert.deepEqual(providerErrorText({}), { name: 'error', message: 'send failed' })
+})
+
+// ---------------------------------------------------------------------------
+// Sender fallback (deliverEmail). Stubbed `send`, no network. Error shapes are
+// the resend package's ErrorResponse: { name, statusCode, message }.
+// ---------------------------------------------------------------------------
+
+const MESSAGE = { to: ['delivered@resend.dev'], subject: 'S', html: '<p>h</p>' }
+const CONFIGURED_FROM = 'PROD4ME <no-reply@prod4me.com>'
+const UNVERIFIED = {
+  name: 'validation_error',
+  statusCode: 403,
+  message: 'The prod4me.com domain is not verified. Please, add and verify your domain on https://resend.com/domains',
+}
+const KEY_SCOPE = {
+  name: 'validation_error',
+  statusCode: 403,
+  message: 'This API key is not authorized to send emails from prod4me.com',
+}
+
+type Reply = { data: { id: string } | null; error: Record<string, unknown> | null }
+function stubSend(replies: Reply[]) {
+  const calls: Array<Record<string, unknown>> = []
+  const send = async (payload: Record<string, unknown>) => {
+    calls.push(payload)
+    const reply = replies[calls.length - 1]
+    if (!reply) throw new Error('unexpected extra send')
+    return reply
+  }
+  return { send, calls }
+}
+
+async function quietly<T>(run: () => Promise<T>): Promise<{ value?: T; error?: Error; warnings: string[] }> {
+  const warnings: string[] = []
+  const original = console.warn
+  console.warn = (...args: unknown[]) => void warnings.push(args.map(String).join(' '))
+  try {
+    return { value: await run(), warnings }
+  } catch (error) {
+    return { error: error as Error, warnings }
+  } finally {
+    console.warn = original
+  }
+}
+
+test('senderRejection recognises both sender refusals and nothing else', async () => {
+  const { senderRejection } = await import('../lib/email.ts')
+  assert.deepEqual(senderRejection(UNVERIFIED), { kind: 'domain_not_verified', domain: 'prod4me.com' })
+  assert.deepEqual(senderRejection(KEY_SCOPE), { kind: 'key_not_allowed', domain: 'prod4me.com' })
+  // Seen from the real account (check-email run, 2026-12-20); no `name` came back.
+  assert.deepEqual(
+    senderRejection(
+      {
+        statusCode: 403,
+        message:
+          'The associated domain with your API key is not verified. Please, create a new API key with full access or with a verified domain.',
+      },
+      'PROD4ME <no-reply@prod4me.com>'
+    ),
+    { kind: 'key_not_allowed', domain: 'prod4me.com' }
+  )
+  assert.equal(
+    senderRejection({ name: 'validation_error', statusCode: 403, message: 'You can only send testing emails to your own email address' }),
+    null
+  )
+  assert.equal(senderRejection({ name: 'invalid_api_key', statusCode: 401, message: 'API key is invalid' }), null)
+  assert.equal(senderRejection({ error: 'Domain not verified' }), null) // FreeResend shape: no message
+})
+
+test('outside production a refused sender is retried once from DEFAULT_EMAIL_FROM', async () => {
+  const { deliverEmail, DEFAULT_EMAIL_FROM } = await import('../lib/email.ts')
+  const { send, calls } = stubSend([{ data: null, error: UNVERIFIED }, { data: { id: 'msg-2' }, error: null }])
+  const { value, error, warnings } = await quietly(() =>
+    deliverEmail({ send, provider: 'resend', from: CONFIGURED_FROM, production: false, message: MESSAGE })
+  )
+  assert.equal(error, undefined)
+  assert.deepEqual(value, { sent: true, id: 'msg-2', from: DEFAULT_EMAIL_FROM, fallback: true })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].from, CONFIGURED_FROM)
+  assert.equal(calls[1].from, DEFAULT_EMAIL_FROM)
+  // Same message both times; only the sender changes.
+  assert.deepEqual({ ...calls[1], from: undefined }, { ...calls[0], from: undefined })
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /EMAIL_FROM must use a domain verified in Resend/)
+  assert.match(warnings[0], /onboarding@resend\.dev/)
+})
+
+test('the key-scope refusal says to fix the key, and is also retried outside production', async () => {
+  const { deliverEmail, DEFAULT_EMAIL_FROM } = await import('../lib/email.ts')
+  const ok = stubSend([{ data: null, error: KEY_SCOPE }, { data: { id: 'msg-3' }, error: null }])
+  const sent = await quietly(() =>
+    deliverEmail({ send: ok.send, provider: 'resend', from: CONFIGURED_FROM, production: false, message: MESSAGE })
+  )
+  assert.deepEqual(sent.value, { sent: true, id: 'msg-3', from: DEFAULT_EMAIL_FROM, fallback: true })
+  assert.match(sent.warnings[0], /the RESEND_API_KEY is not allowed to send from prod4me\.com/)
+
+  // A domain-scoped key is refused for onboarding@resend.dev as well: both
+  // messages come back, and there is no third attempt.
+  const refusedTwice = {
+    name: 'validation_error',
+    statusCode: 403,
+    message: 'This API key is not authorized to send emails from resend.dev',
+  }
+  const both = stubSend([{ data: null, error: KEY_SCOPE }, { data: null, error: refusedTwice }])
+  const failed = await quietly(() =>
+    deliverEmail({ send: both.send, provider: 'resend', from: CONFIGURED_FROM, production: false, message: MESSAGE })
+  )
+  assert.equal(both.calls.length, 2)
+  assert.ok(failed.error)
+  assert.match(
+    failed.error.message,
+    /the RESEND_API_KEY is not allowed to send from prod4me\.com: give the key full or sending access to that domain in Resend, or create a new key in the team where the domain is verified/
+  )
+  assert.match(failed.error.message, /the fallback from PROD4ME <onboarding@resend\.dev> was refused too/)
+  assert.match(failed.error.message, /not authorized to send emails from resend\.dev/)
+})
+
+test('production never falls back: the refusal is thrown with what to fix', async () => {
+  const { deliverEmail } = await import('../lib/email.ts')
+  for (const refusal of [UNVERIFIED, KEY_SCOPE]) {
+    const { send, calls } = stubSend([{ data: null, error: refusal }])
+    const { error, warnings } = await quietly(() =>
+      deliverEmail({ send, provider: 'resend', from: CONFIGURED_FROM, production: true, message: MESSAGE })
+    )
+    assert.equal(calls.length, 1)
+    assert.equal(warnings.length, 0)
+    assert.ok(error)
+    assert.match(error.message, /^Resend error: validation_error: /)
+    assert.match(error.message, /EMAIL_FROM must use a domain verified in Resend|RESEND_API_KEY is not allowed to send from prod4me\.com/)
+  }
+})
+
+test('no retry when the first send works', async () => {
+  const { deliverEmail } = await import('../lib/email.ts')
+  const { send, calls } = stubSend([{ data: { id: 'msg-1' }, error: null }])
+  const { value, warnings } = await quietly(() =>
+    deliverEmail({ send, provider: 'resend', from: CONFIGURED_FROM, production: false, message: MESSAGE })
+  )
+  assert.deepEqual(value, { sent: true, id: 'msg-1', from: CONFIGURED_FROM, fallback: false })
+  assert.equal(calls.length, 1)
+  assert.equal(warnings.length, 0)
+})
+
+test('FreeResend is never retried', async () => {
+  const { deliverEmail } = await import('../lib/email.ts')
+  // Even a Resend-shaped sender refusal: FreeResend has no sandbox sender.
+  for (const refusal of [{ error: 'Domain not verified' }, UNVERIFIED]) {
+    const { send, calls } = stubSend([{ data: null, error: refusal }])
+    const { error } = await quietly(() =>
+      deliverEmail({ send, provider: 'freeresend', from: 'no-reply@prod4me.com', production: false, message: MESSAGE })
+    )
+    assert.equal(calls.length, 1)
+    assert.ok(error)
+    assert.match(error.message, /^FreeResend error: /)
+  }
+})
+
+test('other Resend errors are not retried', async () => {
+  const { deliverEmail } = await import('../lib/email.ts')
+  const { send, calls } = stubSend([
+    { data: null, error: { name: 'rate_limit_exceeded', statusCode: 429, message: 'Too many requests' } },
+  ])
+  const { error } = await quietly(() =>
+    deliverEmail({ send, provider: 'resend', from: CONFIGURED_FROM, production: false, message: MESSAGE })
+  )
+  assert.equal(calls.length, 1)
+  assert.match(error?.message ?? '', /^Resend error: rate_limit_exceeded: Too many requests$/)
 })

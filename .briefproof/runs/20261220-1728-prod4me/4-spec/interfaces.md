@@ -19,8 +19,10 @@ covers only what this change touches.
 - Do not run `docker compose`; do not stop containers.
 
 ## Boundaries touched
-- `lib/email.ts`: `sendEmail(opts) → Promise<{ sent: boolean; id?: string; from?: string; fallback?: boolean }>`
-  (add `from`/`fallback` fields; existing callers keep working). `DEFAULT_EMAIL_FROM`
+- `lib/email.ts`: `sendEmail(opts) → Promise<SendEmailResult>` where
+  `SendEmailResult = { sent: boolean; id: string | null; from?: string; fallback?: boolean }`.
+  Built by T01: also exports `deliverEmail({ send, provider, from, production, message })`,
+  `senderRejection(error, from?)`, types `SendFn`, `OutgoingEmail`, `SenderRejection`. `DEFAULT_EMAIL_FROM`
   stays exported. Fallback only when `NODE_ENV !== 'production'` and not FreeResend.
 - `scripts/check-email.ts`: CLI, exit 0 only on `last_event === "delivered"`.
 - `lib/feed-deep-link.ts`: pure helpers for the mount/deep-link ordering; no React

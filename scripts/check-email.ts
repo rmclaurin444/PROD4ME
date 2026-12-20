@@ -6,6 +6,10 @@
  * Run:
  *   node --env-file=.env --env-file=.env.local scripts/check-email.ts
  *
+ * Prints the sender Resend accepted and whether the development fallback
+ * (lib/email.ts deliverEmail: EMAIL_FROM refused → one retry from
+ * onboarding@resend.dev) ran.
+ *
  * Needs a real RESEND_API_KEY (and EMAIL_FROM for a verified sender). Exits
  * non-zero with a readable reason if the key/sender is wrong, if FreeResend
  * is configured (it has no message lookup), or if delivery is not confirmed
@@ -46,6 +50,12 @@ async function main() {
 
   const messageId = result.id
   console.log(`Sent verification template to ${TEST_ADDRESS} (message id ${messageId})`)
+  console.log(`Sender: ${result.from ?? '(unknown)'}`)
+  console.log(
+    result.fallback
+      ? 'Fallback: yes (Resend refused EMAIL_FROM; sent from the dev sandbox sender instead, see the warning above)'
+      : 'Fallback: no (EMAIL_FROM was accepted)'
+  )
   const baseUrl = process.env.RESEND_BASE_URL?.trim() || undefined
   const resend = new Resend(process.env.RESEND_API_KEY, baseUrl ? { baseUrl } : undefined)
   const deadline = Date.now() + TIMEOUT_MS
@@ -61,6 +71,15 @@ async function main() {
         await sleep(delay)
         delay = Math.min(Math.round(delay * 1.5), 5000)
         continue
+      }
+      if (error.name === 'restricted_api_key' || /restricted to only send emails/i.test(message)) {
+        // A sending-only key can send but not read messages back, so delivery
+        // cannot be confirmed with it.
+        throw new Error(
+          `Lookup failed: ${message}. Resend accepted message id ${messageId}, but RESEND_API_KEY is a ` +
+            'sending-only key, which cannot look up delivery. Run this check with a full-access key ' +
+            '(or check the message in the Resend dashboard under Emails).'
+        )
       }
       throw new Error(`Lookup failed: ${message}`)
     }

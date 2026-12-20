@@ -235,7 +235,9 @@ To prove real verification-email delivery through Resend (uses a real `RESEND_AP
 node --env-file=.env --env-file=.env.local scripts/check-email.ts
 ```
 
-Unset `RESEND_BASE_URL` for this check; FreeResend has no sent-message lookup and the script exits with a clear message instead of guessing. The script never prints the API key, and exits non-zero if the key/sender is wrong or delivery fails.
+Unset `RESEND_BASE_URL` for this check; FreeResend has no sent-message lookup and the script exits with a clear message instead of guessing. The script never prints the API key, prints the sender Resend accepted and whether the dev fallback ran, and exits non-zero if the key/sender is wrong or delivery fails.
+
+`EMAIL_FROM` must use a domain verified in your Resend account (e.g. `PROD4ME <no-reply@prod4me.com>` once `prod4me.com` is verified), and `RESEND_API_KEY` must be allowed to send from that domain: a sending-only key restricted to another domain, or a key from a different Resend team, is refused with "This API key is not authorized to send emails from …" even when the domain is verified. Fix that in Resend by giving the key full or sending access to the domain, or by creating a new key in the team where the domain is verified. Outside production only, when Resend refuses the `EMAIL_FROM` sender (domain not verified, or the key may not send from it), `sendEmail()` logs a warning and retries the same message once from `PROD4ME <onboarding@resend.dev>`. That sandbox sender only delivers to the Resend account owner's own address and to `*@resend.dev` test addresses, so the fallback keeps local checks working but does not reach real users. Production never falls back: the send fails with the reason and what to fix. FreeResend is never retried.
 
 CSP check (against a running production server):
 

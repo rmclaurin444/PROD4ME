@@ -1,7 +1,7 @@
 {
   "project": "prod4me",
   "mode": "ask",
-  "stage": "plan",
+  "stage": "build",
   "kind": "change",
   "base": ".briefproof/runs/20261219-2011-prod4me",
   "request": "fix R12 email send, R24/R25 dev deep link, R32 feed paging, R53 beat-page preview message",
@@ -40,7 +40,7 @@
     }
   ],
   "startedAt": 1797805684154,
-  "updatedAt": 1797806014099,
+  "updatedAt": 1797808935472,
   "requirements": [
     {
       "id": "R01",
@@ -71,7 +71,8 @@
         "R01"
       ],
       "review": true,
-      "status": "todo"
+      "status": "done",
+      "changedAt": 1797806613487
     },
     {
       "id": "T02",
@@ -80,7 +81,8 @@
         "R02"
       ],
       "review": true,
-      "status": "todo"
+      "status": "done",
+      "changedAt": 1797808935472
     },
     {
       "id": "T03",
@@ -89,7 +91,8 @@
         "R03"
       ],
       "review": true,
-      "status": "todo"
+      "status": "done",
+      "changedAt": 1797806843107
     },
     {
       "id": "T04",
@@ -98,7 +101,8 @@
         "R04"
       ],
       "review": false,
-      "status": "todo"
+      "status": "done",
+      "changedAt": 1797807325267
     }
   ],
   "gates": {
@@ -163,6 +167,66 @@
     {
       "t": 1797806014099,
       "msg": "Gate G3 pass"
+    },
+    {
+      "t": 1797806019550,
+      "msg": "Asked you 1 question"
+    },
+    {
+      "t": 1797806185753,
+      "msg": "Answers received"
+    },
+    {
+      "t": 1797806187121,
+      "msg": "Stage → Build"
+    },
+    {
+      "t": 1797806187746,
+      "msg": "T01 started · Email sender fallback and check-email"
+    },
+    {
+      "t": 1797806188345,
+      "msg": "T03 started · Feed fallback reachable and paged; test 12 deterministic"
+    },
+    {
+      "t": 1797806188851,
+      "msg": "T04 started · Preview unavailable caught after hydration"
+    },
+    {
+      "t": 1797806495055,
+      "msg": "T01 in review · Email sender fallback and check-email"
+    },
+    {
+      "t": 1797806519301,
+      "msg": "T03 in review · Feed fallback reachable and paged; test 12 deterministic"
+    },
+    {
+      "t": 1797806613487,
+      "msg": "T01 done · Email sender fallback and check-email"
+    },
+    {
+      "t": 1797806843107,
+      "msg": "T03 done · Feed fallback reachable and paged; test 12 deterministic"
+    },
+    {
+      "t": 1797807325267,
+      "msg": "T04 done · Preview unavailable caught after hydration"
+    },
+    {
+      "t": 1797807325308,
+      "msg": "T02 started · Deep link survives saved session under Strict Mode"
+    },
+    {
+      "t": 1797808388007,
+      "msg": "T02 in review · Deep link survives saved session under Strict Mode"
+    },
+    {
+      "t": 1797808672679,
+      "msg": "Owner made a full-access Resend key. check-email.ts: sender PROD4ME <noreply@prod4me.com>, no fallback, last_event=delivered."
+    },
+    {
+      "t": 1797808935472,
+      "msg": "T02 done · Deep link survives saved session under Strict Mode"
     }
   ],
   "timeline": {
@@ -183,7 +247,11 @@
       "endedAt": 1797806010317
     },
     "plan": {
-      "startedAt": 1797806010317
+      "startedAt": 1797806010317,
+      "endedAt": 1797806187121
+    },
+    "build": {
+      "startedAt": 1797806187121
     }
   },
   "dir": ".briefproof/runs/20261220-1728-prod4me",
@@ -219,11 +287,21 @@
       ]
     },
     "plan": {
-      "requests": 1,
-      "input": 2,
-      "output": 270,
-      "cacheRead": 165049,
-      "cacheWrite": 1333,
+      "requests": 4,
+      "input": 8,
+      "output": 1294,
+      "cacheRead": 666510,
+      "cacheWrite": 3730,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "build": {
+      "requests": 300,
+      "input": 610,
+      "output": 188342,
+      "cacheRead": 29305401,
+      "cacheWrite": 613482,
       "models": [
         "claude-opus-5-5"
       ]

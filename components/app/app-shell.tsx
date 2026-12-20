@@ -31,7 +31,18 @@ import { SettingsView } from '@/components/app/settings'
 import { PreviewOverlay } from '@/components/app/preview-overlay'
 import type { View } from '@/components/app/nav'
 import { trackEvent } from '@/lib/recommendations/track'
-import { placeOpenedBeat, takePendingBeatLink, type PendingBeatLink } from '@/lib/feed-deep-link'
+import {
+  claimRestore,
+  claimTagChange,
+  createFeedMountGuard,
+  noteRestoredTag,
+  noteTagClearedByOpen,
+  placeOpenedBeat,
+  shouldPersistFeedSession,
+  takePendingBeatLink,
+  type FeedMountGuard,
+  type PendingBeatLink,
+} from '@/lib/feed-deep-link'
 import { SKIP_UNDER_MILLIS } from '@/lib/recommendations/constants'
 
 const DEFAULT_BANNER =
@@ -115,7 +126,9 @@ export function AppShell({
   /** saved return-tab session while a tag feed is active (Prompt 12 B.4) */
   const returnFeedRef = useRef<{ beats: ShapedBeat[]; index: number; cursor: string | null } | null>(null)
   const navLockRef = useRef(0)
-  const skipFirstTagEffectRef = useRef(true)
+  // one guard per shell mount; a ref survives the Strict Mode effect re-run
+  const mountGuardRef = useRef<FeedMountGuard | null>(null)
+  if (mountGuardRef.current === null) mountGuardRef.current = createFeedMountGuard(null)
   // Prompt 13: feed tabs
   const [feedMode, setFeedMode] = useState<'foryou' | 'following'>('foryou')
   const [followedIds, setFollowedIds] = useState<string[]>([])
@@ -360,6 +373,12 @@ export function AppShell({
           const shaped: ShapedBeat | undefined = data.beat
           if (shaped) {
             const placement = placeOpenedBeat(feedBeats, shaped)
+            // Clearing the tag here is not a tag change for the tag effect:
+            // it must neither reload the feed nor bring back the return feed
+            // over the opened beat. Ordering model: scripts/deep-link.test.ts
+            // (mountShell), incl. the restored-tag deep-link case.
+            if (mountGuardRef.current) noteTagClearedByOpen(mountGuardRef.current)
+            returnFeedRef.current = null
             setFeedTag(null)
             setFeedBeats(current => placeOpenedBeat(current, shaped).beats)
             setIndex(placement.index)
@@ -593,8 +612,12 @@ export function AppShell({
   const sessionKeyFor = (mode: 'foryou' | 'following') => `prod4me-feed:${user.id}:${mode}`
 
   // restore once on mount (client only — no SSR access to sessionStorage):
-  // saved sessions younger than 30 minutes replace the initial fetches
+  // saved sessions younger than 30 minutes replace the initial fetches.
+  // Runs once per shell mount: under Strict Mode the re-run must not restore
+  // again or start a second load that would replace the restored/deep-linked beat.
   useEffect(() => {
+    const guard = mountGuardRef.current
+    if (!guard || !claimRestore(guard)) return
     const restoreOne = (mode: 'foryou' | 'following') => {
       try {
         const raw = sessionStorage.getItem(sessionKeyFor(mode))
@@ -632,7 +655,7 @@ export function AppShell({
       setIndex(restoredForYou.index ?? 0)
       setFeedCursor(restoredForYou.cursor ?? null)
       setFeedTag(restoredForYou.tag ?? null)
-      skipFirstTagEffectRef.current = true
+      noteRestoredTag(guard, restoredForYou.tag ?? null)
       setFeedInitialized(true)
       return
     }
@@ -652,8 +675,11 @@ export function AppShell({
     else if (pending.title) void resolveBeatByTitle(pending.title)
   }, [feedInitialized, openBeat, resolveBeatByTitle])
 
-  // persist the active session under its per-mode key whenever it changes
+  // persist the active session under its per-mode key whenever it changes —
+  // never before restore/first load settles: the empty initial state would
+  // overwrite the saved session before restore has applied it.
   useEffect(() => {
+    if (!shouldPersistFeedSession(feedInitialized)) return
     try {
       sessionStorage.setItem(
         sessionKeyFor(feedMode),
@@ -669,17 +695,15 @@ export function AppShell({
     } catch {
       // storage full/unavailable — the feed still works, it just won't restore
     }
-  }, [feedBeats, index, feedCursor, feedTag, feedMode])
+  }, [feedBeats, index, feedCursor, feedTag, feedMode, feedInitialized])
 
   /** Prompt 12/13: tag feeds are separate sessions — the return tab's beats,
    *  index, and cursor are saved before switching and restored untouched
    *  when the tag clears (no reload). */
   useEffect(() => {
-    if (skipFirstTagEffectRef.current) {
-      // the mount effect above already restored or loaded the first page
-      skipFirstTagEffectRef.current = false
-      return
-    }
+    // only a real tag change loads: the mount run (and its Strict Mode
+    // re-run) and the tag restore put back are handled by the mount effect
+    if (!mountGuardRef.current || !claimTagChange(mountGuardRef.current, feedTag)) return
     if (feedTag) {
       if (!returnFeedRef.current) {
         returnFeedRef.current = { beats: feedBeats, index, cursor: feedCursor }

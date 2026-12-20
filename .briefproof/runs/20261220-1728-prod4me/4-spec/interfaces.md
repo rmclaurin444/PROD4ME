@@ -37,3 +37,6 @@ covers only what this change touches.
 - Browser checks: Playwright is installed at `C:/Users/premi/AppData/Local/Temp/claude/s/135813275028/scratchpad/pw`
   (Chromium in `%LOCALAPPDATA%\ms-playwright`). `next start` needs AUTH_TRUST_HOST, APP_URL and both
   STRIPE_CONNECT_*_WEBHOOK_SECRET: set dummy values in the shell only, never in a file.
+- `lib/feed-deep-link.ts` (T02): `FeedMountGuard`, `createFeedMountGuard`, `claimRestore`, `noteRestoredTag`,
+  `claimTagChange`, `noteTagClearedByOpen` (openBeat calls it before clearing the tag), `shouldPersistFeedSession`.
+  One guard per shell mount in a ref; persist waits for `feedInitialized`.

@@ -78,6 +78,22 @@ export async function getBeat(id: string): Promise<ShapedBeat | null> {
   return beat ? shapeBeat(beat) : null
 }
 
+export async function getBeatsPage(
+  offset = 0,
+  limit = 10,
+): Promise<{ beats: ShapedBeat[]; total: number }> {
+  const [rows, total] = await Promise.all([
+    prisma.beat.findMany({
+      include: beatInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: Math.max(0, offset),
+      take: Math.max(1, limit),
+    }),
+    prisma.beat.count(),
+  ])
+  return { beats: await Promise.all(rows.map(beat => shapeBeat(beat))), total }
+}
+
 export async function getBeats(take = 50, interestNames: string[] = []): Promise<ShapedBeat[]> {
   const beats = await prisma.beat.findMany({
     include: beatInclude,

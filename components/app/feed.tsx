@@ -177,7 +177,10 @@ export function Feed({
   const firedPlayComplete = useRef(false)
 
   useEffect(() => {
-    setAudioFailed(false)
+    const a = audioRef.current
+    // In React Strict Mode the effect runs twice; an audio error that fired
+    // before the second run must not be cleared back to "available".
+    setAudioFailed(Boolean(a?.error))
     setSoundOn(false)
     setCurrentTime(0)
     setDuration(0)
@@ -185,7 +188,6 @@ export function Feed({
     firedPlay50.current = false
     firedPlayComplete.current = false
 
-    const a = audioRef.current
     if (a) {
       // Try sound-on autoplay first; browsers block unmuted autoplay until
       // the user has interacted with the page, so fall back to the muted
@@ -198,8 +200,11 @@ export function Feed({
           if (!cancelled) setSoundOn(true)
         })
         .catch(() => {
+          if (a.error) setAudioFailed(true)
           a.muted = true
-          a.play().catch(() => {})
+          a.play().catch(() => {
+            if (a.error) setAudioFailed(true)
+          })
           if (!cancelled) setSoundOn(false)
         })
     }

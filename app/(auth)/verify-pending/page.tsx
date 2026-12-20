@@ -92,7 +92,13 @@ export default function VerifyPendingPage() {
       }
       setCooldown(60)
       setDevLink(data.devLink ?? '')
-      setInfo(data.devLink ? 'Link created — no email needed in dev.' : 'Email sent — check your inbox.')
+      setInfo(
+        data.devLink
+          ? data.emailSent
+            ? 'Email sent — link also shown below for development.'
+            : 'Link created — no email sent in development.'
+          : 'Email sent — check your inbox.'
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend')
     } finally {

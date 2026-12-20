@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
 import { Feed } from '@/components/app/feed'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { FeedbackButton } from '@/components/app/feedback'
+import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import type { ShapedBeat } from '@/lib/beats'
 
 /**
@@ -29,18 +30,73 @@ const SIGNUP_HREF = `/login?callbackUrl=${encodeURIComponent('/explore')}`
 
 export function GuestExplore({
   beats,
+  totalBeats,
   leaderboard,
 }: {
   beats: ShapedBeat[]
+  totalBeats: number
   leaderboard: GuestLeaderRow[]
 }) {
   const [tab, setTab] = useState<'feed' | 'leaderboard'>('feed')
   const [tag, setTag] = useState<string | null>(null)
+  const [loadedBeats, setLoadedBeats] = useState(beats)
+  const [total, setTotal] = useState(totalBeats)
   const [index, setIndex] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const loadingMoreRef = useRef(false)
 
-  const filtered = tag ? beats.filter(beat => beat.tags.includes(tag)) : beats
+  const filtered = tag ? loadedBeats.filter(beat => beat.tags.includes(tag)) : loadedBeats
   const safeIndex = Math.min(index, Math.max(filtered.length - 1, 0))
   const beat = filtered[safeIndex]
+  const displayTotal = tag ? filtered.length : total
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || loadedBeats.length >= total) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    try {
+      const res = await fetch(
+        `/api/beats?offset=${loadedBeats.length}&limit=${EXPLORE_PAGE_SIZE}`,
+        { cache: 'no-store' },
+      )
+      if (!res.ok) return
+      const data = await res.json()
+      const page: ShapedBeat[] = data.beats ?? []
+      if (typeof data.total === 'number') setTotal(data.total)
+      setLoadedBeats(current => {
+        const known = new Set(current.map(item => item.id))
+        return [...current, ...page.filter(item => !known.has(item.id))]
+      })
+    } catch {
+      // keep current beats; retry on a later navigation
+    } finally {
+      loadingMoreRef.current = false
+      setLoadingMore(false)
+    }
+  }, [loadedBeats.length, total])
+
+  // Load the next page before the guest reaches the end of the loaded list.
+  useEffect(() => {
+    if (tab !== 'feed' || loadingMore) return
+    if (safeIndex >= Math.max(0, filtered.length - 3) && loadedBeats.length < total) {
+      void loadMore()
+    }
+  }, [tab, loadingMore, safeIndex, filtered.length, loadedBeats.length, total, loadMore])
+
+  const goNext = () => {
+    if (tag) {
+      setIndex(i => Math.min(i + 1, Math.max(filtered.length - 1, 0)))
+      return
+    }
+    if (index >= total - 1) return
+    const next = index + 1
+    if (next >= loadedBeats.length && loadedBeats.length < total) {
+      void loadMore().then(() => setIndex(next))
+      return
+    }
+    setIndex(next)
+  }
+  const goPrev = () => setIndex(i => Math.max(i - 1, 0))
   // any mutation wants an account — the UI routes to the sign-up prompt
   const signup = () => {
     window.location.href = SIGNUP_HREF
@@ -112,10 +168,10 @@ export function GuestExplore({
             onOffer={signup}
             onBuy={signup}
             owned={[]}
-            onNext={() => setIndex(i => Math.min(i + 1, filtered.length - 1))}
-            onPrev={() => setIndex(i => Math.max(i - 1, 0))}
+            onNext={goNext}
+            onPrev={goPrev}
             currentIndex={safeIndex}
-            totalCount={filtered.length}
+            totalCount={displayTotal}
             detailHref={`/beats/${beat.id}`}
             trackEngagement={false}
             isArtist={false}

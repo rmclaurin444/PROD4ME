@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth'
 import { getBeat } from '@/lib/beats'
 import { formatMoney, dollarsToCents } from '@/lib/money'
 import { BeatCover } from '@/components/app/beat-cover'
+import { BeatPreviewAudio } from '@/components/app/beat-preview-audio'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,7 +88,7 @@ export default async function BeatPage({ params }: BeatPageProps) {
                 <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                   Preview
                 </p>
-                <audio controls preload="metadata" src={beat.audioUrl} className="w-full" />
+                <BeatPreviewAudio src={beat.audioUrl} title={beat.title} />
               </div>
 
               <p className="mt-6 rounded-2xl border border-border bg-surface-2/60 p-4 text-sm text-muted-foreground">

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
-import { beatInclude, getBeats } from '@/lib/beats'
+import { beatInclude, getBeats, getBeatsPage, shapeBeat } from '@/lib/beats'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, keyBelongsTo, objectExists } from '@/lib/storage'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
@@ -31,7 +31,21 @@ function isValidPeaks(p: unknown): p is number[] {
   )
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams
+  const title = params.get('title')
+  if (title) {
+    const beat = await prisma.beat.findFirst({ where: { title }, include: beatInclude })
+    return NextResponse.json({ beats: beat ? [await shapeBeat(beat)] : [] })
+  }
+  if (params.has('offset') || params.has('limit')) {
+    const parsedLimit = Number.parseInt(params.get('limit') ?? '10', 10)
+    const parsedOffset = Number.parseInt(params.get('offset') ?? '0', 10)
+    const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 50) : 10
+    const offset = Number.isFinite(parsedOffset) ? Math.max(parsedOffset, 0) : 0
+    const { beats, total } = await getBeatsPage(offset, limit)
+    return NextResponse.json({ beats, total })
+  }
   const beats = await getBeats()
   return NextResponse.json({ beats })
 }

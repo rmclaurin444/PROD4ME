@@ -111,6 +111,15 @@ function engagementSpecFor(userIndex: number, groupOffset: number): Spec {
 }
 
 export async function seedRecommendations(): Promise<void> {
+  // Documented command loads .env; local optional values such as
+  // STRIPE_SANDBOX_ACCOUNT_ID and R2 creds live in .env.local.
+  if (existsSync('.env.local')) {
+    try {
+      process.loadEnvFile('.env.local')
+    } catch {
+      // .env.local is optional
+    }
+  }
   // Preserve a real connected account across reseeds. Cleanup deletes the
   // fixture users, so capture their Stripe state before deleting them.
   const existingProducers = await prisma.user.findMany({

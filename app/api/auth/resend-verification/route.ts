@@ -47,8 +47,10 @@ export async function POST(request: Request) {
   // verification a dead end. Never set in production.
   const devLink = process.env.NODE_ENV !== 'production' ? link : undefined
 
+  let emailSent = false
   try {
-    await sendEmail({ to: user.email, ...EMAIL_TEMPLATES.verifyEmail(link) })
+    const result = await sendEmail({ to: user.email, ...EMAIL_TEMPLATES.verifyEmail(link) })
+    emailSent = result.sent
   } catch (error) {
     console.error('Resend verification error:', error)
     // In dev the link above is logged and returned, so carry on; in
@@ -58,5 +60,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, devLink })
+  return NextResponse.json({ ok: true, devLink, emailSent })
 }

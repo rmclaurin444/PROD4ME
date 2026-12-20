@@ -6,7 +6,8 @@ full reply is in `.briefproof/runs/20261219-2011-prod4me/7-acceptance/acceptance
 The code under test is commit `94e3b41` on the `debugging` branch.
 
 Earlier prompt files: `BUGFIX-PROMPTS-round1.md`, `BUGFIX-PROMPTS-round2.md`. Everything
-not listed below already passed. Do not redo or restyle it.
+not listed below already passed. Do not redo or restyle it. F9 and F10 cover two lines that
+held only in part because the checker could not try them for real.
 
 ## Ground rules
 
@@ -197,16 +198,95 @@ app, build and start it, and pass the tests.
 
 ---
 
-## Owner checks, not code
+## F9 — Nobody can prove a verification email is delivered
 
-These held in part only because the checker was not allowed to try them for real. Nothing to
-build; the owner confirms them.
+**Lines: R12. Confidence: Verified by reading the code; delivery itself was never tried.**
 
-- **R12, resend verification email.** One click returned 200 and the server logged the
-  email, but email sending was off. Confirm a real email arrives.
-- **R59, security policy errors.** The four pages showed none in prod*. The app sends no
-  Content Security Policy header at all, so earlier reports were probably from development
-  tools. Confirm in a real production start.
+One click on "Resend email" returned 200 and the server logged the email with its link, but
+the check ran with email sending off. The sending code itself looks right:
+`sendEmail()` in `lib/email.ts` throws when the provider reports an error, and
+`app/api/auth/resend-verification/route.ts` returns 500 in production when it fails. What is
+missing is a way to prove delivery, and honest wording in development:
+
+- `sendEmail()` returns only `{ sent }` and drops the provider's message id, so a send cannot
+  be traced.
+- Outside production the resend route always returns `devLink`, so the UI says "Link created —
+  no email needed in dev" (`app/(auth)/verify-pending/page.tsx:95`,
+  `components/app/app-shell.tsx:996`) even when a real email was sent.
+
+**Fix:**
+1. Return the provider's message id from `sendEmail()` along with `sent`. Keep its current
+   error handling and keep addresses out of the logs.
+2. Have the resend route report whether an email was actually sent. In development show the
+   link and say whether an email also went out. Production wording stays "Email sent — check
+   your inbox."
+3. Add `scripts/check-email.ts`. It sends the real verification template through
+   `sendEmail()` to a provider test address that accepts mail without reaching a person,
+   then looks the message up by id until the provider reports it delivered, failing after
+   about 60 seconds. Resend documents `delivered@resend.dev` for this and a way to read a sent
+   message's latest event; confirm both against the installed `resend` package and Resend's
+   docs before relying on them. If `RESEND_BASE_URL` points at FreeResend and it offers no
+   lookup, say so and exit with a clear message instead of guessing. Never print the API key.
+4. Document the script in the README next to the other checks.
+
+**Acceptance:** with a real `RESEND_API_KEY`, `scripts/check-email.ts` exits 0 after the
+provider reports the message delivered, and non-zero with a readable reason when the key or
+sender is wrong. In development, the UI no longer says "no email needed" after a real email
+was sent. Production behaviour is unchanged.
+
+The owner should also confirm once by hand that the email reaches a real inbox and that its
+link verifies the account.
+
+---
+
+## F10 — The app sends no Content Security Policy
+
+**Lines: R59. Confidence: Verified. The line holds today only because there is no policy to
+break.**
+
+No page sends a `Content-Security-Policy` header (`next.config.mjs` sets other security
+headers but not this one). The browser therefore never reports a violation, but it also never
+blocks an injected script. The aim is a real policy that still produces no console errors.
+
+Follow this Next.js version's guide, `node_modules/next/dist/docs/app/guides/content-security-policy.md`:
+a fresh nonce per request, set in `proxy.ts`.
+
+What the policy has to allow, from reading the code:
+- **Scripts:** `'self'`, the nonce and `'strict-dynamic'`, plus `'unsafe-eval'` in development
+  only (the guide explains why). With `'strict-dynamic'`, a host list is ignored, so Stripe.js
+  (`<Script>` in `app/layout.tsx:65`) and the theme script from `next-themes`
+  (`components/providers.tsx`, its `ThemeProvider` takes a `nonce` prop) must both receive the
+  nonce.
+- **Styles:** many components use React `style={...}` attributes, which a nonce cannot cover.
+  Allow `'unsafe-inline'` for styles only. Do not allow it for scripts.
+- **Stripe:** the embedded payment form loads in iframes and calls Stripe's API. Take the
+  exact frame, connect and image origins from Stripe's own CSP list for Stripe.js and
+  embedded Checkout; do not guess them.
+- **Storage:** presigned uploads and the waveform download call the R2 endpoint; audio and
+  artwork load from it and from `R2_PUBLIC_URL`. Build these origins from the same
+  environment variables `lib/storage.ts` uses, not from hard-coded hosts.
+- **Local files:** `blob:` for artwork previews and audio decoding (`components/app/upload.tsx`,
+  `lib/upload-client.ts`), and `data:` for images and fonts if they are used.
+- **Lockdown:** `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and
+  `frame-ancestors 'none'` to match the existing `X-Frame-Options: DENY`.
+
+Points to handle with care:
+- `proxy.ts` is `export default NextAuth(authConfig).auth`. Add the header without changing
+  who gets redirected: guests on `/` still go to `/explore`, and guests on `/studio` still go
+  to `/login`.
+- Nonces need dynamic rendering. Say which pages stop being static and what that costs. Do
+  not switch to the experimental hash-based option instead.
+- Ship it as `Content-Security-Policy-Report-Only` first. Make it enforcing only once a
+  production build shows no violations. If something cannot be made clean, leave it
+  report-only and list what remains.
+
+**Acceptance:** in a production build started with the real settings (`pnpm build` then
+`pnpm start`), each page sends a policy header with a different nonce on each request. With
+the browser console open in Chrome, Firefox and Safari (WebKit) there are no policy
+violations on `/explore`, `/login`, `/signup`, a beat page, the signed-in feed with audio
+playing, the purchase dialog showing Stripe's form, artwork and audio upload, and the Studio.
+The guest redirects above still work. Add a small check that fetches two pages and confirms
+the header is present and its nonce changes between requests.
 
 ---
 
@@ -216,6 +296,12 @@ build; the owner confirms them.
 npx tsc --noEmit
 node --env-file=.env --env-file=.env.local --test scripts/deep-link.test.ts
 node --env-file=.env --env-file=.env.local --test scripts/feed.test.ts
+```
+
+After F9, with a real Resend key:
+
+```bash
+node --env-file=.env --env-file=.env.local scripts/check-email.ts
 ```
 
 Then the owner types `/briefproof:recheck`. It re-tests the brief lines whose files changed,

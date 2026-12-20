@@ -1,4 +1,5 @@
-import { getBeats } from '@/lib/beats'
+import { getBeatsPage } from '@/lib/beats'
+import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import { prisma } from '@/lib/prisma'
 import { scoreWeek } from '@/lib/leaderboard/score'
 import { weekStartFor } from '@/lib/leaderboard/week'
@@ -15,7 +16,7 @@ export const metadata = {
  *  the leaderboard. Every mutation funnels to the sign-up prompt (the APIs
  *  already 401 for unauthenticated callers). */
 export default async function ExplorePage() {
-  const beats = await getBeats(50)
+  const { beats, total } = await getBeatsPage(0, EXPLORE_PAGE_SIZE)
 
   // live-week leaderboard, guest-safe shape (no personal data)
   let leaderboard: GuestLeaderRow[] = []
@@ -49,5 +50,5 @@ export default async function ExplorePage() {
     // leaderboard is best-effort for guests
   }
 
-  return <GuestExplore beats={beats} leaderboard={leaderboard} />
+  return <GuestExplore beats={beats} totalBeats={total} leaderboard={leaderboard} />
 }

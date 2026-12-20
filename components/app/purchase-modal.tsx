@@ -110,6 +110,15 @@ export function PurchaseModal({
   const [paymentSdk, setPaymentSdk] = useState<CheckoutFormSdk | null>(null)
   const formRef = useRef<HTMLDivElement | null>(null)
 
+  // Keep the page behind the dialog still and scroll only the dialog card.
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [])
+
   const exclusiveOffered = beat.exclusivePriceCents !== null && !beat.exclusiveSold
   const licenseOwned = owned.includes(licenseType)
   // Prompt 17: paid licenses need the producer's Stripe payouts (the server
@@ -240,8 +249,13 @@ export function PurchaseModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-scrim p-5">
-      <div className="w-full max-w-md rounded-3xl border border-border bg-surface p-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Purchase options"
+      className="fixed inset-0 z-50 grid place-items-center bg-scrim p-5"
+    >
+      <div className="max-h-[calc(100dvh-2.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface p-6">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-brand">Purchase options</p>

@@ -1,0 +1,84 @@
+{
+  "project": "prod4me",
+  "mode": "ask",
+  "stage": "preflight",
+  "kind": "change",
+  "base": ".briefproof/runs/20261219-2011-prod4me",
+  "request": "fix R12 email send, R24/R25 dev deep link, R32 feed paging, R53 beat-page preview message",
+  "stages": [
+    {
+      "id": "preflight",
+      "label": "Preflight"
+    },
+    {
+      "id": "manifest",
+      "label": "Manifest"
+    },
+    {
+      "id": "briefing",
+      "label": "Briefing"
+    },
+    {
+      "id": "spec",
+      "label": "Spec"
+    },
+    {
+      "id": "plan",
+      "label": "Plan"
+    },
+    {
+      "id": "build",
+      "label": "Build"
+    },
+    {
+      "id": "accept",
+      "label": "Acceptance"
+    },
+    {
+      "id": "done",
+      "label": "Done"
+    }
+  ],
+  "startedAt": 1797805684154,
+  "updatedAt": 1797805819630,
+  "requirements": [],
+  "tickets": [],
+  "gates": {
+    "G1": "pending",
+    "G2": "pending",
+    "G3": "pending",
+    "G4": "pending"
+  },
+  "log": [
+    {
+      "t": 1797805684155,
+      "msg": "Change request started · ask mode"
+    },
+    {
+      "t": 1797805700442,
+      "msg": "Asked you 2 questions"
+    },
+    {
+      "t": 1797805819630,
+      "msg": "Answers received"
+    }
+  ],
+  "timeline": {
+    "preflight": {
+      "startedAt": 1797805684154
+    }
+  },
+  "dir": ".briefproof/runs/20261220-1728-prod4me",
+  "usage": {
+    "preflight": {
+      "requests": 2,
+      "input": 4,
+      "output": 1490,
+      "cacheRead": 241958,
+      "cacheWrite": 7037,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    }
+  }
+}

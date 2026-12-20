@@ -91,7 +91,7 @@ If a producer skips artwork upload, `artPreset` stores one of 6 built-in gradien
 
 - **At upload:** `lib/upload-client.ts#computePeaksFromBuffer()` decodes the audio via the Web Audio API, samples 128 bars, and normalizes each to the loudest peak (0–1 range). Stored as `Beat.peaks` (JSONB).
 - **In the feed:** `components/app/waveform.tsx` renders 128 mirrored bars (played bars lime, unplayed white/25%), supports click/drag seeking via pointer capture, and shows elapsed/total time.
-- **Fallback for old beats:** if a beat has no stored `peaks` (e.g. seeded data), `components/app/feed.tsx` fetches the beat's presigned audio URL on first view and computes peaks client-side, caching the result in memory (`peaksCache`) so it's only computed once per session.
+- **Fallback for old beats:** if a beat has no stored `peaks` (e.g. older uploads before peaks were saved), `components/app/feed.tsx` fetches the beat's presigned audio URL on first view and computes peaks client-side, caching the result in memory (`peaksCache`) so it's only computed once per session.
 
 ## Getting Started
 
@@ -114,7 +114,7 @@ cp .env.example .env
 Then edit `.env` and set `AUTH_SECRET` (any random string; generate one with `openssl rand -base64 32` — on Windows, run that in Git Bash, or just paste any long random string). The default for Postgres matches `docker-compose.yml`, so nothing else needs to change. Storage credentials go in **`.env.local`** (gitignored): copy the `R2_*` block from [.env.example](.env.example) and fill in your Cloudflare R2 token values (endpoint, access key ID, secret, bucket names, and the public bucket's custom domain in `R2_PUBLIC_URL`). The resulting `.env` should look like:
 
 ```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/prod4me"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5433/prod4me"
 AUTH_SECRET="<a long random string>"
 
 # Optional — defaults shown match docker-compose.yml
@@ -122,6 +122,8 @@ AUTH_SECRET="<a long random string>"
 ```
 
 `STRIPE_SECRET_KEY` (test mode) is optional — without it, paid checkout is disabled but everything else works.
+
+`STRIPE_SANDBOX_ACCOUNT_ID` is an optional local seed setting. Put it in **`.env.local`** (the same file as the `R2_*` values; `scripts/seed-recommendations.ts` reads `.env.local`, and a shell variable takes precedence). Set it to a Stripe sandbox connected-account id (`acct_...`) whose `stripe_transfers` capability is active to seed `rec-producer-1` as `ACTIVE` for checkout testing. Leave it unset to seed them as `NOT_STARTED` with BUY NOW disabled; re-seeding preserves any existing real account id.
 
 > **Note:** the database **must have the [pgvector](https://github.com/pgvector/pgvector) extension** — the recommendation system stores 512-dimension tag/taste vectors (see the `add_pgvector_tag_vectors` migration). A plain vanilla Postgres will fail on `prisma migrate deploy`. The Docker image below (`pgvector/pgvector:pg17`) ships with it preinstalled; for native installs, see the per-OS notes.
 
@@ -190,7 +192,7 @@ Then update `.env` with your local credentials, e.g. `DATABASE_URL="postgresql:/
 
 ```bash
 pnpm exec prisma migrate deploy   # apply migrations (also enables the pgvector extension)
-pnpm seed                          # optional: seed demo producers + beats
+pnpm seed                          # optional: seed demo producers, artist, and tags (no beats)
 ```
 
 ### 5. Run the dev server
@@ -203,12 +205,43 @@ App runs at [http://localhost:3000](http://localhost:3000).
 
 ### Seed accounts (password: `password123`)
 
-| Email | Role |
-|---|---|
-| `producer@test.com` | PRODUCER |
-| `artist@test.com` | ARTIST |
+`pnpm seed` (`prisma/seed.mjs`) creates 4 demo PRODUCER accounts (`melok@prod4me.dev`, `niasaint@prod4me.dev`, `junogrey@prod4me.dev`, `treytwo@prod4me.dev`), one verified ARTIST account `artist@test.com`, and tags. It does **not** create a `producer@test.com` account or any beats.
 
-Seeded beats reference placeholder audio keys that don't exist in R2, so they show "No audio" and a flat waveform until re-uploaded through the UI.
+Beats come from the recommendation fixtures:
+```bash
+node --env-file=.env scripts/seed-recommendations.ts
+```
+This creates `rec-a@prod4me.dev`, `rec-b@prod4me.dev`, `rec-c@prod4me.dev`, `rec-producer-1@prod4me.dev`, `rec-producer-2@prod4me.dev`, 30 beats, and 6 tags. Seeded beats upload a real fixture WAV and store waveform peaks, so they play and show a waveform without manual re-upload.
+
+### `pnpm start` requirements (production mode)
+
+`pnpm start` runs the production env check (`lib/env.ts`) and exits unless required settings are present. Locally you need dummy/real values for `DATABASE_URL`, `AUTH_SECRET`, `AUTH_TRUST_HOST`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`, `ADMIN_EMAILS`, and `APP_URL` (or `RAILWAY_PUBLIC_DOMAIN`). When `STRIPE_SECRET_KEY` is set, `STRIPE_CONNECT_WEBHOOK_SECRET` and `STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET` are also required. In addition to the four commonly-missing local values — `AUTH_TRUST_HOST`, `RESEND_API_KEY`, `STRIPE_CONNECT_WEBHOOK_SECRET`, `STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET` — add them to `.env` or `.env.local` before running `pnpm start`.
+
+### Tests
+
+The database-backed suites need both `.env` and `.env.local` (the latter supplies R2/storage settings):
+
+```bash
+node --env-file=.env --env-file=.env.local --test scripts/deep-link.test.ts
+node --env-file=.env --env-file=.env.local --test scripts/feed.test.ts
+node --env-file=.env --env-file=.env.local --test scripts/rec.test.ts
+```
+
+`feed.test.ts` and `rec.test.ts` fail without `.env.local`.
+
+To prove real verification-email delivery through Resend (uses a real `RESEND_API_KEY`, sends the verification template to `delivered@resend.dev`, and waits up to ~60 seconds for `last_event=delivered`):
+
+```bash
+node --env-file=.env --env-file=.env.local scripts/check-email.ts
+```
+
+Unset `RESEND_BASE_URL` for this check; FreeResend has no sent-message lookup and the script exits with a clear message instead of guessing. The script never prints the API key, and exits non-zero if the key/sender is wrong or delivery fails.
+
+CSP check (against a running production server):
+
+```bash
+BASE_URL=http://localhost:3000 node scripts/check-csp.ts
+```
 
 ## Scripts
 
@@ -217,7 +250,8 @@ Seeded beats reference placeholder audio keys that don't exist in R2, so they sh
 | `pnpm dev` | Start the Next.js dev server |
 | `pnpm build` | Production build |
 | `pnpm start` | Start the production server (after `build`) |
-| `pnpm seed` | Seed demo producers, beats, and tags |
+| `pnpm seed` | Seed 4 demo producers, `artist@test.com`, and tags (no beats) |
+| `node --env-file=.env scripts/seed-recommendations.ts` | Seed the recommendation fixtures: 3 artists, 2 producers, 30 beats, 6 tags, and fixture audio |
 | `pnpm seed:dump` | Seed the full recommendation demo dataset |
 | `pnpm seed:dump:clean` | Wipe the recommendation demo dataset |
 | `pnpm exec prisma migrate deploy` | Apply pending DB migrations |
@@ -246,7 +280,7 @@ Run the migrations and optional seed from this laptop against the cloud DB:
 
 ```bash
 DATABASE_URL="<neon pooled connection string>" pnpm exec prisma migrate deploy
-DATABASE_URL="<neon pooled connection string>" pnpm seed    # demo accounts + beats
+DATABASE_URL="<neon pooled connection string>" pnpm seed    # demo producers, artist, tags (no beats)
 ```
 
 ### 3. Create R2 buckets (Cloudflare)
@@ -375,7 +409,7 @@ New users (fewer than `COLD_START_MIN_EVENTS` = 5 events) are ranked by **popula
 
 ### Tuning
 
-Open `lib/recommendations/constants.ts` — `EVENT_WEIGHTS`, `DECAY_HALF_LIFE_DAYS`, `EVENT_WINDOW_DAYS`, `VECTOR_DIM`, `SCORE_WEIGHTS`, `FOLLOW_BONUS`, `FEED_PAGE_SIZE` / `FEED_RANKED_SLOTS` / `FEED_EXPLORE_SLOTS`, `COLD_START_MIN_EVENTS`, `SEEN_EXCLUSION_DAYS`, `RECENCY_ZERO_DAYS`, `CANDIDATE_LIMIT`, and `SKIP_UNDER_MILLIS` — change, save, reload. Verification suites live in `scripts/*.test.ts` (`node --env-file=.env --test scripts/rec.test.ts`) and the demo data is `node --env-file=.env scripts/seed-recommendations.ts` (login: `rec-a@prod4me.dev` / `password123`).
+Open `lib/recommendations/constants.ts` — `EVENT_WEIGHTS`, `DECAY_HALF_LIFE_DAYS`, `EVENT_WINDOW_DAYS`, `VECTOR_DIM`, `SCORE_WEIGHTS`, `FOLLOW_BONUS`, `FEED_PAGE_SIZE` / `FEED_RANKED_SLOTS` / `FEED_EXPLORE_SLOTS`, `COLD_START_MIN_EVENTS`, `SEEN_EXCLUSION_DAYS`, `RECENCY_ZERO_DAYS`, `CANDIDATE_LIMIT`, and `SKIP_UNDER_MILLIS` — change, save, reload. Verification suites live in `scripts/*.test.ts` (`node --env-file=.env --env-file=.env.local --test scripts/feed.test.ts` and `scripts/rec.test.ts`) and the demo data is `node --env-file=.env scripts/seed-recommendations.ts` (login: `rec-a@prod4me.dev` / `password123`).
 
 ## Troubleshooting
 

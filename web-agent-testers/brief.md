@@ -88,7 +88,7 @@ Payments use Stripe in test mode. A "guest" is a visitor who is not signed in.
 These are instructions for the check, not requirements of the project.
 
 - Do not use the database in the project's `.env`. It is the owner's working database. Create an empty one called `prod4me_check` on the same server (`localhost:5433`, user and password `postgres`). Put its address in the `DATABASE_URL` environment variable for every command, including migrations, seeds and the app. Confirm which database is in use before you seed. Drop only `prod4me_check` when you finish.
-- Set `RESEND_API_KEY` to an empty value for every command, so no real email is sent.
+- Set `RESEND_API_KEY` to an empty value for every command, so no real email is sent. The one exception is the resend-verification line: for that test only, you may use the real key from `.env.local`, and only to send to Resend's test address `delivered@resend.dev`, which accepts mail without reaching a person. Do it by giving one artist in `prod4me_check` that email address, signing in as them, and pressing the resend button; or with `scripts/check-email.ts` if the project has it. Confirm delivery through Resend's own record of that message, not just a 200 response. Never send to any other address, and blank the key again straight after.
 - Use port 3100. The owner's own server may be running on port 3000; do not stop it.
 - Stripe may only be used with a key that starts with `sk_test_` or `rk_test_`. If the key is anything else, do not call Stripe. Use the test card 4242 4242 4242 4242. Do not create or change Stripe accounts.
 - Do not delete or change files in the storage buckets. If a seed script uploads its fixed sample audio, that is allowed.

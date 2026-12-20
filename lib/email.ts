@@ -165,8 +165,10 @@ export function fromHeader(provider: EmailProvider = emailProviderLabel()): stri
   return address
 }
 
+export type SendEmailResult = { sent: boolean; id: string | null }
+
 /** Sends an email when Resend is configured; otherwise logs it in dev. */
-export async function sendEmail(content: EmailContent): Promise<{ sent: boolean }> {
+export async function sendEmail(content: EmailContent): Promise<SendEmailResult> {
   const html = templateHtml(content)
   // Development logs every message, and its link, to the server console —
   // even when a provider IS configured. Dev accounts routinely use addresses
@@ -181,13 +183,13 @@ export async function sendEmail(content: EmailContent): Promise<{ sent: boolean 
     )
   }
   if (!client) {
-    if (process.env.NODE_ENV !== 'production') return { sent: false }
+    if (process.env.NODE_ENV !== 'production') return { sent: false, id: null }
     throw new Error('RESEND_API_KEY is required in production')
   }
   const provider = emailProviderLabel()
   // Resend reports failures in the result instead of throwing — surface them
   // so callers (and the send-once markers in lib/emails/send.ts) see them.
-  const { error } = await client.emails.send({
+  const { data, error } = await client.emails.send({
     from: fromHeader(provider),
     // Always an array: required by FreeResend, accepted by Resend.
     to: [content.to],
@@ -205,7 +207,7 @@ export async function sendEmail(content: EmailContent): Promise<{ sent: boolean 
     // addresses to keep them out of the logs.
     throw new Error(`${providerName} error: ${name}: ${redactEmails(message)}`)
   }
-  return { sent: true }
+  return { sent: true, id: data?.id ?? null }
 }
 
 export const EMAIL_TEMPLATES = {

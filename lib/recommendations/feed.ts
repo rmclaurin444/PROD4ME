@@ -343,24 +343,25 @@ export async function getFollowingPage(
     },
     include: beatInclude,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: FEED_PAGE_SIZE,
+    take: FEED_PAGE_SIZE + 1,
   })
 
   if (rows.length === 0) {
     return { beats: [], nextCursor: null, coldStart: false, caughtUp: false }
   }
 
+  const hasMore = rows.length > FEED_PAGE_SIZE
+  const pageRows = hasMore ? rows.slice(0, FEED_PAGE_SIZE) : rows
   const seenAt = opts.seenAt ?? null
   const beats: ShapedBeat[] = []
-  for (const row of rows) {
+  for (const row of pageRows) {
     const shaped = await shapeBeat(row)
     // never opened the tab → everything is new
     if (seenAt === null || row.createdAt > seenAt) shaped.isNew = true
     beats.push(shaped)
   }
 
-  const last = rows[rows.length - 1]!
-  const hasMore = rows.length >= FEED_PAGE_SIZE
+  const last = pageRows[pageRows.length - 1]!
   return {
     beats,
     nextCursor: hasMore
@@ -634,12 +635,19 @@ export async function getFeedPage(
     }
   }
 
-  const hasMore = pageIds.length >= FEED_PAGE_SIZE
+  // Pagination must follow the real eligible pool, not the page length:
+  // diversify/explore can return a shorter page (< FEED_PAGE_SIZE) while
+  // more allowed, undelivered beats still exist.
+  const deliveredIds = [...seen, ...beats.map(b => b.id)]
+  const hasMore = Boolean(
+    await prisma.beat.findFirst({
+      where: exclusionsWhere(userId, deliveredIds, since),
+      select: { id: true },
+    })
+  )
   return {
     beats,
-    nextCursor: hasMore && beats.length >= FEED_PAGE_SIZE
-      ? encodeCursor([...seen, ...beats.map(b => b.id)])
-      : null,
+    nextCursor: hasMore ? encodeCursor(deliveredIds) : null,
     coldStart,
     caughtUp: false,
   }

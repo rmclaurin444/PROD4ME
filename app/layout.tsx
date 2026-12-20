@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 import Script from 'next/script'
 import { Providers } from '@/components/providers'
 import { TestModeBanner } from '@/components/app/test-mode-banner'
@@ -51,19 +52,24 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
         {/* Stripe.js for the embedded Checkout payment form (purchase modal).
             Loaded straight from the CDN — never bundled or self-hosted (PCI).
             'dahlia' track: required by initCheckoutFormSdk. */}
-        <Script src="https://js.stripe.com/dahlia/stripe.js" strategy="afterInteractive" />
-        <Providers stripeTestMode={isStripeTestMode()}>
+        <Script
+          src="https://js.stripe.com/dahlia/stripe.js"
+          strategy="afterInteractive"
+          nonce={nonce}
+        />
+        <Providers stripeTestMode={isStripeTestMode()} nonce={nonce}>
           <TestModeBanner />
           {children}
         </Providers>

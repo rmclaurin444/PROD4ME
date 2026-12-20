@@ -7,6 +7,7 @@ import { signIn } from 'next-auth/react'
 import { ChevronLeft, Mic2, AudioLines, Check, Music4 } from 'lucide-react'
 import { TagInput } from '@/components/app/tag-input'
 import { MAX_GENRES } from '@/lib/tags'
+import { phoneError as phoneValidationError } from '@/lib/username'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
 
 type Step = 'details' | 'role' | 'genres'
@@ -67,8 +68,12 @@ export default function SignUpPage() {
     if (!name.trim()) return 'Name is required'
     if (!username.trim()) return 'Username is required'
     if (usernameAvailable === false) return 'That username is taken'
-    if (phone.trim() && !/^\+?[0-9\s().-]{7,}$/.test(phone.trim())) {
-      return 'Enter a valid phone number (e.g. +14045551234)'
+    if (phone.trim()) {
+      const pErr = phoneValidationError(phone)
+      if (pErr) {
+        setPhoneError(pErr)
+        return pErr
+      }
     }
     if (!email.includes('@')) return 'Please enter a valid email'
     if (emailCheck.hint && !emailCheck.hint.ok) return emailCheck.hint.message ?? 'Please enter a valid email'
@@ -242,7 +247,15 @@ export default function SignUpPage() {
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setPhone(next)
+                  if (!next.trim()) setPhoneError('')
+                  else if (phoneError) setPhoneError(phoneValidationError(next) ?? '')
+                }}
+                onBlur={() => {
+                  setPhoneError(phone.trim() ? (phoneValidationError(phone) ?? '') : '')
+                }}
                 className="input mt-2"
                 placeholder="+14045551234"
                 aria-label="Phone"

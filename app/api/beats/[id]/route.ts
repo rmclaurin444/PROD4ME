@@ -7,9 +7,17 @@ import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, deleteObject, keyBelongsTo } from '@/lib/storage'
+import { getBeat } from '@/lib/beats'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
+}
+
+export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params
+  const beat = await getBeat(id)
+  if (!beat) return bad('Beat not found', 404)
+  return NextResponse.json({ beat })
 }
 
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {

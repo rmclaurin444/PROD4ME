@@ -14,3 +14,13 @@ export function takePendingBeatLink(
   pendingRef.current = null
   return pending
 }
+
+/** Place an explicitly opened beat (even an older beat not in the feed page). */
+export function placeOpenedBeat<T extends { id: string }>(
+  beats: T[],
+  opened: T
+): { beats: T[]; index: number } {
+  const index = beats.findIndex(beat => beat.id === opened.id)
+  if (index >= 0) return { beats, index }
+  return { beats: [opened, ...beats.filter(beat => beat.id !== opened.id)], index: 0 }
+}

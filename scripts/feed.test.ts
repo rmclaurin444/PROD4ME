@@ -485,6 +485,63 @@ test('(11) tag mode returns at most one page and paginates', async () => {
   }
 })
 
+// 12) a short personalized page still returns a cursor when more beats remain
+test('(12) short page keeps cursor while eligible beats remain', async () => {
+  const tagShort = await prisma.tag.create({
+    data: { name: `zxfx-short-${stamp}`, slug: `zxcheck-short-${stamp}` },
+  })
+  const viewer = await prisma.user.create({
+    data: {
+      username: `zx_u_short_${stamp}`,
+      email: `zxshort-${stamp}@test.dev`,
+      name: 'Zx Short Page Viewer',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    for (let i = 0; i < 5; i++) {
+      await prisma.engagementEvent.create({
+        data: { userId: viewer.id, beatId: jazzBeats[i]!.id, type: 'LIKE' },
+      })
+    }
+    // Taste slots cover every tag slot, so random explore slots return none
+    // and diversify's ranked slots (8) produce a short page (< 10).
+    const taste = new Array(VECTOR_DIM).fill(1)
+    await prisma.$executeRaw`UPDATE "User" SET "tasteVector" = ${`[${taste.join(',')}]`}::vector WHERE id = ${viewer.id}`
+
+    const shortBeats = []
+    for (let i = 0; i < 12; i++) {
+      const owner = i % 2 === 0 ? producerP.id : producerQ.id
+      shortBeats.push(await makeBeat(owner, `ZX Short Beat ${i}`, [tagShort]))
+    }
+
+    const first = await getFeedPage(viewer.id)
+    assert.ok(first.beats.length < 10, `expected short page, got ${first.beats.length}`)
+    assert.ok(first.nextCursor, 'short page with remaining eligible beats has a cursor')
+
+    const seen = new Set(first.beats.map(b => b.id))
+    let cursor: string | null = first.nextCursor
+    let rounds = 0
+    while (cursor) {
+      const page = await getFeedPage(viewer.id, { cursor })
+      for (const beat of page.beats) {
+        assert.ok(!seen.has(beat.id), `duplicate beat across short pages: ${beat.id}`)
+        seen.add(beat.id)
+      }
+      cursor = page.nextCursor
+      rounds += 1
+      if (rounds > 30) throw new Error('short-page pagination did not terminate')
+    }
+    for (const beat of shortBeats) {
+      assert.ok(seen.has(beat.id), `fixture beat missing from paginated feed: ${beat.id}`)
+    }
+  } finally {
+    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagShort.id } }).catch(() => {})
+  }
+})
+
 // 14) seed option makes page deterministic across identical calls
 test('(14) seeded getFeedPage is repeatable', async () => {
   const tagSeed = await prisma.tag.create({

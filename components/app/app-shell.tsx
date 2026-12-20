@@ -31,7 +31,7 @@ import { SettingsView } from '@/components/app/settings'
 import { PreviewOverlay } from '@/components/app/preview-overlay'
 import type { View } from '@/components/app/nav'
 import { trackEvent } from '@/lib/recommendations/track'
-import { takePendingBeatLink, type PendingBeatLink } from '@/lib/feed-deep-link'
+import { placeOpenedBeat, takePendingBeatLink, type PendingBeatLink } from '@/lib/feed-deep-link'
 import { SKIP_UNDER_MILLIS } from '@/lib/recommendations/constants'
 
 const DEFAULT_BANNER =
@@ -107,6 +107,7 @@ export function AppShell({
   const [feedLoading, setFeedLoading] = useState(false)
   const [feedInitialized, setFeedInitialized] = useState(false)
   const feedLoadingRef = useRef(false)
+  const feedLoadPromiseRef = useRef<Promise<void> | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [feedToast, setFeedToast] = useState('')
   const [resendingVerification, setResendingVerification] = useState(false)
@@ -334,9 +335,15 @@ export function AppShell({
     void refreshMessagesUnread()
   }, [view, inboxTab, refreshMessagesUnread])
 
+  const showFeedToast = useCallback((message: string) => {
+    setFeedToast(message)
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setFeedToast(''), 4000)
+  }, [])
+
   /** Engagement items open the beat in the feed. The producer's own beats
    *  never appear in their own Discover feed, so a missing beat is fetched
-   *  and injected at the top instead of silently doing nothing. */
+   *  by id and injected at the top instead of silently doing nothing. */
   const openBeat = useCallback(
     async (beatId: string) => {
       leaveProfileView()
@@ -347,44 +354,50 @@ export function AppShell({
         return
       }
       try {
-        const res = await fetch('/api/beats', { cache: 'no-store' })
+        const res = await fetch(`/api/beats/${encodeURIComponent(beatId)}`, { cache: 'no-store' })
         if (res.ok) {
           const data = await res.json()
-          const shaped: ShapedBeat | undefined = (data.beats ?? []).find(
-            (b: ShapedBeat) => b.id === beatId
-          )
+          const shaped: ShapedBeat | undefined = data.beat
           if (shaped) {
+            const placement = placeOpenedBeat(feedBeats, shaped)
             setFeedTag(null)
-            setFeedBeats(current => [shaped, ...current.filter(b => b.id !== beatId)])
-            setIndex(0)
+            setFeedBeats(current => placeOpenedBeat(current, shaped).beats)
+            setIndex(placement.index)
             setView('feed')
             return
           }
+        } else if (res.status === 404) {
+          setView('feed')
+          showFeedToast('Beat not found.')
+          return
         }
       } catch {
-        // fall through to the plain feed view
+        // fall through to the error toast below
       }
       setView('feed')
+      showFeedToast('Could not open that beat.')
     },
-    [feedBeats, leaveProfileView]
+    [feedBeats, leaveProfileView, showFeedToast]
   )
 
   /** Legacy share links (/ ?beat=<title>) carry a title, not an id — resolve it. */
   const resolveBeatByTitle = useCallback(
     async (title: string) => {
       try {
-        const res = await fetch('/api/beats', { cache: 'no-store' })
-        if (!res.ok) return
+        const res = await fetch(`/api/beats?title=${encodeURIComponent(title)}`, { cache: 'no-store' })
+        if (!res.ok) {
+          showFeedToast('Beat not found.')
+          return
+        }
         const data = await res.json()
-        const shaped: ShapedBeat | undefined = (data.beats ?? []).find(
-          (b: ShapedBeat) => b.title === title
-        )
+        const shaped: ShapedBeat | undefined = data.beats?.[0]
         if (shaped) void openBeat(shaped.id)
+        else showFeedToast('Beat not found.')
       } catch {
-        // leave the feed where it is
+        showFeedToast('Could not open that beat.')
       }
     },
-    [openBeat]
+    [openBeat, showFeedToast]
   )
 
   /** Offer/license items open the Offers section: the producer dashboard for
@@ -481,62 +494,99 @@ export function AppShell({
   const clearFeedTag = () => setFeedTag(null)
 
   // ---- personalized feed loading (server: lib/recommendations/*) -----------
-  const loadFeed = async (
+  const loadFeed = (
     tag: string | null,
     mode: 'replace' | 'append',
     cursor: string | null = null,
     feed: 'foryou' | 'following' = 'foryou',
-  ) => {
-    if (feedLoadingRef.current) return
+  ): Promise<void> => {
+    if (feedLoadingRef.current) return feedLoadPromiseRef.current ?? Promise.resolve()
     feedLoadingRef.current = true
     setFeedLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (tag) params.set('tag', tag)
-      if (cursor) params.set('cursor', cursor)
-      if (feed === 'following' && !tag) params.set('mode', 'following')
-      const res = await fetch(`/api/feed${params.size > 0 ? `?${params.toString()}` : ''}`)
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Feed failed')
-      const page: ShapedBeat[] = data.beats ?? []
-      const nextCursor: string | null = data.nextCursor ?? null
+    const request = (async () => {
+      try {
+        const params = new URLSearchParams()
+        if (tag) params.set('tag', tag)
+        if (cursor) params.set('cursor', cursor)
+        if (feed === 'following' && !tag) params.set('mode', 'following')
+        const res = await fetch(`/api/feed${params.size > 0 ? `?${params.toString()}` : ''}`)
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? 'Feed failed')
+        const page: ShapedBeat[] = data.beats ?? []
+        const nextCursor: string | null = data.nextCursor ?? null
 
-      const applySession = (updater: (current: ShapedBeat[]) => ShapedBeat[]) => {
-        if (feed === feedMode) {
-          setFeedBeats(updater)
-        } else {
-          sessionsRef.current[feed] = {
-            ...sessionsRef.current[feed],
-            beats: updater(sessionsRef.current[feed].beats),
+        const applySession = (updater: (current: ShapedBeat[]) => ShapedBeat[]) => {
+          if (feed === feedMode) {
+            setFeedBeats(updater)
+          } else {
+            sessionsRef.current[feed] = {
+              ...sessionsRef.current[feed],
+              beats: updater(sessionsRef.current[feed].beats),
+            }
           }
         }
-      }
 
-      if (mode === 'replace') {
-        applySession(() => page)
-        setIndex(0)
-        if (feed !== feedMode) sessionsRef.current[feed].index = 0
-      } else {
-        // append, deduping against anything already on the client
-        applySession(current => {
-          const known = new Set(current.map(beat => beat.id))
-          const fresh = page.filter(beat => !known.has(beat.id))
-          return [...current, ...fresh]
-        })
+        if (mode === 'replace') {
+          applySession(() => page)
+          setIndex(0)
+          if (feed !== feedMode) sessionsRef.current[feed].index = 0
+        } else {
+          // append, deduping against anything already on the client
+          applySession(current => {
+            const known = new Set(current.map(beat => beat.id))
+            const fresh = page.filter(beat => !known.has(beat.id))
+            return [...current, ...fresh]
+          })
+        }
+        if (feed !== feedMode) sessionsRef.current[feed].cursor = nextCursor
+        else setFeedCursor(nextCursor)
+      } catch {
+        // keep the current feed on failure
+      } finally {
+        feedLoadingRef.current = false
+        feedLoadPromiseRef.current = null
+        setFeedLoading(false)
       }
-      if (feed !== feedMode) sessionsRef.current[feed].cursor = nextCursor
-      else setFeedCursor(nextCursor)
-    } catch {
-      // keep the current feed on failure
-    } finally {
-      feedLoadingRef.current = false
-      setFeedLoading(false)
-    }
+    })()
+    feedLoadPromiseRef.current = request
+    return request
   }
 
   /** A feed must never render blank: if the API failed or handed back an
    *  empty page, hydrate from the server-rendered breadth prop instead. */
   const ensureFeedNeverBlank = () => setFeedBeats(current => (current.length === 0 ? beats : current))
+
+  /** Restored sessionStorage beats may carry stale producerAcceptsPayments;
+   *  refresh the payment flag without changing the saved feed position. */
+  const refreshPaymentStatuses = useCallback(async (targets: ShapedBeat[]) => {
+    const ids = Array.from(new Set(targets.map(beat => beat.id))).slice(0, 500)
+    if (ids.length === 0) return
+    const statuses: Record<string, boolean> = {}
+    try {
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50)
+        const res = await fetch(
+          `/api/beats/payment-status?ids=${encodeURIComponent(chunk.join(','))}`,
+          { cache: 'no-store' }
+        )
+        if (!res.ok) continue
+        const data = await res.json()
+        Object.assign(statuses, data.statuses ?? {})
+      }
+    } catch {
+      return
+    }
+    if (Object.keys(statuses).length === 0) return
+    const apply = (list: ShapedBeat[]) =>
+      list.map(beat =>
+        beat.id in statuses
+          ? { ...beat, producerAcceptsPayments: statuses[beat.id] }
+          : beat
+      )
+    setFeedBeats(current => apply(current))
+    sessionsRef.current.foryou.beats = apply(sessionsRef.current.foryou.beats)
+    sessionsRef.current.following.beats = apply(sessionsRef.current.following.beats)
+  }, [])
 
   // ---- Prompt 12/13: session persistence (sessionStorage, per user+mode,
   //  30 min). Each tab keeps its own session under its own key. --------------
@@ -572,6 +622,11 @@ export function AppShell({
 
     const restoredForYou = restoreOne('foryou')
     const restoredFollowing = restoreOne('following')
+    const restoredBeats = [
+      ...(restoredForYou?.beats ?? []),
+      ...(restoredFollowing?.beats ?? []),
+    ]
+    if (restoredBeats.length > 0) void refreshPaymentStatuses(restoredBeats)
     if (restoredForYou) {
       setFeedBeats(restoredForYou.beats!)
       setIndex(restoredForYou.index ?? 0)
@@ -965,11 +1020,6 @@ export function AppShell({
   }, [view, preview, go])
 
   // ---- Prompt 12: refresh feed --------------------------------------------
-  const showFeedToast = useCallback((message: string) => {
-    setFeedToast(message)
-    if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setFeedToast(''), 4000)
-  }, [])
 
   /** Prompt: unverified accounts browse freely but can't purchase — tapping
    *  Buy/Offer sends them to the verification screen (which has a link back). */
@@ -993,7 +1043,11 @@ export function AppShell({
         return
       }
       showFeedToast(
-        data.devLink ? 'Verification link created — no email needed in dev.' : 'Verification email sent — check your inbox.'
+        data.emailSent
+          ? 'Verification email sent — check your inbox.'
+          : data.devLink
+            ? 'Link created — no email sent in development.'
+            : 'Verification email sent — check your inbox.'
       )
     } catch (err) {
       showFeedToast(err instanceof Error ? err.message : 'Could not resend verification email')

@@ -1,9 +1,10 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma.ts'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, publicUrl, presignDownload } from './storage.ts'
+import { acceptsPayments } from './payouts.ts'
 
 export const beatInclude = {
-  producer: { select: { id: true, name: true, username: true, avatar: true, payoutsStatus: true } },
+  producer: { select: { id: true, name: true, username: true, avatar: true, stripeAccountId: true, payoutsStatus: true } },
   tags: { select: { id: true, name: true, slug: true } },
   _count: { select: { licenses: true } },
 }
@@ -68,8 +69,13 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
     artPreset: beat.artPreset,
     peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
     audioUrl: await presignDownload(BUCKET_AUDIO, beat.audioKey, 3600),
-    producerAcceptsPayments: beat.producer.payoutsStatus === 'ACTIVE',
+    producerAcceptsPayments: acceptsPayments(beat.producer),
   }
+}
+
+export async function getBeat(id: string): Promise<ShapedBeat | null> {
+  const beat = await prisma.beat.findUnique({ where: { id }, include: beatInclude })
+  return beat ? shapeBeat(beat) : null
 }
 
 export async function getBeats(take = 50, interestNames: string[] = []): Promise<ShapedBeat[]> {

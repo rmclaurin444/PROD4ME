@@ -233,6 +233,9 @@ export async function POST(request: Request) {
         ui_mode: 'form',
         billing_address_collection: 'auto',
         phone_number_collection: { enabled: false },
+        // Prompt 20: Link's pre-ticked "save my information" opt-in requires a
+        // phone number and blocks card payments; turn the Link wallet off.
+        wallet_options: { link: { display: 'never' } },
         automatic_tax: { enabled: false },
         submit_type: 'auto',
         integration_identifier: 'custom_embedded_web_0001',
@@ -285,7 +288,7 @@ export async function POST(request: Request) {
     const message = (error as { message?: string }).message ?? ''
     // A destination account that hasn't finished onboarding can't receive
     // transfers yet — tell the artist what's happening instead of a bare 502.
-    if (/destination account|capabilities enabled|stripe_transfers/i.test(message)) {
+    if (/no such destination|destination account|capabilities enabled|stripe_transfers/i.test(message)) {
       return bad('The producer is still finishing their payout setup — try again soon.', 409)
     }
     return bad('Could not start checkout', 502)

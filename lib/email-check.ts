@@ -87,6 +87,9 @@ export async function checkEmail(rawEmail: string): Promise<EmailCheckResult> {
   const email = rawEmail.trim()
   const parts = splitAddress(email)
   if (!parts || !BASIC_SHAPE.test(email)) return { ok: false, reason: 'format' }
+  // Local/QA testers use made-up example.com addresses; production still
+  // rejects domains with no MX records.
+  if (parts.domain === 'example.com' && process.env.NODE_ENV !== 'production') return { ok: true }
 
   const cached = domainCache.get(parts.domain)
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return fromVerdict(parts.local, cached)

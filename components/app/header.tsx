@@ -63,7 +63,7 @@ export function Header({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search people"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="min-h-6 w-full bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
         {query.trim().length >= 2 && results !== null && (

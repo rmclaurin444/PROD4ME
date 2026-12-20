@@ -31,6 +31,7 @@ import { SettingsView } from '@/components/app/settings'
 import { PreviewOverlay } from '@/components/app/preview-overlay'
 import type { View } from '@/components/app/nav'
 import { trackEvent } from '@/lib/recommendations/track'
+import { takePendingBeatLink, type PendingBeatLink } from '@/lib/feed-deep-link'
 import { SKIP_UNDER_MILLIS } from '@/lib/recommendations/constants'
 
 const DEFAULT_BANNER =
@@ -104,9 +105,11 @@ export function AppShell({
   const [feedCursor, setFeedCursor] = useState<string | null>(null)
   const [feedTag, setFeedTag] = useState<string | null>(null)
   const [feedLoading, setFeedLoading] = useState(false)
+  const [feedInitialized, setFeedInitialized] = useState(false)
   const feedLoadingRef = useRef(false)
   const [refreshing, setRefreshing] = useState(false)
   const [feedToast, setFeedToast] = useState('')
+  const [resendingVerification, setResendingVerification] = useState(false)
   const toastTimer = useRef<number | null>(null)
   /** saved return-tab session while a tag feed is active (Prompt 12 B.4) */
   const returnFeedRef = useRef<{ beats: ShapedBeat[]; index: number; cursor: string | null } | null>(null)
@@ -421,6 +424,7 @@ export function AppShell({
   const [payoutsReturn, setPayoutsReturn] = useState(false)
   const [payoutsBank, setPayoutsBank] = useState(false)
   const deepLinkHandled = useRef(false)
+  const pendingBeatRef = useRef<PendingBeatLink | null>(null)
   useEffect(() => {
     if (deepLinkHandled.current) return
     deepLinkHandled.current = true
@@ -456,17 +460,19 @@ export function AppShell({
       setProfileUser(null)
       setView('dashboard')
     } else if (open === 'beat' && beatId) {
-      void openBeat(beatId)
+      // Apply after the initial feed load/restore settles so it cannot be
+      // replaced by the feed response arriving second.
+      pendingBeatRef.current = { id: beatId }
     } else if (open === 'beat' && sharedBeatTitle) {
-      void resolveBeatByTitle(sharedBeatTitle)
+      pendingBeatRef.current = { title: sharedBeatTitle }
     } else if (!open && sharedBeatTitle) {
       // legacy /?beat=<title> links had no open= — still resolve the shared beat
-      void resolveBeatByTitle(sharedBeatTitle)
+      pendingBeatRef.current = { title: sharedBeatTitle }
     } else if (open === 'settings') {
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
       setView('settings')
     }
-  }, [openBeat, resolveBeatByTitle, openOffersSection, openProfile])
+  }, [openOffersSection])
 
   const handleFeedTagTap = (tagName: string) => {
     setFeedTag(tagName === feedTag ? null : tagName)
@@ -572,11 +578,24 @@ export function AppShell({
       setFeedCursor(restoredForYou.cursor ?? null)
       setFeedTag(restoredForYou.tag ?? null)
       skipFirstTagEffectRef.current = true
+      setFeedInitialized(true)
       return
     }
-    void loadFeed(feedTag, 'replace', null, 'foryou').finally(ensureFeedNeverBlank)
+    void loadFeed(feedTag, 'replace', null, 'foryou').finally(() => {
+      ensureFeedNeverBlank()
+      setFeedInitialized(true)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A ?open=beat deep link is held until the first feed load or session
+  // restore has settled; then open it against that settled feed state.
+  useEffect(() => {
+    const pending = takePendingBeatLink(feedInitialized, pendingBeatRef)
+    if (!pending) return
+    if (pending.id) void openBeat(pending.id)
+    else if (pending.title) void resolveBeatByTitle(pending.title)
+  }, [feedInitialized, openBeat, resolveBeatByTitle])
 
   // persist the active session under its per-mode key whenever it changes
   useEffect(() => {
@@ -961,6 +980,28 @@ export function AppShell({
     return true
   }
 
+  const resendVerificationEmail = useCallback(async () => {
+    if (resendingVerification) return
+    setResendingVerification(true)
+    try {
+      const res = await fetch('/api/auth/resend-verification', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Could not resend verification email')
+      if (data.verified) {
+        router.refresh()
+        showFeedToast('Email verified — you can purchase now.')
+        return
+      }
+      showFeedToast(
+        data.devLink ? 'Verification link created — no email needed in dev.' : 'Verification email sent — check your inbox.'
+      )
+    } catch (err) {
+      showFeedToast(err instanceof Error ? err.message : 'Could not resend verification email')
+    } finally {
+      setResendingVerification(false)
+    }
+  }, [resendingVerification, router, showFeedToast])
+
   const refreshFeed = useCallback(async () => {
     if (refreshing) return
     setRefreshing(true)
@@ -1274,6 +1315,12 @@ export function AppShell({
                     setPurchase({ mode: 'buy' })
                   }}
                   isArtist={isArtist}
+                  isProducer={isProducer}
+                  emailUnverified={user.emailVerified === false}
+                  onResendVerification={() => void resendVerificationEmail()}
+                  resendingVerification={resendingVerification}
+                  currentIndex={index}
+                  hasNext={index < feedBeats.length - 1 || Boolean(feedCursor) || feedLoading}
                   owned={[...ownedForBeat]}
                   onPoster={posterUser => {
                     // resolve the real producer row so the profile shows true

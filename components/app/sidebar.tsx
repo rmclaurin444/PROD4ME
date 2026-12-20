@@ -91,7 +91,7 @@ export function Sidebar({
         <FeedbackButton className="mt-3 w-full rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold text-left hover:bg-brand hover:text-brand-foreground" />
         <button
           onClick={onSignOut}
-          className="mt-3 w-full rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold"
+          className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold"
         >
           Sign out
         </button>
@@ -122,7 +122,7 @@ export function MobileNav({
         <button
           key={id}
           onClick={() => setView(id)}
-          className="flex flex-col items-center gap-1 text-[10px] font-bold"
+          className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold"
         >
           <span className="relative">
             <Icon size={19} />
@@ -135,12 +135,12 @@ export function MobileNav({
           <span>{label}</span>
         </button>
       ))}
-      <Link href="/studio" className="flex flex-col items-center gap-1 text-[10px] font-bold">
+      <Link href="/studio" className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold">
         <AudioLines size={19} />
         <span>Studio</span>
       </Link>
       {isAdmin && (
-        <Link href="/dev" className="flex flex-col items-center gap-1 text-[10px] font-bold">
+        <Link href="/dev" className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold">
           <FlaskConical size={19} />
           <span>Dev</span>
         </Link>

@@ -12,18 +12,70 @@
  *
  * The events deliberately leave 4 unseen beats per user carrying their
  * engaged tags — the signature stays testable (top-5 assertions).
+ *
+ * Checkout testing: set STRIPE_SANDBOX_ACCOUNT_ID to a Stripe sandbox
+ * connected-account id (with stripe_transfers active) to seed rec-producer-1
+ * ACTIVE. Unset leaves them NOT_STARTED and preserves any existing real account.
  */
+import { existsSync } from 'node:fs'
 import { prisma } from '../lib/prisma.ts'
 import bcrypt from 'bcryptjs'
 import { rebuildBeatVector, rebuildUserVector } from '../lib/recommendations/vectors.ts'
+
+const FIXTURE_AUDIO_KEY = 'rec/fixture.wav'
+const FAKE_STRIPE_ACCOUNT_ID = 'acct_dev_rec_producer_1'
+const SANDBOX_ACCOUNT_ENV = 'STRIPE_SANDBOX_ACCOUNT_ID'
+
+async function uploadFixtureAudio(): Promise<void> {
+  if (!process.env.R2_ENDPOINT && existsSync('.env.local')) {
+    try {
+      process.loadEnvFile('.env.local')
+    } catch {
+      // .env.local is optional
+    }
+  }
+  if (!process.env.R2_ENDPOINT || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+    console.warn('Skipping fixture audio upload: R2 storage is not configured')
+    return
+  }
+  try {
+    // Load storage after env setup: storage.ts snapshots R2 config at import.
+    const [{ BUCKET_AUDIO, putObject }, { makeSyntheticWav }] = await Promise.all([
+      import('../lib/storage.ts'),
+      import('../lib/dev-seed.ts'),
+    ])
+    const fixtureAudio = makeSyntheticWav(4242, 6)
+    await putObject(BUCKET_AUDIO, FIXTURE_AUDIO_KEY, fixtureAudio, 'audio/wav')
+    // Backfill the old key too so an existing local catalogue's presigned URLs play.
+    await putObject(BUCKET_AUDIO, 'rec/fixture.mp3', fixtureAudio, 'audio/wav')
+  } catch (err) {
+    console.warn(`Fixture audio upload failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
+function fixturePeaks(seed: number, bars = 128): number[] {
+  return Array.from({ length: bars }, (_, i) => {
+    const wave = 0.28 + 0.55 * Math.abs(Math.sin((i + seed * 13) * 0.27))
+    const pulse = i % 8 === 0 ? 0.12 : 0
+    return Math.round(Math.min(1, wave + pulse) * 1000) / 1000
+  })
+}
 
 const USER_PASSWORD = bcrypt.hashSync('password123', 10)
 
 const TAG_NAMES = ['rec-trap', 'rec-drill', 'rec-house', 'rec-techno', 'rec-ambient', 'rec-lofi']
 
 const PRODUCERS = [
-  { email: 'rec-producer-1@prod4me.dev', name: 'Rec Producer One', bio: 'Recommendation fixture producer.' },
-  { email: 'rec-producer-2@prod4me.dev', name: 'Rec Producer Two', bio: 'Recommendation fixture producer.' },
+  {
+    email: 'rec-producer-1@prod4me.dev',
+    name: 'Rec Producer One',
+    bio: 'Recommendation fixture producer.',
+  },
+  {
+    email: 'rec-producer-2@prod4me.dev',
+    name: 'Rec Producer Two',
+    bio: 'Recommendation fixture producer.',
+  },
 ]
 
 const USERS = [
@@ -59,13 +111,44 @@ function engagementSpecFor(userIndex: number, groupOffset: number): Spec {
 }
 
 export async function seedRecommendations(): Promise<void> {
+  // Preserve a real connected account across reseeds. Cleanup deletes the
+  // fixture users, so capture their Stripe state before deleting them.
+  const existingProducers = await prisma.user.findMany({
+    where: { email: { in: PRODUCERS.map(p => p.email) } },
+    select: { email: true, stripeAccountId: true, payoutsStatus: true },
+  })
+  const existingByEmail = new Map(existingProducers.map(p => [p.email, p]))
   await cleanup()
+
+  // Fixture audio used by all 30 recommendation beats. Upload once so every
+  // presigned audio URL resolves (previously beats pointed at a missing key).
+  await uploadFixtureAudio()
+
+  const sandboxAccountId = process.env[SANDBOX_ACCOUNT_ENV]?.trim() || null
+  if (!sandboxAccountId) {
+    console.warn(
+      `[seed] ${SANDBOX_ACCOUNT_ENV} is not set. rec-producer-1 will be NOT_STARTED with no Stripe account; ` +
+        'set it to a Stripe sandbox connected-account id to enable checkout in local testing.'
+    )
+  }
 
   // producers
   const producerIds: string[] = []
   let rIdx = 0
   for (const producer of PRODUCERS) {
     rIdx += 1
+    const existing = existingByEmail.get(producer.email)
+    const existingReal =
+      existing?.stripeAccountId && existing.stripeAccountId !== FAKE_STRIPE_ACCOUNT_ID
+        ? existing
+        : null
+    const stripeAccountId =
+      existingReal?.stripeAccountId ?? (rIdx === 1 ? sandboxAccountId : null)
+    const payoutsStatus = existingReal
+      ? existingReal.payoutsStatus
+      : stripeAccountId
+        ? ('ACTIVE' as const)
+        : ('NOT_STARTED' as const)
     const user = await prisma.user.upsert({
       where: { email: producer.email },
       update: {},
@@ -76,6 +159,9 @@ export async function seedRecommendations(): Promise<void> {
         password: USER_PASSWORD,
         role: 'PRODUCER',
         bio: producer.bio,
+        emailVerifiedAt: new Date(),
+        stripeAccountId,
+        payoutsStatus,
       },
     })
     producerIds.push(user.id)
@@ -97,7 +183,9 @@ export async function seedRecommendations(): Promise<void> {
       const beat = await prisma.beat.create({
         data: {
           title: `Rec Beat G${g}K${k}`,
-          audioKey: 'rec/fixture.mp3',
+          audioKey: FIXTURE_AUDIO_KEY,
+          durationSec: 6,
+          peaks: fixturePeaks(g * 5 + k),
           price: 19,
           bpm: 80 + g * 8,
           musicalKey: ['A minor', 'C minor', 'E minor', 'F# minor', 'G minor', 'B minor'][g]!,
@@ -127,6 +215,7 @@ export async function seedRecommendations(): Promise<void> {
         username: `rec_viewer_${u + 1}`,
         role: 'ARTIST',
         bio: 'Recommendation fixture artist.',
+        emailVerifiedAt: new Date(),
       },
     })
 

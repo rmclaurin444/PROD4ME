@@ -29,7 +29,7 @@ async function main() {
   for (const p of producers) {
     const user = await prisma.user.upsert({
       where: { email: p.email },
-      update: {},
+      update: { emailVerifiedAt: new Date() },
       create: {
         email: p.email,
         name: p.name,
@@ -38,6 +38,7 @@ async function main() {
         username: slugify(p.name).slice(0, 20),
         avatar: p.avatar,
         bio: p.bio,
+        emailVerifiedAt: new Date(),
       },
     })
     users[p.email] = user
@@ -56,6 +57,7 @@ async function main() {
         role: 'ARTIST',
         username: 'test_artist',
         bio: 'Artist on PROD4ME.',
+        emailVerifiedAt: new Date(),
         interests: {
           connectOrCreate: ['drill', 'dark trap'].map(name => ({
             where: { slug: slugify(name) },
@@ -68,6 +70,8 @@ async function main() {
       where: { slug: { in: ['drill', 'dark-trap'] } },
       data: { interestCount: { increment: 1 } },
     })
+  } else if (!existingArtist.emailVerifiedAt) {
+    await prisma.user.update({ where: { id: existingArtist.id }, data: { emailVerifiedAt: new Date() } })
   }
 
   const allTags = await prisma.tag.findMany()

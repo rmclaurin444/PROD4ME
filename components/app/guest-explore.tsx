@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
 import { Feed } from '@/components/app/feed'
-import { ThemeToggle } from '@/components/app/theme-toggle'
+import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { FeedbackButton } from '@/components/app/feedback'
 import type { ShapedBeat } from '@/lib/beats'
 
@@ -25,7 +25,7 @@ export type GuestLeaderRow = {
   streams: number
 }
 
-const SIGNUP_HREF = '/login?callbackUrl=%2Fexplore'
+const SIGNUP_HREF = `/login?callbackUrl=${encodeURIComponent('/explore')}`
 
 export function GuestExplore({
   beats,
@@ -45,27 +45,30 @@ export function GuestExplore({
   const signup = () => {
     window.location.href = SIGNUP_HREF
   }
+  const loginTo = (destination: string) => {
+    window.location.href = `/login?callbackUrl=${encodeURIComponent(destination)}`
+  }
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="flex items-center justify-between px-5 py-4 md:px-12">
-        <div className="flex items-center gap-2">
-          <div className="grid size-7 place-items-center rounded-md bg-brand text-brand-foreground">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur md:gap-3 md:px-12 md:py-4">
+        <Link href="/explore" className="flex shrink-0 items-center gap-1.5" aria-label="PROD4ME Explore home">
+          <div className="grid size-7 shrink-0 place-items-center rounded-md bg-brand text-brand-foreground">
             <Zap size={16} fill="currentColor" />
           </div>
-          <span className="text-xl font-black tracking-tighter">
+          <span className="text-lg font-black tracking-tighter md:text-xl">
             PROD<span className="text-brand">4</span>ME
           </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <FeedbackButton className="rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground" />
-          <Link href="/login" className="rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground hover:text-foreground">
+        </Link>
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
+          <ThemeToggleCompact variant="plain" />
+          <FeedbackButton className="hidden rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground sm:inline-flex" />
+          <Link href={SIGNUP_HREF} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground hover:text-foreground md:px-4">
             Log in
           </Link>
           <Link
             href="/signup"
-            className="rounded-xl bg-brand px-4 py-2 text-xs font-black text-brand-foreground"
+            className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
           >
             Sign up
           </Link>
@@ -111,8 +114,12 @@ export function GuestExplore({
             owned={[]}
             onNext={() => setIndex(i => Math.min(i + 1, filtered.length - 1))}
             onPrev={() => setIndex(i => Math.max(i - 1, 0))}
+            currentIndex={safeIndex}
+            totalCount={filtered.length}
+            detailHref={`/beats/${beat.id}`}
+            trackEngagement={false}
             isArtist={false}
-            onPoster={signup}
+            onPoster={() => loginTo(`/?user=${encodeURIComponent(beat.producer)}`)}
           />
         ) : (
           <div className="mx-auto max-w-md px-5 py-24 text-center">

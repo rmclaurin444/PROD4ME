@@ -405,6 +405,7 @@ export async function seedDevDataset(opts: SeedOptions): Promise<SeedSummary> {
         password,
         role: 'PRODUCER',
         bio: 'Dev seed producer.',
+        emailVerifiedAt: new Date(),
       },
     })
     producerIds.push(user.id)
@@ -528,6 +529,7 @@ export async function seedDevDataset(opts: SeedOptions): Promise<SeedSummary> {
           password,
           role: 'ARTIST',
           bio: 'Dev seed artist.',
+          emailVerifiedAt: new Date(),
           interests: { connect: interestIds.map(id => ({ id })) },
         },
       }))
@@ -641,6 +643,7 @@ export async function dumpAudioFile(
         password: bcrypt.hashSync('password123', 10),
         role: 'PRODUCER',
         bio: 'Drag-and-drop dump target.',
+        emailVerifiedAt: new Date(),
       },
     })
     producerId = dumper.id

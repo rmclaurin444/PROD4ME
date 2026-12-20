@@ -66,7 +66,7 @@ export default function LoginPage() {
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             className="input mt-2"
-            placeholder="you@example.com · username · +14045551234"
+            placeholder="you@gmail.com · username · +14045551234"
             aria-label="Email, username, or phone"
             required
           />
@@ -99,7 +99,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-4 text-center text-sm text-muted-foreground">
-        <Link href="/forgot" className="font-bold text-brand">
+        <Link href="/forgot" className="inline-flex min-h-6 items-center px-1 font-bold text-brand">
           Forgot password?
         </Link>
       </p>

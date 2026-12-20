@@ -33,7 +33,6 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false)
   const emailCheck = useEmailCheck()
 
-  const totalSteps = role === 'ARTIST' ? 3 : 2
   const stepNumber = step === 'details' ? 1 : step === 'role' ? 2 : 3
 
   // live username availability (debounced)
@@ -203,7 +202,7 @@ export default function SignUpPage() {
         <>
           <h1 className="text-2xl font-black">Create your account</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Step {stepNumber} of {totalSteps} — Your details
+            Step {stepNumber} — Your details
           </p>
 
           <div className="mt-6 flex flex-col gap-4">
@@ -230,10 +229,13 @@ export default function SignUpPage() {
                 aria-label="Username"
               />
             </label>
-            <span className="-mt-2 block text-xs font-semibold text-error">{usernameError}</span>
-            {usernameError === '' && usernameAvailable && (
-              <span className="-mt-2 block text-xs font-semibold text-success">Username available ✓</span>
-            )}
+            <div className="-mt-2 min-h-8 text-xs font-semibold" aria-live="polite">
+              {usernameError ? (
+                <span className="block text-error">{usernameError}</span>
+              ) : usernameAvailable ? (
+                <span className="block text-success">Username available ✓</span>
+              ) : null}
+            </div>
 
             <label className="text-xs font-bold text-muted-foreground">
               Phone (optional)
@@ -246,9 +248,9 @@ export default function SignUpPage() {
                 aria-label="Phone"
               />
             </label>
-            {phoneError && (
-              <span className="-mt-2 block text-xs font-semibold text-error">{phoneError}</span>
-            )}
+            <div className="-mt-2 min-h-8 text-xs font-semibold text-error" aria-live="polite">
+              {phoneError}
+            </div>
 
             <label className="text-xs font-bold text-muted-foreground">
               Email
@@ -261,19 +263,20 @@ export default function SignUpPage() {
                 }}
                 onBlur={() => void emailCheck.check(email)}
                 className="input mt-2"
-                placeholder="you@example.com"
+                placeholder="you@gmail.com"
                 aria-label="Email"
               />
             </label>
-            <EmailCheckHint
-              hint={emailCheck.hint}
-              className="-mt-2"
-              onUseSuggestion={suggestion => {
-                setEmail(suggestion)
-                emailCheck.clear()
-                setError('')
-              }}
-            />
+            <div className="-mt-2 min-h-4">
+              <EmailCheckHint
+                hint={emailCheck.hint}
+                onUseSuggestion={suggestion => {
+                  setEmail(suggestion)
+                  emailCheck.clear()
+                  setError('')
+                }}
+              />
+            </div>
 
             <label className="text-xs font-bold text-muted-foreground">
               Password
@@ -349,14 +352,14 @@ export default function SignUpPage() {
               setStep('details')
               setError('')
             }}
-            className="mb-4 flex items-center gap-2 text-sm font-bold text-muted-foreground"
+            className="mb-4 inline-flex min-h-6 items-center gap-2 py-1 text-sm font-bold text-muted-foreground"
           >
             <ChevronLeft size={18} /> Back
           </button>
 
           <h1 className="text-2xl font-black">Choose your role</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Step {stepNumber} of {totalSteps} — This decides your tools. It can&apos;t be changed
+            Step {stepNumber} — This decides your tools. It can&apos;t be changed
             later.
           </p>
 
@@ -427,7 +430,7 @@ export default function SignUpPage() {
             disabled={!role}
             className="mt-6 w-full rounded-xl bg-brand px-4 py-3 text-sm font-black text-brand-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {role === 'ARTIST' ? 'Continue' : 'Create account'}
+            {role === 'PRODUCER' ? 'Create account' : 'Continue'}
           </button>
 
           {!role && (
@@ -445,14 +448,14 @@ export default function SignUpPage() {
               setStep('role')
               setError('')
             }}
-            className="mb-4 flex items-center gap-2 text-sm font-bold text-muted-foreground"
+            className="mb-4 inline-flex min-h-6 items-center gap-2 py-1 text-sm font-bold text-muted-foreground"
           >
             <ChevronLeft size={18} /> Back
           </button>
 
           <h1 className="text-2xl font-black">What genres are you into?</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Step {stepNumber} of {totalSteps} — Up to {MAX_GENRES}. This shapes
+            Step {stepNumber} — Up to {MAX_GENRES}. This shapes
             your Discover feed. You can change these later from your profile.
           </p>
 

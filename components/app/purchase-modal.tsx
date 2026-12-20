@@ -45,22 +45,26 @@ async function waitForStripeJs(): Promise<StripeCtor> {
   throw new Error('Stripe.js failed to load')
 }
 
-/** Checkout Studio appearance, passed to initCheckoutFormSdk. */
-const APPEARANCE = {
-  theme: 'stripe',
-  labels: 'auto',
-  inputs: 'spaced',
-  variables: {
-    borderRadius: '4px',
-    colorBackground: '#ffffff',
-    colorDanger: '#df1b41',
-    colorPrimary: '#0570de',
-    colorSuccess: '#00c853',
-    colorText: '#30313d',
-    fontFamily: 'default',
-    fontSizeBase: '16px',
-    spacingUnit: '4px',
-  },
+/** Checkout Studio appearance, derived from the app's active colour mode. */
+function checkoutAppearance() {
+  const dark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  return {
+    theme: dark ? 'night' : 'stripe',
+    labels: 'auto',
+    inputs: 'spaced',
+    variables: {
+      borderRadius: '4px',
+      colorBackground: dark ? '#0f0f0f' : '#ffffff',
+      colorDanger: dark ? '#fca5a5' : '#df1b41',
+      colorPrimary: '#0570de',
+      colorSuccess: dark ? '#4ade80' : '#00c853',
+      colorText: dark ? '#ffffff' : '#30313d',
+      fontFamily: 'default',
+      fontSizeBase: '16px',
+      spacingUnit: '4px',
+    },
+  }
 }
 
 export type PurchaseMode = 'buy' | 'offer'
@@ -150,7 +154,10 @@ export function PurchaseModal({
       const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
       if (!publishableKey) throw new Error('Stripe publishable key is not configured')
       const stripe = StripeJs(publishableKey)
-      const sdk = await stripe.initCheckoutFormSdk({ clientSecret: data.client_secret, appearance: APPEARANCE })
+      const sdk = await stripe.initCheckoutFormSdk({
+        clientSecret: data.client_secret,
+        appearance: checkoutAppearance(),
+      })
       setPaymentSdk(sdk)
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Could not start checkout')

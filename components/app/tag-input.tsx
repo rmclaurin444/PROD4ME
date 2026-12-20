@@ -128,7 +128,7 @@ export function TagInput({
               type="button"
               onClick={() => removeTag(tag)}
               aria-label={`Remove tag ${tag}`}
-              className="hover:text-foreground"
+              className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-brand/10 hover:text-foreground"
             >
               <X size={12} />
             </button>
@@ -143,7 +143,7 @@ export function TagInput({
           placeholder={value.length >= max ? 'Tag limit reached' : placeholder}
           disabled={value.length >= max}
           aria-label="Add a tag"
-          className="min-w-32 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+          className="min-h-6 min-w-32 flex-1 bg-transparent py-0.5 text-sm font-semibold outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         />
       </div>
 

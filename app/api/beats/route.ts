@@ -233,7 +233,10 @@ export async function POST(request: Request) {
       console.warn('rebuildBeatVector failed for', beat.id, err)
     )
 
-    return NextResponse.json({ beat }, { status: 201 })
+    return NextResponse.json(
+      { beat: { ...beat, producer: { ...beat.producer, stripeAccountId: undefined } } },
+      { status: 201 }
+    )
   } catch (error) {
     console.error('Beat create error:', error)
     return NextResponse.json({ error: 'Could not save beat' }, { status: 500 })

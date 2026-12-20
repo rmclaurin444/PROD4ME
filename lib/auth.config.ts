@@ -5,7 +5,7 @@ import type { NextAuthConfig } from 'next-auth'
  * proxy matcher (proxy.ts) and guard themselves, but the public ones are
  * listed here too so the allowlist is in one place.
  */
-const PUBLIC_PATHS = ['/terms', '/privacy', '/explore', '/api/health', '/api/media/', '/robots.txt', '/opengraph-image', '/icon.svg']
+const PUBLIC_PATHS = ['/', '/terms', '/privacy', '/explore', '/beats/', '/api/health', '/api/media/', '/robots.txt', '/opengraph-image', '/icon.svg']
 
 export const authConfig = {
   // Railway (like any reverse proxy) forwards the public host in
@@ -63,7 +63,9 @@ export const authConfig = {
         return true
       }
 
-      if (PUBLIC_PATHS.some(path => pathname === path || (path.endsWith('/') && pathname.startsWith(path)))) {
+      if (PUBLIC_PATHS.some(path =>
+        path === '/' ? pathname === '/' : pathname === path || (path.endsWith('/') && pathname.startsWith(path))
+      )) {
         return true
       }
 

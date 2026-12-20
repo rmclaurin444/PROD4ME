@@ -1,5 +1,6 @@
 import { prisma } from './prisma.ts'
 import { publicUrl, BUCKET_ARTWORK } from './storage.ts'
+import { acceptsPayments } from './payouts.ts'
 import type { ShapedBeat } from './beats.ts'
 
 export type ShapedPlaylist = {
@@ -24,7 +25,7 @@ export async function getProducerPlaylists(producerId: string): Promise<ShapedPl
       beats: {
         orderBy: [{ playlistPosition: 'asc' }, { createdAt: 'asc' }],
         include: {
-          producer: { select: { name: true, payoutsStatus: true } },
+          producer: { select: { name: true, stripeAccountId: true, payoutsStatus: true } },
           tags: { select: { name: true } },
           _count: { select: { licenses: true } },
         },
@@ -64,7 +65,7 @@ export async function getProducerPlaylists(producerId: string): Promise<ShapedPl
         peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
         // playlist views never autoplay — the presigned preview URL is not needed
         audioUrl: '',
-        producerAcceptsPayments: beat.producer.payoutsStatus === 'ACTIVE',
+        producerAcceptsPayments: acceptsPayments(beat.producer),
       })),
       ),
     }))

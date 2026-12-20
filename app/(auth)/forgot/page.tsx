@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               className="input mt-2"
-              placeholder="you@example.com"
+              placeholder="you@gmail.com"
               aria-label="Email"
               required
             />

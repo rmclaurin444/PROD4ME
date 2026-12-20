@@ -130,15 +130,15 @@ export default function VerifyPendingPage() {
         <div className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand">
           <MailWarning size={22} />
         </div>
-        <button onClick={() => void signOut({ callbackUrl: '/login' })} className="text-xs font-bold text-muted-foreground hover:text-foreground">
+        <button onClick={() => void signOut({ callbackUrl: '/login' })} className="inline-flex min-h-6 items-center px-1 text-xs font-bold text-muted-foreground hover:text-foreground">
           Sign out
         </button>
       </div>
 
       <h1 className="mt-4 text-2xl font-black">Verify your email</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        We sent a link to <b className="text-foreground">{email ?? 'your email'}</b>. Verify to
-        unlock purchasing and the Studio — everything else works without it.
+        We sent a link to <b className="text-foreground">{email ?? 'your email'}</b>. Verify your
+        email to purchase beats and use the Studio. You can keep browsing without verifying.
       </p>
 
       <div className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-surface-2/50 p-4">
@@ -183,7 +183,7 @@ export default function VerifyPendingPage() {
       {!wrongEmail ? (
         <button
           onClick={() => setWrongEmail(true)}
-          className="mt-3 w-full text-center text-xs font-bold text-muted-foreground hover:text-foreground"
+          className="mt-3 inline-flex min-h-6 w-full items-center justify-center py-1 text-center text-xs font-bold text-muted-foreground hover:text-foreground"
         >
           Wrong email?
         </button>
@@ -191,7 +191,7 @@ export default function VerifyPendingPage() {
         <div className="mt-4 rounded-2xl border border-border bg-surface-2/50 p-4">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-muted-foreground">Change email</p>
-            <button onClick={() => setWrongEmail(false)} aria-label="Cancel email change">
+            <button onClick={() => setWrongEmail(false)} aria-label="Cancel email change" className="grid size-6 place-items-center rounded-full hover:bg-surface-2">
               <X size={14} />
             </button>
           </div>

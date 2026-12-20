@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bookmark, Heart, MessageCircle, Play, Plus, RotateCw, Share2, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, Play, Plus, RotateCw, Share2, Volume2, VolumeX, X } from 'lucide-react'
 import { Avatar, TagPills } from '@/components/app/ui'
 import { formatCount } from '@/components/app/data'
 import { BeatCover } from '@/components/app/beat-cover'
@@ -74,7 +74,15 @@ export function Feed({
   owned,
   onNext,
   onPrev,
+  currentIndex,
+  totalCount,
+  hasNext,
+  detailHref,
   isArtist,
+  isProducer = false,
+  emailUnverified = false,
+  onResendVerification,
+  resendingVerification = false,
   onPoster,
   feedMode = 'foryou',
   onModeChange,
@@ -87,6 +95,7 @@ export function Feed({
   refreshing = false,
   canPullToRefresh = false,
   previewMode = false,
+  trackEngagement = true,
 }: {
   beat: any
   tag: string | null
@@ -110,7 +119,19 @@ export function Feed({
   onNext: () => void
   /** wheel-up / swipe-down navigation (Prompt 12 back-scroll + preview) */
   onPrev?: () => void
+  /** Optional visible navigation controls (guest explore + signed-in feed). */
+  currentIndex?: number
+  totalCount?: number
+  /** Override Next disabled state for paginated feeds (more pages may exist). */
+  hasNext?: boolean
+  /** Optional link to a public beat detail page. */
+  detailHref?: string
   isArtist: boolean
+  isProducer?: boolean
+  /** Prompt 7: unverified artists need a verification reminder + resend action. */
+  emailUnverified?: boolean
+  onResendVerification?: () => void
+  resendingVerification?: boolean
   onPoster: (producer: { producerId: string }) => void
   /** Prompt 13: which feed tab is active — drives the tabs UI + tracking */
   feedMode?: 'foryou' | 'following'
@@ -133,6 +154,8 @@ export function Feed({
    * hands in no-op handlers; the gates below keep events/tags/share inert).
    */
   previewMode?: boolean
+  /** Prompt 24: guests must not POST engagement events (endpoint returns 401). */
+  trackEngagement?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const [shareMenuOpen, setShareMenuOpen] = useState(false)
@@ -238,6 +261,13 @@ export function Feed({
     setDirection('prev')
     onPrev?.()
   }
+  const showNav =
+    typeof currentIndex === 'number' && (typeof totalCount !== 'number' || totalCount > 1)
+  const hasPrev = currentIndex === undefined || currentIndex > 0
+  const nextEnabled =
+    typeof hasNext === 'boolean'
+      ? hasNext
+      : currentIndex === undefined || totalCount === undefined || currentIndex < totalCount - 1
 
   // ---- double-tap (or double-click) to like, TikTok-style ------------------
   // Always LIKES — it never un-likes (the heart button is the toggle), so an
@@ -335,7 +365,7 @@ export function Feed({
     const t = a?.currentTime ?? 0
     setCurrentTime(t)
 
-    if (previewMode) return
+    if (previewMode || !trackEngagement) return
     if (!d || !Number.isFinite(d) || d <= 0) return
     if (t >= d / 2 && !firedPlay50.current) {
       firedPlay50.current = true
@@ -399,7 +429,7 @@ export function Feed({
           disabled={refreshing}
           aria-label="Refresh feed"
           title="Refresh feed"
-          className="absolute right-5 top-20 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-black text-white backdrop-blur transition disabled:opacity-60"
+          className="absolute right-5 top-32 z-20 flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-black text-white backdrop-blur transition disabled:opacity-60 md:top-20"
         >
           <RotateCw size={13} className={refreshing ? 'animate-spin' : ''} />
           {refreshing ? 'Refreshing…' : 'Refresh feed'}
@@ -410,7 +440,7 @@ export function Feed({
           artwork (white + shadow, the Prompt 3 overlay exception). Hidden
           while a tag filter is active (the chip takes over). */}
       {onModeChange && !tag && (
-        <div className="absolute left-1/2 top-5 z-20 flex -translate-x-1/2 items-center gap-6">
+        <div className="absolute left-1/2 top-20 z-20 flex -translate-x-1/2 items-center gap-6 md:top-5">
           {(['following', 'foryou'] as const).map(mode => (
             <button
               key={mode}
@@ -435,7 +465,7 @@ export function Feed({
 
       {/* Prompt 12: pull-to-release indicator */}
       {pullReady && (
-        <div className="absolute inset-x-0 top-16 z-20 flex justify-center">
+        <div className="absolute inset-x-0 top-28 z-20 flex justify-center md:top-16">
           <span className="flex items-center gap-2 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-xs font-black text-white backdrop-blur">
             <RotateCw size={12} /> Release to refresh
           </span>
@@ -443,9 +473,13 @@ export function Feed({
       )}
 
       {tag && (
-        <div className="absolute left-5 top-20 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-sm font-black text-white backdrop-blur">
+        <div className="absolute left-5 top-32 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-sm font-black text-white backdrop-blur md:top-20">
           #{tag.replaceAll(' ', '')}
-          <button onClick={onClear} aria-label="Back to all beats">
+          <button
+            onClick={onClear}
+            aria-label="Back to all beats"
+            className="grid size-6 place-items-center rounded-full hover:bg-white/15"
+          >
             <X size={14} />
           </button>
         </div>
@@ -486,7 +520,7 @@ export function Feed({
           (250ms; disabled by prefers-reduced-motion in globals.css) */}
       <div
         key={beat.id}
-        className={`relative z-10 flex w-full items-end gap-5 px-5 pb-28 pt-24 md:px-12 ${
+        className={`relative z-10 flex w-full items-end gap-5 px-5 pb-28 pt-32 md:px-12 md:pt-24 ${
           direction === 'next' ? 'feed-slide-next' : direction === 'prev' ? 'feed-slide-prev' : ''
         }`}
       >
@@ -535,44 +569,112 @@ export function Feed({
             </div>
           </div>
 
-          <h1 className="text-5xl font-black tracking-tighter text-white md:text-7xl">{beat.title}</h1>
+          <h1 className="text-5xl font-black tracking-tighter text-white md:text-7xl">
+            {detailHref ? (
+              <Link href={detailHref} className="underline-offset-4 hover:underline">
+                {beat.title}
+              </Link>
+            ) : (
+              beat.title
+            )}
+          </h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
             <TagPills
               tags={beat.tags}
               onTag={tagName => {
                 if (previewMode) return
-                trackEvent(beat.id, 'TAG_TAP')
+                if (trackEngagement) trackEvent(beat.id, 'TAG_TAP')
                 onTag(tagName)
               }}
             />
-            {beat.bpm && <span className="rounded-md bg-white/15 px-2 py-1">{beat.bpm} BPM</span>}
+            {beat.bpm && <span className="rounded-md bg-black/75 px-2 py-1 text-white">{beat.bpm} BPM</span>}
             {beat.musicalKey && (
-              <span className="rounded-md bg-white/15 px-2 py-1">{beat.musicalKey}</span>
+              <span className="rounded-md bg-black/75 px-2 py-1 text-white">{beat.musicalKey}</span>
             )}
-            <span className="text-white/60">
-              {beat.price === 0 ? (
-                <span className="rounded-full bg-brand px-2 py-1 font-black text-brand-foreground">FREE</span>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              {detailHref ? (
+                <Link
+                  href={detailHref}
+                  className="inline-flex min-h-6 items-center rounded-md bg-black/75 px-2 py-1 text-white underline-offset-2 hover:underline"
+                >
+                  {beat.price === 0 ? (
+                    <span className="rounded-full bg-brand px-2 py-0.5 font-black text-brand-foreground">FREE</span>
+                  ) : (
+                    `from $${beat.price}`
+                  )}
+                </Link>
+              ) : beat.price === 0 ? (
+                <span className="inline-flex min-h-6 items-center rounded-md bg-black/75 px-2 py-1 text-white">
+                  <span className="rounded-full bg-brand px-2 py-0.5 font-black text-brand-foreground">FREE</span>
+                </span>
               ) : (
-                `from $${beat.price}`
+                <span className="inline-flex min-h-6 items-center rounded-md bg-black/75 px-2 py-1 text-white">
+                  from ${beat.price}
+                </span>
               )}
               {beat.exclusivePriceCents !== null && !beat.exclusiveSold && (
-                <span className="ml-2 rounded-md bg-white/15 px-2 py-1">
+                <span className="rounded-md bg-black/75 px-2 py-1 text-white">
                   Exclusive {formatMoney(beat.exclusivePriceCents)}
                 </span>
               )}
             </span>
             {beat.exclusiveSold && (
-              <span className="rounded-md bg-error/25 px-2 py-1 font-black text-error">
+              <span className="rounded-md bg-black/75 px-2 py-1 font-black text-red-300">
                 EXCLUSIVE: SOLD
               </span>
             )}
             {beat.licenseCount > 0 && (
-              <span className="rounded-md bg-white/15 px-2 py-1 text-white/80">
+              <span className="rounded-md bg-black/75 px-2 py-1 text-white">
                 Licensed to {beat.licenseCount} artist{beat.licenseCount === 1 ? '' : 's'}
               </span>
             )}
           </div>
+
+          {detailHref && (
+            <Link
+              href={detailHref}
+              className="mt-3 inline-flex min-h-6 items-center gap-1.5 rounded-md bg-black/70 px-2 py-1 text-xs font-bold text-white underline underline-offset-2 hover:bg-black/85"
+            >
+              View license options and terms →
+            </Link>
+          )}
+
+          {showNav && (
+            <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Beat navigation">
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={!hasPrev}
+                aria-label="Previous beat"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/30 bg-black/90 px-3 py-2 text-xs font-black text-white backdrop-blur transition hover:bg-black disabled:cursor-not-allowed disabled:border-white/20 disabled:bg-black/90 disabled:text-white/75"
+              >
+                <ChevronLeft size={16} /> Previous
+              </button>
+              <span
+                className="min-w-16 rounded-md bg-black/75 px-2 py-1 text-center text-xs font-black tabular-nums text-white"
+                aria-live="polite"
+                aria-label={
+                  typeof totalCount === 'number'
+                    ? `Beat ${(currentIndex ?? 0) + 1} of ${totalCount}`
+                    : `Beat ${(currentIndex ?? 0) + 1}`
+                }
+              >
+                {typeof totalCount === 'number'
+                  ? `${(currentIndex ?? 0) + 1} / ${totalCount}`
+                  : `Beat ${(currentIndex ?? 0) + 1}`}
+              </span>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!nextEnabled}
+                aria-label="Next beat"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/30 bg-black/90 px-3 py-2 text-xs font-black text-white backdrop-blur transition hover:bg-black disabled:cursor-not-allowed disabled:border-white/20 disabled:bg-black/90 disabled:text-white/75"
+              >
+                Next <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
 
           <Waveform
             peaks={beat.peaks ?? fallbackPeaks}
@@ -599,7 +701,7 @@ export function Feed({
               {soundOn ? <Volume2 size={24} /> : <VolumeX size={24} />}
             </span>
             <span className="text-[11px] font-bold text-white/90">
-              {audioFailed ? 'No audio' : soundOn ? 'Sound on' : 'Muted'}
+              {audioFailed ? 'Preview unavailable' : soundOn ? 'Sound on' : 'Muted'}
             </span>
           </button>
 
@@ -675,8 +777,23 @@ export function Feed({
             )}
           </div>
 
-          {isArtist && (
+          {isArtist ? (
             <div className="mt-1 flex flex-col items-center gap-1.5">
+              {emailUnverified && (
+                <div className="flex max-w-[12rem] flex-col items-center gap-1.5 rounded-xl border border-amber-300/50 bg-black/75 px-3 py-2 text-center text-xs font-semibold leading-snug text-white">
+                  <span>Verify your email to buy licenses.</span>
+                  {onResendVerification && (
+                    <button
+                      type="button"
+                      onClick={onResendVerification}
+                      disabled={resendingVerification}
+                      className="min-h-6 rounded-full bg-white px-3 py-1 text-[11px] font-black text-black disabled:opacity-60"
+                    >
+                      {resendingVerification ? 'Sending…' : 'Resend email'}
+                    </button>
+                  )}
+                </div>
+              )}
               {beat.exclusiveSold ? (
                 <span className="rounded-full px-3 py-2 text-[10px] font-black text-error">
                   SOLD
@@ -717,20 +834,20 @@ export function Feed({
                   <button
                     onClick={onBuy}
                     disabled={beat.producerAcceptsPayments === false}
-                    className="rounded-full bg-white px-3 py-2 text-[10px] font-black text-black disabled:opacity-40"
+                    className="rounded-full bg-white px-3 py-2 text-xs font-black text-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-800"
                   >
                     BUY NOW
                   </button>
                   <button
                     onClick={onOffer}
                     disabled={beat.producerAcceptsPayments === false}
-                    className="rounded-full border border-white/25 px-3 py-2 text-[10px] font-black text-white disabled:opacity-40"
+                    className="rounded-full border border-white/25 bg-black/70 px-3 py-2 text-xs font-black text-white hover:bg-black/85 disabled:cursor-not-allowed disabled:border-white/40 disabled:bg-black/90 disabled:text-white/75"
                   >
                     MAKE OFFER
                   </button>
                   {beat.producerAcceptsPayments === false && (
                     // Prompt 17: the price still shows; buying waits for the producer's payouts
-                    <span className="max-w-[9rem] rounded-xl bg-surface/90 px-2.5 py-1.5 text-center text-[9px] font-bold leading-tight text-muted-foreground">
+                    <span className="max-w-[11rem] rounded-xl border border-white/20 bg-black/70 px-3 py-2 text-center text-xs font-semibold leading-snug text-white">
                       {NOT_ACCEPTING_PAYMENTS_NOTE}
                     </span>
                   )}
@@ -745,7 +862,13 @@ export function Feed({
                 </>
               )}
             </div>
-          )}
+          ) : isProducer && !isOwnBeat ? (
+            <div className="mt-1 flex flex-col items-center gap-1.5">
+              <span className="max-w-[11rem] rounded-xl border border-white/20 bg-black/70 px-3 py-2 text-center text-xs font-semibold leading-snug text-white">
+                Only artist accounts can buy licenses
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

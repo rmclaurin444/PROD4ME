@@ -71,6 +71,7 @@ export default async function Page() {
         email: user.email,
         role: user.role,
         bio: user.bio,
+        emailVerified: user.emailVerifiedAt !== null,
         banner: bannerUrl ?? user.banner,
         theme: user.theme,
         avatar: avatarUrl ?? user.avatar,

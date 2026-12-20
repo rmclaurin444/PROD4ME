@@ -103,7 +103,7 @@ export function UserSearch({
           placeholder={placeholder}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- modal search box
           autoFocus={autoFocus}
-          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="min-h-6 w-full bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
         />
         {loading && <Loader2 size={14} className="animate-spin text-muted-foreground" />}
       </div>

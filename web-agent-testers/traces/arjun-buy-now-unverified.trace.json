@@ -1,0 +1,366 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-buy-now-unverified",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\025.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Sign up"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\026.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Name"
+        },
+        "text": "Arjun Two"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\027.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "arjuntest77"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\028.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "Email"
+        },
+        "text": "arjun.two77@gmail.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\029.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "Password"
+        },
+        "text": "Testpass123!"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\031.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Confirm password"
+        },
+        "text": "Testpass123!"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\032.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\033.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\034.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Artist Discover beats, save favorites, link your music."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\035.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\036.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\038.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Continue browsing without verifying"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\040.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\041.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\042.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\043.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\044.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\045.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\047.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "BUY NOW"
+        }
+      },
+      "checkpoints": [],
+      "intent": "buy now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\048.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s21-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "BUY NOW"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\049.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "BUY NOW"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\051.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Non-exclusive One-time license $19"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\052.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Pay with card"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s24-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Verify your email to purchase"
+            }
+          }
+        }
+      ],
+      "intent": "pay",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\053.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T22:06:52.387Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

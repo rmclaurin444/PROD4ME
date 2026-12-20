@@ -1,0 +1,16 @@
+{
+  "persona": "arjun",
+  "device": "Galaxy S24",
+  "engine": "chromium",
+  "locale": "en-IN",
+  "site": "http://localhost:3000",
+  "started": "2026-12-19T21:57:24.740Z",
+  "ended": "2026-12-19T22:06:53.852Z",
+  "commands": 63,
+  "screenshots": 54,
+  "failed": 4,
+  "paths": [
+    "signup-to-buy",
+    "buy-now-unverified"
+  ]
+}

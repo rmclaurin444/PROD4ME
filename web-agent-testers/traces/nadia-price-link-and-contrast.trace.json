@@ -1,0 +1,88 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-price-link-and-contrast",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\007.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "link",
+              "name": "from $19"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Previous beat"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\008.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "from $19"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\011.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T23:35:50.105Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

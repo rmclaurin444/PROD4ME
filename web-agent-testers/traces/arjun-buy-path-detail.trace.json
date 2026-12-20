@@ -1,0 +1,103 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-buy-path-detail",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "from $19"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Previous beat"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "View license options and terms →"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\004.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\005.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in to buy or make an offer"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\007.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T23:35:32.219Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

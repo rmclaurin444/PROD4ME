@@ -1,0 +1,109 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-browse-and-buy",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/explore"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "heading",
+          "name": "Rec Beat G5K4"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open the beat",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "from $19"
+        }
+      },
+      "checkpoints": [],
+      "intent": "see price / buy",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "from $19"
+        }
+      },
+      "checkpoints": [],
+      "intent": "no buy option, try sign up",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "RE rec_producer_1 beat · 0 streams"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open producer to find a buy option",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\006.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T21:57:47.970Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

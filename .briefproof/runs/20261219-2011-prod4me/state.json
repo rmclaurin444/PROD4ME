@@ -1,0 +1,825 @@
+{
+  "project": "prod4me",
+  "mode": "ask",
+  "stage": "done",
+  "kind": "check",
+  "stages": [
+    {
+      "id": "preflight",
+      "label": "Preflight"
+    },
+    {
+      "id": "manifest",
+      "label": "Manifest"
+    },
+    {
+      "id": "accept",
+      "label": "Acceptance"
+    },
+    {
+      "id": "done",
+      "label": "Done"
+    }
+  ],
+  "startedAt": 1797729107901,
+  "updatedAt": 1797731683986,
+  "requirements": [
+    {
+      "id": "R01",
+      "quote": "A signed-in artist with a verified email can press BUY NOW on a beat whose producer has a real Stripe sandbox account, press \"Pay with card\", and see Stripe's payment form.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/purchase-modal.tsx",
+        "app/api/checkout/route.ts",
+        "app/layout.tsx"
+      ],
+      "note": "dev, artist@test.com on Rec Beat G5K0: BUY NOW opens the modal, Pay with card shows Stripe iframe with Contact information, Email, Card, Total due $19.00, Pay"
+    },
+    {
+      "id": "R02",
+      "quote": "On a freshly seeded database that artist and that producer exist without any manual database edit.",
+      "status": "done",
+      "files": [
+        "prisma/seed.mjs",
+        "scripts/seed-recommendations.ts"
+      ],
+      "note": "new database, documented commands, artist login works and rec-producer-1 has an acct_ id and is ACTIVE, no SQL edit"
+    },
+    {
+      "id": "R03",
+      "quote": "The Stripe sandbox account id for the seeded producer is read from an environment variable",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        ".env.example"
+      ],
+      "note": "STRIPE_SANDBOX_ACCOUNT_ID; set gives acct_/ACTIVE, empty gives NULL"
+    },
+    {
+      "id": "R04",
+      "quote": "does not appear in the source code.",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        ".env.example"
+      ],
+      "note": "grep for the real value outside the env files finds 0 files"
+    },
+    {
+      "id": "R05",
+      "quote": "When that environment variable is not set, the seeded producer does not accept payments",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        "lib/payouts.ts"
+      ],
+      "note": "seeded with it empty, NULL/NOT_STARTED"
+    },
+    {
+      "id": "R06",
+      "quote": "BUY NOW on their beats is disabled.",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        "lib/payouts.ts",
+        "components/app/feed.tsx"
+      ],
+      "note": "dev, disabled on all 10 beats viewed"
+    },
+    {
+      "id": "R07",
+      "quote": "Running the seed again never replaces or clears a real Stripe account id that is already in the database.",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts"
+      ],
+      "note": "reseeded with a different value, id kept; reseeded with the value empty, id and ACTIVE kept"
+    },
+    {
+      "id": "R08",
+      "quote": "A beat only shows BUY NOW as enabled when its producer has both a Stripe account id and active payouts.",
+      "status": "partial",
+      "files": [
+        "lib/payouts.ts",
+        "lib/beats.ts",
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx",
+        "scripts/payouts.test.ts"
+      ],
+      "note": "correct in a fresh tab. In prod*, after payouts were removed, a reload in the same tab still showed BUY NOW enabled, because the feed is restored from sessionStorage for up to 30 minutes"
+    },
+    {
+      "id": "R09",
+      "quote": "If Stripe does not recognise the producer's account, checkout responds with status 409",
+      "status": "done",
+      "files": [
+        "app/api/checkout/route.ts",
+        "components/app/purchase-modal.tsx"
+      ],
+      "note": "dev, fake acct_ id, 409"
+    },
+    {
+      "id": "R10",
+      "quote": "the buyer reads that the producer is still finishing their payout setup.",
+      "status": "done",
+      "files": [
+        "app/api/checkout/route.ts",
+        "components/app/purchase-modal.tsx"
+      ],
+      "note": "modal shows \"The producer is still finishing their payout setup — try again soon.\""
+    },
+    {
+      "id": "R11",
+      "quote": "An artist whose email is not verified is told to verify it before they press \"Pay with card\".",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx",
+        "app/(auth)/verify-pending/page.tsx"
+      ],
+      "note": "dev, feed shows \"Verify your email to buy licenses.\"; BUY NOW goes to /verify-pending"
+    },
+    {
+      "id": "R12",
+      "quote": "From that message the artist can resend the verification email in one click.",
+      "status": "partial",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx",
+        "app/(auth)/verify-pending/page.tsx",
+        "lib/email.ts"
+      ],
+      "note": "one click on \"Resend email\" returned 200 and the server logged the email with its link. Email is off, so real delivery was not tried"
+    },
+    {
+      "id": "R13",
+      "quote": "The checkout endpoint still refuses a buyer whose email is not verified.",
+      "status": "done",
+      "files": [
+        "lib/auth-guards.ts",
+        "app/api/checkout/route.ts"
+      ],
+      "note": "POST /api/checkout, 403 EMAIL_UNVERIFIED"
+    },
+    {
+      "id": "R14",
+      "quote": "A buyer can pay without entering a phone number, or a hint beside the payment form tells them which box to untick.",
+      "status": "partial",
+      "files": [
+        "app/api/checkout/route.ts",
+        "components/app/purchase-modal.tsx"
+      ],
+      "note": "no phone field; a 4242 payment succeeded in a 1400px-high window. In a 1280x900 window, choosing Card pushes Stripe's Pay button to y=1098. The modal does not scroll by wheel or Tab, so it cannot be clicked"
+    },
+    {
+      "id": "R15",
+      "quote": "In dark mode, the labels \"Contact information\", \"Email\", \"Payment method\" and \"Total due\" in Stripe's form have a contrast of at least 4.5:1.",
+      "status": "done",
+      "files": [
+        "components/app/purchase-modal.tsx",
+        "app/globals.css"
+      ],
+      "note": "all four labels white on #0f0f0f, about 19:1"
+    },
+    {
+      "id": "R16",
+      "quote": "In light mode, those same labels also have a contrast of at least 4.5:1.",
+      "status": "done",
+      "files": [
+        "components/app/purchase-modal.tsx",
+        "app/globals.css"
+      ],
+      "note": "all four labels #30313d on #f5f5f5, about 11.8:1"
+    },
+    {
+      "id": "R17",
+      "quote": "A signed-in producer looking at another producer's beat in the feed reads that only artist accounts can buy licenses.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "dev, \"Only artist accounts can buy licenses\" shown"
+    },
+    {
+      "id": "R18",
+      "quote": "A signed-in producer sees that same message on the beat's own page",
+      "status": "done",
+      "files": [
+        "app/beats/[id]/page.tsx"
+      ],
+      "note": "dev, shown"
+    },
+    {
+      "id": "R19",
+      "quote": "no link offering to buy.",
+      "status": "done",
+      "files": [
+        "app/beats/[id]/page.tsx"
+      ],
+      "note": "0 links in the license panel"
+    },
+    {
+      "id": "R20",
+      "quote": "A producer does not see that message on their own beats in the feed.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "rec-producer-1 on own beat, 0 occurrences"
+    },
+    {
+      "id": "R21",
+      "quote": "The checkout endpoint still refuses producers.",
+      "status": "done",
+      "files": [
+        "app/api/checkout/route.ts"
+      ],
+      "note": "403"
+    },
+    {
+      "id": "R22",
+      "quote": "Opening `/?open=beat&id=<beat id>` while signed in shows exactly that beat.",
+      "status": "broken",
+      "files": [
+        "components/app/app-shell.tsx",
+        "lib/feed-deep-link.ts",
+        "app/api/beats/route.ts",
+        "lib/beats.ts",
+        "scripts/deep-link.test.ts"
+      ],
+      "note": "next dev: 7 of 7 fresh tabs ended on another beat. prod*: right 7 of 7 with 30 beats; with 90 beats, 8 of 10 opens showed the wrong beat, because the link only searches the 50 newest"
+    },
+    {
+      "id": "R23",
+      "quote": "That link still shows the right beat when the normal feed finishes loading after the beat does.",
+      "status": "broken",
+      "files": [
+        "components/app/app-shell.tsx",
+        "lib/feed-deep-link.ts",
+        "app/api/beats/route.ts",
+        "lib/beats.ts",
+        "scripts/deep-link.test.ts"
+      ],
+      "note": "dev, /api/feed delayed 3s, wrong beat 2 of 2. Prod* right 2 of 2 with 30 beats"
+    },
+    {
+      "id": "R24",
+      "quote": "That link still shows the right beat when the same browser tab already has a saved feed session.",
+      "status": "broken",
+      "files": [
+        "components/app/app-shell.tsx",
+        "lib/feed-deep-link.ts",
+        "app/api/beats/route.ts",
+        "lib/beats.ts",
+        "scripts/deep-link.test.ts"
+      ],
+      "note": "dev, wrong 3 of 3. Prod* right 3 of 3 with 30 beats"
+    },
+    {
+      "id": "R25",
+      "quote": "\"Open in app to buy\" on a beat's page leads a signed-in artist to that same beat.",
+      "status": "broken",
+      "files": [
+        "app/beats/[id]/page.tsx",
+        "components/app/app-shell.tsx",
+        "lib/beats.ts"
+      ],
+      "note": "dev, G3K2 led to G3K0. Prod* right with 30 beats, wrong with 90 (G0K0 led to Bulk 60)"
+    },
+    {
+      "id": "R26",
+      "quote": "The browser title of a beat's page contains \"PROD4ME\" once.",
+      "status": "done",
+      "files": [
+        "app/beats/[id]/page.tsx",
+        "app/layout.tsx"
+      ],
+      "note": "\"Rec Beat G0K1 · PROD4ME\""
+    },
+    {
+      "id": "R27",
+      "quote": "The page of a beat whose producer does not accept payments says so to guests and to signed-in artists.",
+      "status": "done",
+      "files": [
+        "app/beats/[id]/page.tsx",
+        "lib/beats.ts"
+      ],
+      "note": "shown to guests and to signed-in artists"
+    },
+    {
+      "id": "R28",
+      "quote": "An address for a beat that does not exist returns a 404 page.",
+      "status": "done",
+      "files": [
+        "app/beats/[id]/page.tsx",
+        "app/not-found.tsx"
+      ],
+      "note": "HTTP 404 and a 404 page, as guest and artist"
+    },
+    {
+      "id": "R29",
+      "quote": "A signed-in user can go to the next and previous beat with visible buttons.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "dev, next and previous both work"
+    },
+    {
+      "id": "R30",
+      "quote": "Those buttons can be reached with Tab",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "dev, both reached"
+    },
+    {
+      "id": "R31",
+      "quote": "pressed with Enter or Space.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "dev, both keys work on both buttons"
+    },
+    {
+      "id": "R32",
+      "quote": "The next button keeps working when the feed has to load more beats.",
+      "status": "partial",
+      "files": [
+        "components/app/app-shell.tsx",
+        "lib/recommendations/feed.ts",
+        "app/api/feed/route.ts",
+        "scripts/feed.test.ts"
+      ],
+      "note": "page 2 loads, also when delayed 4s. Next then goes disabled at \"Beat 18\" for all 4 accounts tried, with beats still unseen (11 of 29 for the artist). A page shorter than 10 returns no cursor"
+    },
+    {
+      "id": "R33",
+      "quote": "Scrolling with the mouse wheel still changes the beat.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx"
+      ],
+      "note": "dev, down and back up"
+    },
+    {
+      "id": "R34",
+      "quote": "A guest on `/explore` can use Previous and Next to go through all the beats",
+      "status": "partial",
+      "files": [
+        "components/app/guest-explore.tsx",
+        "components/app/feed.tsx",
+        "app/explore/page.tsx",
+        "lib/beats.ts"
+      ],
+      "note": "30 of 30 both ways in dev. With 90 beats (prod*) the list stops at 50"
+    },
+    {
+      "id": "R35",
+      "quote": "the counter shows the right position.",
+      "status": "done",
+      "files": [
+        "components/app/guest-explore.tsx",
+        "components/app/feed.tsx"
+      ],
+      "note": "1/30 to 30/30 and back, no mismatch"
+    },
+    {
+      "id": "R36",
+      "quote": "The price on a beat in the feed has a contrast of at least 4.5:1 against what is behind it, including on the brightest cover.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx"
+      ],
+      "note": "pure white cover, dev, lowest 15.1:1"
+    },
+    {
+      "id": "R37",
+      "quote": "The enabled Previous and Next buttons have a contrast of at least 4.5:1 on the brightest cover.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx"
+      ],
+      "note": "Previous lowest 19.6:1, Next lowest 21:1"
+    },
+    {
+      "id": "R38",
+      "quote": "The price link in the feed is at least 24 by 24 pixels.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx"
+      ],
+      "note": "66x24 at 320, 390 and 1280"
+    },
+    {
+      "id": "R39",
+      "quote": "\"Forgot password?\", \"Sign out\", \"Wrong email?\", the \"Search people\" field and the Back button in signup are each at least 24 pixels high.",
+      "status": "done",
+      "files": [
+        "app/(auth)/login/page.tsx",
+        "components/app/sidebar.tsx",
+        "app/(auth)/verify-pending/page.tsx",
+        "components/app/header.tsx",
+        "app/(auth)/signup/page.tsx"
+      ],
+      "note": "Forgot password? 24; Sign out 24/36/46; Wrong email? 24; Search people 24; Back 28"
+    },
+    {
+      "id": "R40",
+      "quote": "At 320, 360 and 390 pixels wide, nothing in the `/explore` header overlaps.",
+      "status": "done",
+      "files": [
+        "components/app/guest-explore.tsx"
+      ],
+      "note": "no overlaps at any width"
+    },
+    {
+      "id": "R41",
+      "quote": "At those widths, \"Log in\" and \"Sign up\" in that header each stay on one line.",
+      "status": "done",
+      "files": [
+        "components/app/guest-explore.tsx"
+      ],
+      "note": "1 line each at all three widths"
+    },
+    {
+      "id": "R42",
+      "quote": "\"Log in\" and \"Sign up\" stay visible on `/explore` while scrolling.",
+      "status": "done",
+      "files": [
+        "components/app/guest-explore.tsx"
+      ],
+      "note": "header stays at top, links uncovered"
+    },
+    {
+      "id": "R43",
+      "quote": "The banner says that no real money is charged.",
+      "status": "done",
+      "files": [
+        "components/app/test-mode-banner.tsx",
+        "app/layout.tsx"
+      ],
+      "note": "\"Test mode — no real money is charged.\""
+    },
+    {
+      "id": "R44",
+      "quote": "No screen says that payments are disabled.",
+      "status": "done",
+      "files": [
+        "components/app/test-mode-banner.tsx",
+        "app/layout.tsx"
+      ],
+      "note": "no such text in the source or on the signed-in screens checked"
+    },
+    {
+      "id": "R45",
+      "quote": "The banner does not cover any field, button or navigation on a 320 by 568 screen, for guests or signed-in users.",
+      "status": "done",
+      "files": [
+        "components/app/test-mode-banner.tsx",
+        "app/layout.tsx"
+      ],
+      "note": "guest and signed-in screens checked at 320x568, none covered"
+    },
+    {
+      "id": "R46",
+      "quote": "The button on step 2 says \"Continue\" until a role is chosen.",
+      "status": "done",
+      "files": [
+        "app/(auth)/signup/page.tsx"
+      ],
+      "note": "Continue (disabled)"
+    },
+    {
+      "id": "R47",
+      "quote": "A button says \"Create account\" only when pressing it creates the account.",
+      "status": "done",
+      "files": [
+        "app/(auth)/signup/page.tsx"
+      ],
+      "note": "Producer step 2 and Artist step 3 each added one user; Artist step 2 says Continue and adds none"
+    },
+    {
+      "id": "R48",
+      "quote": "If a total number of steps is shown, it never changes during signup.",
+      "status": "done",
+      "files": [
+        "app/(auth)/signup/page.tsx"
+      ],
+      "note": "no total shown (\"Step 1\", \"Step 2\", \"Step 3\")"
+    },
+    {
+      "id": "R49",
+      "quote": "No field changes position when a one-line message appears under Username, Phone or Email.",
+      "status": "partial",
+      "files": [
+        "app/(auth)/signup/page.tsx",
+        "components/app/email-check-hint.tsx"
+      ],
+      "note": "Username and Email: no movement. Phone: no message ever appears; setPhoneError is never called; entering \"abc\" shows nothing there. Space is reserved, but the case cannot be triggered"
+    },
+    {
+      "id": "R50",
+      "quote": "Outside production, an `@example.com` address is accepted.",
+      "status": "done",
+      "files": [
+        "lib/email-check.ts"
+      ],
+      "note": "dev, accounts created"
+    },
+    {
+      "id": "R51",
+      "quote": "A seeded beat plays in the feed.",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        "lib/dev-seed.ts",
+        "components/app/feed.tsx"
+      ],
+      "note": "audio time advances, not paused, 6s long"
+    },
+    {
+      "id": "R52",
+      "quote": "A seeded beat shows a waveform without a failed request in the browser console.",
+      "status": "done",
+      "files": [
+        "scripts/seed-recommendations.ts",
+        "lib/dev-seed.ts",
+        "components/app/feed.tsx",
+        "components/app/waveform.tsx"
+      ],
+      "note": "waveform drawn, console clean"
+    },
+    {
+      "id": "R53",
+      "quote": "A beat whose audio file cannot be loaded says \"Preview unavailable\".",
+      "status": "partial",
+      "files": [
+        "components/app/feed.tsx",
+        "app/beats/[id]/page.tsx"
+      ],
+      "note": "shown in the signed-in feed and after Next on /explore. Never shown on the beat's own page. In dev, not shown on the first beat when /explore loads (3 of 3); prod* shows it"
+    },
+    {
+      "id": "R54",
+      "quote": "A guest who opens `/` arrives at `/explore`.",
+      "status": "done",
+      "files": [
+        "app/page.tsx",
+        "lib/auth.config.ts",
+        "proxy.ts"
+      ],
+      "note": "guest who opens / arrives at /explore"
+    },
+    {
+      "id": "R55",
+      "quote": "A guest who opens `/studio` is sent to log in.",
+      "status": "done",
+      "files": [
+        "lib/auth.config.ts",
+        "proxy.ts"
+      ],
+      "note": "/login?callbackUrl=…/studio"
+    },
+    {
+      "id": "R56",
+      "quote": "A guest who presses \"Log in\" on `/explore` returns to `/explore` after signing in.",
+      "status": "done",
+      "files": [
+        "components/app/guest-explore.tsx",
+        "app/(auth)/login/page.tsx"
+      ],
+      "note": "Log in on /explore returns to /explore after signing in"
+    },
+    {
+      "id": "R57",
+      "quote": "A guest browsing and playing beats causes no request to `/api/events`.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx",
+        "lib/recommendations/track.ts"
+      ],
+      "note": "0 requests over all 30 beats and 16s of playback"
+    },
+    {
+      "id": "R58",
+      "quote": "Listening events from signed-in users are still recorded.",
+      "status": "done",
+      "files": [
+        "components/app/feed.tsx",
+        "components/app/app-shell.tsx",
+        "lib/recommendations/track.ts",
+        "lib/recommendations/record.ts"
+      ],
+      "note": "STREAM, PLAY_50, PLAY_COMPLETE and SKIP rows in the database"
+    },
+    {
+      "id": "R59",
+      "quote": "In a production build, `/explore`, `/login`, `/signup` and a beat's page show no Content Security Policy error in the browser console.",
+      "status": "partial",
+      "files": [
+        "next.config.mjs",
+        "app/layout.tsx"
+      ],
+      "note": "all four pages: prod* only (startup exit bypassed, dummy values for 3 missing variables), console clean. The app sends no CSP header at all"
+    }
+  ],
+  "tickets": [],
+  "gates": {
+    "G4": "pass"
+  },
+  "log": [
+    {
+      "t": 1797729107902,
+      "msg": "Checking the project against a brief · ask mode"
+    },
+    {
+      "t": 1797729125807,
+      "msg": "Stage → Manifest"
+    },
+    {
+      "t": 1797729137078,
+      "msg": "59 requirements recorded"
+    },
+    {
+      "t": 1797729146434,
+      "msg": "Left out of the manifest: the intro (background) and \"Notes for whoever checks this\" (instructions for the check). Copy excludes web-agent-testers/ (earlier test reports, would unblind the checker). In the copy only, DATABASE_URL points to prod4me_check and RESEND_API_KEY is empty, as the brief's notes require."
+    },
+    {
+      "t": 1797729146852,
+      "msg": "Stage → Acceptance"
+    },
+    {
+      "t": 1797731597795,
+      "msg": "R08 partly verified: correct in a fresh tab. In prod*, after payouts were removed, a reload in the same tab still showed BUY NOW enabled, because the feed is restored from sessionStorage for up to 30 minutes"
+    },
+    {
+      "t": 1797731602737,
+      "msg": "R12 partly verified: one click on \"Resend email\" returned 200 and the server logged the email with its link. Email is off, so real delivery was not tried"
+    },
+    {
+      "t": 1797731605359,
+      "msg": "R14 partly verified: no phone field; a 4242 payment succeeded in a 1400px-high window. In a 1280x900 window, choosing Card pushes Stripe's Pay button to y=1098. The modal does not scroll by wheel or Tab, so it cannot be clicked"
+    },
+    {
+      "t": 1797731614390,
+      "msg": "R22 not met: next dev: 7 of 7 fresh tabs ended on another beat. prod*: right 7 of 7 with 30 beats; with 90 beats, 8 of 10 opens showed the wrong beat, because the link only searches the 50 newest"
+    },
+    {
+      "t": 1797731615894,
+      "msg": "R23 not met: dev, /api/feed delayed 3s, wrong beat 2 of 2. Prod* right 2 of 2 with 30 beats"
+    },
+    {
+      "t": 1797731617271,
+      "msg": "R24 not met: dev, wrong 3 of 3. Prod* right 3 of 3 with 30 beats"
+    },
+    {
+      "t": 1797731618653,
+      "msg": "R25 not met: dev, G3K2 led to G3K0. Prod* right with 30 beats, wrong with 90 (G0K0 led to Bulk 60)"
+    },
+    {
+      "t": 1797731626642,
+      "msg": "R32 partly verified: page 2 loads, also when delayed 4s. Next then goes disabled at \"Beat 18\" for all 4 accounts tried, with beats still unseen (11 of 29 for the artist). A page shorter than 10 returns no cursor"
+    },
+    {
+      "t": 1797731628956,
+      "msg": "R34 partly verified: 30 of 30 both ways in dev. With 90 beats (prod*) the list stops at 50"
+    },
+    {
+      "t": 1797731645345,
+      "msg": "R49 partly verified: Username and Email: no movement. Phone: no message ever appears; setPhoneError is never called; entering \"abc\" shows nothing there. Space is reserved, but the case cannot be triggered"
+    },
+    {
+      "t": 1797731649997,
+      "msg": "R53 partly verified: shown in the signed-in feed and after Next on /explore. Never shown on the beat's own page. In dev, not shown on the first beat when /explore loads (3 of 3); prod* shows it"
+    },
+    {
+      "t": 1797731656961,
+      "msg": "R59 partly verified: all four pages: prod* only (startup exit bypassed, dummy values for 3 missing variables), console clean. The app sends no CSP header at all"
+    },
+    {
+      "t": 1797731664056,
+      "msg": "Gate G4 pass"
+    },
+    {
+      "t": 1797731664479,
+      "msg": "Stage → Done"
+    }
+  ],
+  "timeline": {
+    "preflight": {
+      "startedAt": 1797729107901,
+      "endedAt": 1797729125807
+    },
+    "manifest": {
+      "startedAt": 1797729125807,
+      "endedAt": 1797729146852
+    },
+    "accept": {
+      "startedAt": 1797729146852,
+      "endedAt": 1797731664479
+    },
+    "done": {
+      "startedAt": 1797731664479,
+      "endedAt": 1797731683986
+    }
+  },
+  "dir": ".briefproof/runs/20261219-2011-prod4me",
+  "usage": {
+    "preflight": {
+      "requests": 1,
+      "input": 2,
+      "output": 1187,
+      "cacheRead": 248493,
+      "cacheWrite": 3019,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "manifest": {
+      "requests": 2,
+      "input": 4,
+      "output": 4321,
+      "cacheRead": 505095,
+      "cacheWrite": 4801,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "accept": {
+      "requests": 55,
+      "input": 110,
+      "output": 84768,
+      "cacheRead": 9850511,
+      "cacheWrite": 285006,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "done": {
+      "requests": 1,
+      "input": 2,
+      "output": 904,
+      "cacheRead": 287851,
+      "cacheWrite": 3425,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    }
+  },
+  "proof": {
+    "at": 1797731664653,
+    "files": {
+      "components/app/feed.tsx": "b483fbc7",
+      "components/app/purchase-modal.tsx": "31c2304c",
+      "app/api/checkout/route.ts": "348381b0",
+      "app/layout.tsx": "9e9b7f26",
+      "prisma/seed.mjs": "492890a2",
+      "scripts/seed-recommendations.ts": "b42952cb",
+      ".env.example": "058843a4",
+      "lib/payouts.ts": "0a01272b",
+      "lib/beats.ts": "80468bdb",
+      "components/app/app-shell.tsx": "3a1cba79",
+      "scripts/payouts.test.ts": "2ce7d56e",
+      "app/(auth)/verify-pending/page.tsx": "ca581652",
+      "lib/email.ts": "36655c1c",
+      "lib/auth-guards.ts": "f4d6522f",
+      "app/globals.css": "bd7447a2",
+      "app/beats/[id]/page.tsx": "2ceabccc",
+      "lib/feed-deep-link.ts": "7b137e4d",
+      "app/api/beats/route.ts": "e66f95ee",
+      "scripts/deep-link.test.ts": "84a64b8e",
+      "app/not-found.tsx": "4a6f4e19",
+      "lib/recommendations/feed.ts": "541ad773",
+      "app/api/feed/route.ts": "9b887dbf",
+      "scripts/feed.test.ts": "69a0e4c5",
+      "components/app/guest-explore.tsx": "96499d5c",
+      "app/explore/page.tsx": "034a9223",
+      "app/(auth)/login/page.tsx": "56e7c4c5",
+      "components/app/sidebar.tsx": "d011cf3d",
+      "components/app/header.tsx": "37b29f53",
+      "app/(auth)/signup/page.tsx": "d3fd4558",
+      "components/app/test-mode-banner.tsx": "25f06c7e",
+      "components/app/email-check-hint.tsx": "8c23b29d",
+      "lib/email-check.ts": "9f929de7",
+      "lib/dev-seed.ts": "1b7b3b72",
+      "components/app/waveform.tsx": "e98dcff9",
+      "app/page.tsx": "2daded3b",
+      "lib/auth.config.ts": "270b7f3b",
+      "proxy.ts": "b5ce3132",
+      "lib/recommendations/track.ts": "766dc3f0",
+      "lib/recommendations/record.ts": "6fc63009",
+      "next.config.mjs": "6dc93616"
+    }
+  }
+}

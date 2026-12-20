@@ -1,0 +1,16 @@
+{
+  "persona": "ines",
+  "device": "Desktop Firefox",
+  "engine": "firefox",
+  "locale": "es-ES",
+  "site": "http://localhost:3000/explore",
+  "started": "2026-12-19T21:57:39.921Z",
+  "ended": "2026-12-19T21:58:25.779Z",
+  "commands": 19,
+  "screenshots": 13,
+  "failed": 3,
+  "paths": [
+    "browse-beat-blocked",
+    "signup-form"
+  ]
+}

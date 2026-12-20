@@ -1,0 +1,66 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-next-button",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\008.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\011.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\012.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T23:35:50.657Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

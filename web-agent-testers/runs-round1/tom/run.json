@@ -1,0 +1,15 @@
+{
+  "persona": "tom",
+  "device": "iPhone SE",
+  "engine": "webkit",
+  "locale": "en-GB",
+  "site": "http://localhost:3000",
+  "started": "2026-12-19T21:57:24.102Z",
+  "ended": "2026-12-19T21:58:09.760Z",
+  "commands": 19,
+  "screenshots": 16,
+  "failed": 0,
+  "paths": [
+    "signup-start"
+  ]
+}

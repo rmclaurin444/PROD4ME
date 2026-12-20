@@ -1,0 +1,15 @@
+{
+  "persona": "nadia",
+  "device": "Desktop Chrome",
+  "engine": "chromium",
+  "locale": "en-GB",
+  "site": "http://localhost:3000/explore",
+  "started": "2026-12-19T21:57:26.583Z",
+  "ended": "2026-12-19T21:57:52.495Z",
+  "commands": 9,
+  "screenshots": 7,
+  "failed": 0,
+  "paths": [
+    "browse-and-buy"
+  ]
+}

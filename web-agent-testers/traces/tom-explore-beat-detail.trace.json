@@ -1,0 +1,140 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-explore-beat-detail",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\002.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\006.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Previous beat"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\008.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Rec Beat G5K4"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\009.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\010.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\011.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in to buy or make an offer"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "c:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\014.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T23:36:07.957Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

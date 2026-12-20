@@ -1,0 +1,222 @@
+# PROD4ME — bug fix prompts (round 3)
+
+Source: a Briefproof check on 20 December 2026. A checker that saw only `brief.md` ran the
+app from a clean copy and tried 59 lines. 47 held, 8 held in part and 4 were not met. Its
+full reply is in `.briefproof/runs/20261219-2011-prod4me/7-acceptance/acceptance.md`.
+The code under test is commit `94e3b41` on the `debugging` branch.
+
+Earlier prompt files: `BUGFIX-PROMPTS-round1.md`, `BUGFIX-PROMPTS-round2.md`. Everything
+not listed below already passed. Do not redo or restyle it.
+
+## Ground rules
+
+- Read `AGENTS.md` first. This Next.js version differs from older ones.
+- Work the prompts in order. Each names the brief lines (R numbers) it must make true.
+- Change only what a prompt needs. Run `npx tsc --noEmit` after each one.
+- Never commit a Stripe account id, key or password.
+- Local database: Docker Postgres on port **5433**, database `prod4me`, user and password
+  `postgres`. Do not run `docker compose` against it, and do not reseed it without asking.
+- Line numbers are from `94e3b41` and will drift.
+
+"prod*" below means the checker ran a production build with dummy values for three
+missing settings. Development means `next dev`, which runs React Strict Mode.
+
+---
+
+## F1 — The Pay button can be pushed out of reach
+
+**Lines: R14. Confidence: Verified by the checker. Fix this first: it blocks payment.**
+
+In a 1280 × 900 window, choosing Card in Stripe's form pushed the Pay button to y = 1098,
+below the window. The purchase dialog did not scroll with the wheel or with Tab, so Pay could
+not be pressed. A test payment went through only in a 1400 px tall window.
+
+The dialog is `fixed inset-0 grid place-items-center` with a card that has no height limit
+and no overflow rule (`components/app/purchase-modal.tsx:243-244`). Stripe's iframe grows
+when Card is chosen, so the card grows past the screen.
+
+**Fix:** limit the card to the visible height (use `dvh` so phone browser bars count) and
+let it scroll inside. Keep it centred when it fits. Make sure focus can reach Pay by Tab and
+that the page behind does not scroll instead.
+
+**Acceptance:** at 1280 × 900, 1366 × 768, 390 × 844 and 320 × 568, in light and dark mode,
+a buyer can choose Card, fill in test card 4242 4242 4242 4242 and press Pay with the mouse
+and with the keyboard. The dialog still closes as before.
+
+---
+
+## F2 — "Open this beat" links still show the wrong beat
+
+**Lines: R22, R23, R24, R25. Confidence: symptoms verified. Both causes come from reading
+the code; confirm each before fixing.**
+
+What the checker saw:
+- In development, `/?open=beat&id=<id>` ended on another beat in 7 of 7 fresh tabs, in 2 of
+  2 tries with `/api/feed` delayed, and in 3 of 3 tries with a saved feed session.
+  "Open in app to buy" for G3K2 led to G3K0.
+- In prod* it worked with 30 beats. With 90 beats it failed in 8 of 10 tries, and
+  "Open in app to buy" for G0K0 led to "Bulk 60".
+
+**Cause 1, development only.** `components/app/app-shell.tsx` holds the link until
+`feedInitialized` is true, then opens it (around line 593). React Strict Mode runs the mount
+effect twice. The second `loadFeed` call returns at once because `feedLoadingRef` is still
+set, and its `.finally` sets `feedInitialized` while the first load is still running. The
+link opens, then the real load finishes and replaces the list.
+
+**Cause 2, all builds.** `openBeat` looks for the beat in `GET /api/beats`, which returns
+only the 50 newest beats (`getBeats()` in `lib/beats.ts`). An older beat is not found, so the
+feed shows something else. `resolveBeatByTitle` has the same limit.
+
+**Fix:**
+1. Mark the feed as ready only when a real load or restore has finished, not when a
+   skipped duplicate call returns.
+2. Load the requested beat by its id. `getBeat(id)` already exists in `lib/beats.ts`. Add a
+   `GET` handler to `app/api/beats/[id]/route.ts`, which today has only `PATCH` and
+   `DELETE`. Return the same public shape as the list, without `stripeAccountId`, and 404 for
+   an unknown id.
+3. If the beat cannot be found, say so instead of silently showing another beat.
+
+**Acceptance:** with more than 50 beats in the database, in both `next dev` and a production
+build, the link shows exactly the requested beat: on a cold load, with `/api/feed` delayed
+3 seconds, with a saved feed session in the tab, and when an older beat is requested. "Open
+in app to buy" works the same way. Next and Previous work afterwards. Add cases to
+`scripts/deep-link.test.ts` for the duplicate-load and older-beat cases.
+
+---
+
+## F3 — The signed-in feed stops at about beat 18
+
+**Lines: R32. Confidence: Observed. Reproduce before changing anything.**
+
+Page 2 of the feed loads, even with a 4 second delay. Then Next became disabled at "Beat 18"
+for all 4 accounts tried, while beats were still unseen (11 of 29 for the artist). The
+checker noted that a page shorter than 10 beats comes back with no cursor.
+
+Where to look:
+- `lib/recommendations/feed.ts`: `hasMore` decides whether a cursor is returned (lines 363
+  and 487). The page itself is cut by `diversify()` and can be shorter than
+  `FEED_PAGE_SIZE` (10, in `lib/recommendations/constants.ts`).
+- `components/app/app-shell.tsx`: the next page is requested near the end of the list
+  (around line 936), and `hasNext` is passed to the feed (around line 1323).
+
+**Fix:** find why the cursor stops while eligible beats remain, and fix it in the feed
+logic. Do not loosen the rules that hide beats on purpose, such as recently engaged ones.
+
+**Acceptance:** a signed-in artist can press Next until every beat the feed is allowed to
+show has appeared once, and Next is disabled only then. Add a test to `scripts/feed.test.ts`
+for a short page that still has more beats behind it.
+
+---
+
+## F4 — Guests can only reach the 50 newest beats
+
+**Lines: R34. Confidence: Verified by the checker.**
+
+`app/explore/page.tsx:18` calls `getBeats(50)`. With 90 beats, Explore stopped at 50.
+
+**Fix:** let guests reach every public beat, by loading more as they near the end, without
+sending an unlimited list in the first page load. The counter must show the real total.
+
+**Acceptance:** with 90 beats, a guest can go from the first to the last with Next and back
+with Previous, and the counter reads 1 / 90 through 90 / 90. The first page still loads
+quickly.
+
+---
+
+## F5 — BUY NOW can stay enabled after a producer loses payouts
+
+**Lines: R08. Confidence: Verified by the checker.**
+
+In a fresh tab, BUY NOW followed the payout status correctly. But after payouts were removed,
+reloading the same tab still showed BUY NOW enabled. The feed is restored from
+`sessionStorage` for up to 30 minutes (`components/app/app-shell.tsx`, the restore effect
+around line 572), and the saved beats carry the old `producerAcceptsPayments`.
+
+**Fix:** refresh payment status for restored beats, or check it again when the buyer opens
+the purchase dialog. Keep the server check in `app/api/checkout/route.ts` as it is.
+
+**Acceptance:** remove a producer's payouts, reload a tab with a saved session, and BUY NOW
+on their beats is disabled with its note. Restoring still keeps the position in the feed.
+
+---
+
+## F6 — "Preview unavailable" is missing in two places
+
+**Lines: R53. Confidence: Verified by the checker.**
+
+When audio cannot load, the feed says "Preview unavailable" (`components/app/feed.tsx:704`).
+It never appears on a beat's own page, where `app/beats/[id]/page.tsx:88` is a plain
+`<audio>` element. In development it also did not appear on the first beat when `/explore`
+loaded (3 of 3 tries), although prod* showed it.
+
+**Fix:** show the same message on the beat page when its audio fails. Find out why the first
+beat on `/explore` misses the error in development; Strict Mode running effects twice is a
+likely cause.
+
+**Acceptance:** with a beat whose audio file is missing, "Preview unavailable" appears on its
+page, and on `/explore` when that beat is first, in development and production.
+
+---
+
+## F7 — No message appears under Phone
+
+**Lines: R49. Confidence: Verified by the checker.**
+
+Space is reserved under the Phone field, but nothing fills it: `setPhoneError` is never
+called. Typing "abc" and leaving the field shows nothing. The check in `validateDetails`
+(`app/(auth)/signup/page.tsx:70`) only fills the shared error at the bottom when Continue is
+pressed.
+
+**Fix:** check the phone number when the field loses focus and show the message in its
+reserved space. Use the same rule as the server (`phoneError` in `lib/username.ts`, used by
+`app/api/auth/register/route.ts`) so the two cannot disagree.
+
+**Acceptance:** typing "abc" in Phone and leaving the field shows the message under it, no
+field moves, and a valid number clears it. Continue still refuses an invalid number.
+
+---
+
+## F8 — The README is out of date
+
+**Confidence: Verified by the checker.**
+
+Correct these in `README.md`:
+- The `.env` example uses port 5432; the Docker database is on 5433.
+- `pnpm seed` does not create beats or a `producer@test.com` account. Say what it creates,
+  and that beats come from `scripts/seed-recommendations.ts`.
+- Document `STRIPE_SANDBOX_ACCOUNT_ID`, and which env file the seed reads it from.
+- `pnpm start` exits unless `AUTH_TRUST_HOST`, `RESEND_API_KEY`,
+  `STRIPE_CONNECT_WEBHOOK_SECRET` and `STRIPE_CONNECT_PAYOUT_WEBHOOK_SECRET` are set. List
+  them.
+- The test command needs `.env.local` as well as `.env`; `feed.test.ts` and `rec.test.ts`
+  fail without it.
+- Seeded beats now play and show a waveform; remove the "No audio" note.
+
+**Acceptance:** a newcomer following only the README can set up the database, seed, run the
+app, build and start it, and pass the tests.
+
+---
+
+## Owner checks, not code
+
+These held in part only because the checker was not allowed to try them for real. Nothing to
+build; the owner confirms them.
+
+- **R12, resend verification email.** One click returned 200 and the server logged the
+  email, but email sending was off. Confirm a real email arrives.
+- **R59, security policy errors.** The four pages showed none in prod*. The app sends no
+  Content Security Policy header at all, so earlier reports were probably from development
+  tools. Confirm in a real production start.
+
+---
+
+## After fixing
+
+```bash
+npx tsc --noEmit
+node --env-file=.env --env-file=.env.local --test scripts/deep-link.test.ts
+node --env-file=.env --env-file=.env.local --test scripts/feed.test.ts
+```
+
+Then the owner types `/briefproof:recheck`. It re-tests the brief lines whose files changed,
+and shows whether anything that held before has broken.

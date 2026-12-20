@@ -1,7 +1,7 @@
 {
   "project": "prod4me",
   "mode": "ask",
-  "stage": "preflight",
+  "stage": "plan",
   "kind": "change",
   "base": ".briefproof/runs/20261219-2011-prod4me",
   "request": "fix R12 email send, R24/R25 dev deep link, R32 feed paging, R53 beat-page preview message",
@@ -40,13 +40,71 @@
     }
   ],
   "startedAt": 1797805684154,
-  "updatedAt": 1797805819630,
-  "requirements": [],
-  "tickets": [],
+  "updatedAt": 1797806014099,
+  "requirements": [
+    {
+      "id": "R01",
+      "quote": "fix R12 email send",
+      "status": "in-spec"
+    },
+    {
+      "id": "R02",
+      "quote": "R24/R25 dev deep link",
+      "status": "in-spec"
+    },
+    {
+      "id": "R03",
+      "quote": "R32 feed paging",
+      "status": "in-spec"
+    },
+    {
+      "id": "R04",
+      "quote": "R53 beat-page preview message",
+      "status": "in-spec"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "T01",
+      "title": "Email sender fallback and check-email",
+      "reqs": [
+        "R01"
+      ],
+      "review": true,
+      "status": "todo"
+    },
+    {
+      "id": "T02",
+      "title": "Deep link survives saved session under Strict Mode",
+      "reqs": [
+        "R02"
+      ],
+      "review": true,
+      "status": "todo"
+    },
+    {
+      "id": "T03",
+      "title": "Feed fallback reachable and paged; test 12 deterministic",
+      "reqs": [
+        "R03"
+      ],
+      "review": true,
+      "status": "todo"
+    },
+    {
+      "id": "T04",
+      "title": "Preview unavailable caught after hydration",
+      "reqs": [
+        "R04"
+      ],
+      "review": false,
+      "status": "todo"
+    }
+  ],
   "gates": {
-    "G1": "pending",
-    "G2": "pending",
-    "G3": "pending",
+    "G1": "pass",
+    "G2": "pass",
+    "G3": "pass",
     "G4": "pending"
   },
   "log": [
@@ -61,21 +119,111 @@
     {
       "t": 1797805819630,
       "msg": "Answers received"
+    },
+    {
+      "t": 1797805844026,
+      "msg": "Stage → Manifest"
+    },
+    {
+      "t": 1797805844777,
+      "msg": "4 requirements recorded"
+    },
+    {
+      "t": 1797805845266,
+      "msg": "Stage → Briefing"
+    },
+    {
+      "t": 1797805846037,
+      "msg": "Committed F1–F10 as 60ccea0. Owner chose for R12: verify a domain in Resend themselves, and code falls back to onboarding@resend.dev outside production."
+    },
+    {
+      "t": 1797805941271,
+      "msg": "Stage → Spec"
+    },
+    {
+      "t": 1797805945262,
+      "msg": "Gate G1 pass: owner answered commit + R12 approach"
+    },
+    {
+      "t": 1797805968128,
+      "msg": "Gate G2 pass: independent reader: MISSING none, CONTRADICTS none"
+    },
+    {
+      "t": 1797806010317,
+      "msg": "Stage → Plan"
+    },
+    {
+      "t": 1797806010348,
+      "msg": "Owner: prod4me.com is verified in Resend. The R12 refusal is about the API key's scope; T01 now reports that case clearly."
+    },
+    {
+      "t": 1797806012665,
+      "msg": "Plan: 4 tickets"
+    },
+    {
+      "t": 1797806014099,
+      "msg": "Gate G3 pass"
     }
   ],
   "timeline": {
     "preflight": {
-      "startedAt": 1797805684154
+      "startedAt": 1797805684154,
+      "endedAt": 1797805844025
+    },
+    "manifest": {
+      "startedAt": 1797805844025,
+      "endedAt": 1797805845266
+    },
+    "briefing": {
+      "startedAt": 1797805845266,
+      "endedAt": 1797805941271
+    },
+    "spec": {
+      "startedAt": 1797805941271,
+      "endedAt": 1797806010317
+    },
+    "plan": {
+      "startedAt": 1797806010317
     }
   },
   "dir": ".briefproof/runs/20261220-1728-prod4me",
   "usage": {
     "preflight": {
-      "requests": 2,
-      "input": 4,
-      "output": 1490,
-      "cacheRead": 241958,
-      "cacheWrite": 7037,
+      "requests": 6,
+      "input": 12,
+      "output": 2751,
+      "cacheRead": 748792,
+      "cacheWrite": 11153,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "briefing": {
+      "requests": 11,
+      "input": 22,
+      "output": 9938,
+      "cacheRead": 1402212,
+      "cacheWrite": 62918,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "spec": {
+      "requests": 7,
+      "input": 14,
+      "output": 7675,
+      "cacheRead": 863419,
+      "cacheWrite": 21016,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "plan": {
+      "requests": 1,
+      "input": 2,
+      "output": 270,
+      "cacheRead": 165049,
+      "cacheWrite": 1333,
       "models": [
         "claude-opus-5-5"
       ]

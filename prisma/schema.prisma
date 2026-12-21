@@ -74,6 +74,7 @@ enum TagType {
 enum EngagementEventType {
   PLAY_50
   PLAY_COMPLETE
+  LISTEN
   TAG_TAP
   LIKE
   SAVE

@@ -14,7 +14,8 @@ import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
  *  - dedupe: LIKE/SAVE are idempotent per (user, beat, type) — a repeat call
  *    succeeds (200) and writes no second row; STREAM is capped at one event
  *    per user per beat every STREAM_DEDUPE_WINDOW_MS (extras are ignored
- *    without an error)
+ *    without an error); LISTEN is emitted once per view by the client with
+ *    metadata.listenPct (partial-listen taste signal, unlike weight-0 STREAM)
  *  - STREAM events are never recorded for a producer's own beats
  *
  * When an event is actually stored, the matching `Beat` counter is bumped

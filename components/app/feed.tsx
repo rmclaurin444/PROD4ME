@@ -9,6 +9,7 @@ import { BeatCover } from '@/components/app/beat-cover'
 import { Waveform } from '@/components/app/waveform'
 import { computePeaksFromBuffer } from '@/lib/upload-client'
 import { trackEvent } from '@/lib/recommendations/track'
+import { LISTEN_MIN_SECONDS, LISTEN_PCT_BUCKET_SIZE } from '@/lib/recommendations/constants'
 import { formatMoney } from '@/lib/money'
 import { STUDIO_ENABLED } from '@/lib/studio/flags'
 import { NOT_ACCEPTING_PAYMENTS_NOTE } from '@/components/app/purchase-modal'
@@ -173,6 +174,7 @@ export function Feed({
   const [fallbackPeaks, setFallbackPeaks] = useState<number[] | null>(null)
 
   // engagement tracking state — reset once per beat view (each play cycle)
+  const firedListen = useRef(false)
   const firedPlay50 = useRef(false)
   const firedPlayComplete = useRef(false)
 
@@ -185,6 +187,7 @@ export function Feed({
     setCurrentTime(0)
     setDuration(0)
     setFallbackPeaks(null)
+    firedListen.current = false
     firedPlay50.current = false
     firedPlayComplete.current = false
 
@@ -361,9 +364,11 @@ export function Feed({
 
   /** Playback-based engagement. The audio element is `loop`, so `ended` never
    *  fires; completion is detected as playback approaching full duration,
-   *  once per view. PLAY_50 likewise fires once per view when half is heard.
-   *  Suppressed in preview mode — the owner sees the beat as listeners do,
-   *  but their own preview must not pollute the stats. */
+   *  once per view. LISTEN fires once per view after a few seconds of
+   *  playback (partial listen, metadata.listenPct bucket); PLAY_50 likewise
+   *  fires once per view when half is heard. Suppressed in preview mode — the
+   *  owner sees the beat as listeners do, but their own preview must not
+   *  pollute the stats. */
   const handleAudioTimeUpdate = () => {
     const a = audioRef.current
     const d = a?.duration
@@ -372,6 +377,18 @@ export function Feed({
 
     if (previewMode || !trackEngagement) return
     if (!d || !Number.isFinite(d) || d <= 0) return
+    if (t >= LISTEN_MIN_SECONDS && !firedListen.current) {
+      firedListen.current = true
+      const rawPct = Math.min(100, Math.max(0, Math.round((t / d) * 100)))
+      const listenPct = Math.min(
+        100,
+        Math.max(
+          LISTEN_PCT_BUCKET_SIZE,
+          Math.round(rawPct / LISTEN_PCT_BUCKET_SIZE) * LISTEN_PCT_BUCKET_SIZE,
+        ),
+      )
+      trackEvent(beat.id, 'LISTEN', { listenPct })
+    }
     if (t >= d / 2 && !firedPlay50.current) {
       firedPlay50.current = true
       trackEvent(beat.id, 'PLAY_50')

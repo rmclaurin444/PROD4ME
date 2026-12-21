@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import { prisma } from '../lib/prisma.ts'
 import { rebuildBeatVector, rebuildUserVector } from '../lib/recommendations/vectors.ts'
 import { FeedTagNotFoundError, getFeedPage } from '../lib/recommendations/feed.ts'
-import { VECTOR_DIM } from '../lib/recommendations/constants.ts'
+import { EVENT_WEIGHTS, VECTOR_DIM } from '../lib/recommendations/constants.ts'
 
 const stamp = Date.now().toString(36)
 
@@ -259,6 +259,49 @@ test('(6) 5 streams without taste vector stay cold start', async () => {
     assert.ok(page.beats.length > 0, 'feed still populated')
   } finally {
     await prisma.user.delete({ where: { id: streamer.id } }).catch(() => {})
+  }
+})
+
+// 6b) partial-listen LISTEN events are a real taste signal (3-50% listening)
+test('(6b) 5 partial LISTEN events end cold start and lean toward their tags', async () => {
+  assert.ok(EVENT_WEIGHTS.LISTEN > 0, 'LISTEN has a positive weight')
+  assert.ok(
+    EVENT_WEIGHTS.LISTEN < EVENT_WEIGHTS.PLAY_50,
+    'partial listen weighs less than half-beat PLAY_50',
+  )
+  const listener = await prisma.user.create({
+    data: {
+      username: `zx_u_listen_${stamp}`,
+      email: `zxlisten-${stamp}@test.dev`,
+      name: 'Zx Listener',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    for (let i = 0; i < 5; i++) {
+      await prisma.engagementEvent.create({
+        data: {
+          userId: listener.id,
+          beatId: trapBeats[i]!.id,
+          type: 'LISTEN',
+          metadata: { listenPct: 25 },
+        },
+      })
+    }
+    await rebuildUserVector(listener.id)
+    const rows = await prisma.$queryRaw<Array<{ v: string | null }>>`
+      SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${listener.id}`
+    assert.notEqual(rows[0]!.v, null, 'LISTEN events build a taste vector')
+    const page = await getFeedPage(listener.id)
+    assert.equal(page.coldStart, false, '5 partial LISTEN events end cold start')
+    assert.ok(page.beats.length > 0, 'feed is populated')
+    assert.ok(
+      page.beats[0]!.tags.includes(tagTrap.name),
+      `partial listening toward trap should rank trap first (got ${page.beats[0]!.tags.join(',')})`,
+    )
+  } finally {
+    await prisma.user.delete({ where: { id: listener.id } }).catch(() => {})
   }
 })
 

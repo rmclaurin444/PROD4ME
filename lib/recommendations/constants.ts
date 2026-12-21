@@ -9,6 +9,7 @@
 export type EventTypeName =
   | 'PLAY_50'
   | 'PLAY_COMPLETE'
+  | 'LISTEN'
   | 'TAG_TAP'
   | 'LIKE'
   | 'SAVE'
@@ -23,6 +24,8 @@ export type EventTypeName =
 export const EVENT_WEIGHTS: Record<EventTypeName, number> = {
   PLAY_50: 1,
   PLAY_COMPLETE: 2,
+  // Partial listen (3 s to half): positive taste signal, smaller than PLAY_50
+  LISTEN: 0.5,
   TAG_TAP: 2,
   LIKE: 3,
   SAVE: 4,
@@ -96,3 +99,9 @@ export const CANDIDATE_LIMIT = 200
 
 /** SKIP is logged when a beat has been visible for less than this long. */
 export const SKIP_UNDER_MILLIS = 3000
+
+/** Partial-listen signal: one LISTEN event per view once playback reaches this
+ *  many seconds (before PLAY_50/PLAY_COMPLETE), carrying the listen percentage
+ *  rounded to LISTEN_PCT_BUCKET_SIZE in metadata.listenPct. */
+export const LISTEN_MIN_SECONDS = 3
+export const LISTEN_PCT_BUCKET_SIZE = 10

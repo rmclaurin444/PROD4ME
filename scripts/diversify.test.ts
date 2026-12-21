@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diversify } from '../lib/recommendations/diversify.ts'
+import { diversify, pickExploreWithProducerCap } from '../lib/recommendations/diversify.ts'
 import type { DiversityCandidate } from '../lib/recommendations/diversify.ts'
 
 function cand(
@@ -64,6 +64,32 @@ test('new-producer bonus shrinks as a beat gathers impressions', () => {
   })
   assert.equal(out[0]!.beatId, 'fresh', 'unimpressed new producer gets full bonus')
   assert.equal(out[2]!.beatId, 'est', 'established producer gets no bonus')
+})
+
+test('explore picks respect producer counts from ranked slots', () => {
+  const pool = [
+    ...Array.from({ length: 5 }, (_, i) => ({ id: `p1-${i}`, producerId: 'P1' })),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: `p2-${i}`, producerId: 'P2' })),
+    ...Array.from({ length: 2 }, (_, i) => ({ id: `p3-${i}`, producerId: 'P3' })),
+  ]
+  let n = 1
+  const rng = () => ((n = (n * 16807) % 2147483647) / 2147483647)
+  const result = pickExploreWithProducerCap(pool, 2, { P1: 2 }, 2, rng)
+  assert.equal(result.picked.length, 2)
+  assert.ok(
+    result.picked.every(item => item.producerId !== 'P1'),
+    'explore skips a producer already at the page cap while other producers are available',
+  )
+  assert.equal(result.producerCounts.P1, 2)
+  assert.ok(result.picked.every(item => (result.producerCounts[item.producerId] ?? 0) <= 2))
+})
+
+test('explore relaxes producer cap only when remaining pool cannot fill it', () => {
+  const pool = Array.from({ length: 5 }, (_, i) => ({ id: `p1-${i}`, producerId: 'P1' }))
+  const result = pickExploreWithProducerCap(pool, 2, { P1: 2 }, 2)
+  assert.equal(result.picked.length, 2)
+  assert.equal(result.picked.filter(item => item.producerId === 'P1').length, 2)
+  assert.equal(result.producerCounts.P1, 4)
 })
 
 test('deterministic across repeated calls', () => {

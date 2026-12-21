@@ -84,3 +84,42 @@ export function diversify<T extends DiversityCandidate>(
   if (picked.length < limit) runPass(false)
   return picked
 }
+
+/** Random explore/top-up sampling that respects producer counts already used
+ *  on the page. Picks under the cap first; relaxes only when the remaining
+ *  pool cannot otherwise fill the requested slots. */
+export function pickExploreWithProducerCap<T extends { producerId: string }>(
+  pool: readonly T[],
+  limit: number,
+  initialProducerCounts: Record<string, number> = {},
+  maxPerProducer: number = MAX_BEATS_PER_PRODUCER,
+  rng: () => number = Math.random,
+): { picked: T[]; producerCounts: Record<string, number> } {
+  const remaining = [...pool]
+  const producerCounts = { ...initialProducerCounts }
+  const picked: T[] = []
+  if (limit <= 0 || remaining.length === 0) return { picked, producerCounts }
+
+  const fill = (respectCap: boolean) => {
+    while (picked.length < limit && remaining.length > 0) {
+      const eligible: number[] = []
+      for (let i = 0; i < remaining.length; i++) {
+        const item = remaining[i]!
+        if (!respectCap || (producerCounts[item.producerId] ?? 0) < maxPerProducer) {
+          eligible.push(i)
+        }
+      }
+      if (eligible.length === 0) return
+      const index = Math.min(eligible.length - 1, Math.floor(rng() * eligible.length))
+      const pickIndex = eligible[index]!
+      const [chosen] = remaining.splice(pickIndex, 1)
+      if (!chosen) return
+      picked.push(chosen)
+      producerCounts[chosen.producerId] = (producerCounts[chosen.producerId] ?? 0) + 1
+    }
+  }
+
+  fill(true)
+  if (picked.length < limit) fill(false)
+  return { picked, producerCounts }
+}

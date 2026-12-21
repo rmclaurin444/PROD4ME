@@ -21,7 +21,7 @@ import {
 } from './constants.ts'
 import { buildContext, daysSince, positiveEngagerCounts, rankCandidates, scoreBeat } from './scoring.ts'
 import { buildMultiHot, vectorToString } from './vectors.ts'
-import { diversify } from './diversify.ts'
+import { diversify, pickExploreWithProducerCap } from './diversify.ts'
 import { createRng, randomSeed, weightedSample, type Rng } from './random.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -235,8 +235,9 @@ async function exploreBeats(
   excludedIds: string[],
   limit: number,
   rng: Rng,
-): Promise<string[]> {
-  if (limit <= 0) return []
+  initialProducerCounts: Record<string, number> = {},
+): Promise<{ ids: string[]; producerCounts: Record<string, number> }> {
+  if (limit <= 0) return { ids: [], producerCounts: { ...initialProducerCounts } }
   const since = new Date(Date.now() - SEEN_EXCLUSION_DAYS * DAY_MS)
   const nonZeroSlots = await getNonZeroTasteSlots(userId)
 
@@ -254,8 +255,8 @@ async function exploreBeats(
           WHERE j."A" = b.id AND t."vectorIndex" IN (${Prisma.raw(slotCsv)}))`
       : Prisma.empty
 
-  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT b.id
+  const rows = await prisma.$queryRaw<Array<{ id: string; producerId: string }>>`
+    SELECT b.id, b."producerId" AS "producerId"
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
       AND b."producerId" <> ${userId}
@@ -269,13 +270,17 @@ async function exploreBeats(
       ${tagGate}
     ORDER BY b.id ASC`
 
-  const pool = rows.map(row => row.id)
-  const take = Math.min(limit, pool.length)
-  for (let i = 0; i < take; i++) {
-    const j = i + Math.floor(rng() * (pool.length - i))
-    ;[pool[i], pool[j]] = [pool[j]!, pool[i]!]
+  const selected = pickExploreWithProducerCap(
+    rows,
+    limit,
+    initialProducerCounts,
+    MAX_BEATS_PER_PRODUCER,
+    rng,
+  )
+  return {
+    ids: selected.picked.map(row => row.id),
+    producerCounts: selected.producerCounts,
   }
-  return pool.slice(0, take)
 }
 
 
@@ -500,6 +505,14 @@ export async function getFeedPage(
   const coldStart = await isColdStart(userId)
 
   const rankedIds: string[] = []
+  const rankedProducerCounts: Record<string, number> = {}
+  const countRanked = (picked: Array<{ beatId: string; producerId: string }>) => {
+    for (const item of picked) {
+      rankedIds.push(item.beatId)
+      rankedProducerCounts[item.producerId] =
+        (rankedProducerCounts[item.producerId] ?? 0) + 1
+    }
+  }
 
   if (coldStart) {
     // base score blended with similarity to signup interests, over the entire
@@ -545,7 +558,7 @@ export async function getFeedPage(
           diversityContext,
         )
       : diversify(selected, FEED_RANKED_SLOTS, diversityContext)
-    rankedIds.push(...picked.map(item => item.beatId))
+    countRanked(picked)
   } else {
     const ranked = await rankCandidates(userId, { followedProducerIds, excludeBeatIds: seen })
     const candidates = ranked.map(item => ({
@@ -570,22 +583,34 @@ export async function getFeedPage(
           diversityContext,
         )
       : diversify(pool, FEED_RANKED_SLOTS, diversityContext)
-    rankedIds.push(...picked.map(item => item.beatId))
+    countRanked(picked)
   }
 
   // explore fills the page remainder (2 zero-affinity random slots when the
-  // pool allows; more when a small DB can't fill ranked slots)
+  // pool allows; more when a small DB can't fill ranked slots), respecting the
+  // producer counts already used by the ranked slots.
   const remaining = FEED_PAGE_SIZE - rankedIds.length
   const exploreCount = remaining >= FEED_EXPLORE_SLOTS ? FEED_EXPLORE_SLOTS : remaining
-  const exploreIds = await exploreBeats(userId, [...seen, ...rankedIds], exploreCount, rng)
+  const explore = await exploreBeats(
+    userId,
+    [...seen, ...rankedIds],
+    exploreCount,
+    rng,
+    rankedProducerCounts,
+  )
+  const exploreIds = explore.ids
+  let producerCountsAfterExplore = explore.producerCounts
   let topUp: string[] = []
   if (rankedIds.length + exploreIds.length < FEED_PAGE_SIZE) {
-    topUp = await exploreBeats(
+    const topUpResult = await exploreBeats(
       userId,
       [...seen, ...rankedIds, ...exploreIds],
       FEED_PAGE_SIZE - rankedIds.length - exploreIds.length,
       rng,
+      producerCountsAfterExplore,
     )
+    topUp = topUpResult.ids
+    producerCountsAfterExplore = topUpResult.producerCounts
   }
 
   const pageIds = [...rankedIds, ...exploreIds, ...topUp]

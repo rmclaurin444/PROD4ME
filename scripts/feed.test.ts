@@ -305,6 +305,40 @@ test('(6b) 5 partial LISTEN events end cold start and lean toward their tags', a
   }
 })
 
+// 6c) REPLAY (beat looped) is a positive taste signal
+test('(6c) 5 REPLAY events end cold start and lean toward their tags', async () => {
+  assert.ok(EVENT_WEIGHTS.REPLAY > 0, 'REPLAY has a positive weight')
+  const replayer = await prisma.user.create({
+    data: {
+      username: `zx_u_replay_${stamp}`,
+      email: `zxreplay-${stamp}@test.dev`,
+      name: 'Zx Replayer',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    for (let i = 0; i < 5; i++) {
+      await prisma.engagementEvent.create({
+        data: { userId: replayer.id, beatId: trapBeats[i]!.id, type: 'REPLAY' },
+      })
+    }
+    await rebuildUserVector(replayer.id)
+    const rows = await prisma.$queryRaw<Array<{ v: string | null }>>`
+      SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${replayer.id}`
+    assert.notEqual(rows[0]!.v, null, 'REPLAY events build a taste vector')
+    const page = await getFeedPage(replayer.id)
+    assert.equal(page.coldStart, false, '5 REPLAY events end cold start')
+    assert.ok(page.beats.length > 0, 'feed is populated')
+    assert.ok(
+      page.beats[0]!.tags.includes(tagTrap.name),
+      `replaying trap beats should rank trap first (got ${page.beats[0]!.tags.join(',')})`,
+    )
+  } finally {
+    await prisma.user.delete({ where: { id: replayer.id } }).catch(() => {})
+  }
+})
+
 // 7) cold start uses signup interest tags for similarity
 test('(7) cold start ranks signup interest tags first', async () => {
   const fan = await prisma.user.create({

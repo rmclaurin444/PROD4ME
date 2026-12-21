@@ -10,6 +10,7 @@ export type EventTypeName =
   | 'PLAY_50'
   | 'PLAY_COMPLETE'
   | 'LISTEN'
+  | 'REPLAY'
   | 'TAG_TAP'
   | 'LIKE'
   | 'SAVE'
@@ -26,6 +27,8 @@ export const EVENT_WEIGHTS: Record<EventTypeName, number> = {
   PLAY_COMPLETE: 2,
   // Partial listen (3 s to half): positive taste signal, smaller than PLAY_50
   LISTEN: 0.5,
+  // Beat looped and played again — strong repeat-listen signal
+  REPLAY: 2,
   TAG_TAP: 2,
   LIKE: 3,
   SAVE: 4,
@@ -105,3 +108,9 @@ export const SKIP_UNDER_MILLIS = 3000
  *  rounded to LISTEN_PCT_BUCKET_SIZE in metadata.listenPct. */
 export const LISTEN_MIN_SECONDS = 3
 export const LISTEN_PCT_BUCKET_SIZE = 10
+
+/** REPLAY fires once per completed loop (capped per view), when playback wraps
+ *  from within this many seconds of the end back to within this many seconds
+ *  of the start. Seeks are excluded in the seek handler. */
+export const REPLAY_WRAP_EPSILON_SECONDS = 1
+export const REPLAY_MAX_PER_VIEW = 3

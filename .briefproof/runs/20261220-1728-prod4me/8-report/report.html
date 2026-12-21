@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prod4me · Briefproof report</title>
+<style>
+  :root { --bg:#faf8f4; --fg:#1f1d1a; --muted:#6f6a63; --line:#e6e1d8; --claude:#d97757; --ok:#2f9a5a; --warn:#c98a1b; --err:#d2473e; --card:#ffffff }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --fg:#ece9e3; --muted:#9a9a9a; --line:#2c2c2c; --card:#1e1e1e } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 24px 80px; }
+  h1 { font-size:34px; line-height:1.15; margin:0 0 6px; letter-spacing:-.01em } h2 { font-size:22px; margin:44px 0 12px } h3 { font-size:18px; margin:28px 0 8px }
+  .meta { color:var(--muted); margin-bottom:28px } .meta b { color:var(--fg); font-weight:600 }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin:20px 0 }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px } .tile .n { font-size:26px; font-weight:600; letter-spacing:-.01em } .tile .l { color:var(--muted); font-size:13px }
+  table { width:100%; border-collapse:collapse; font-size:15px } th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top } th { color:var(--muted); font-weight:600; font-size:13px; letter-spacing:.04em; text-transform:uppercase }
+  td.id { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap } .why { color:var(--muted); font-size:13px; margin-top:4px }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; border:1px solid var(--line); color:var(--muted) }
+  .pill.done, .pill.pass { color:var(--ok); border-color:var(--ok) } .pill.failed, .pill.fail, .pill.dropped, .pill.broken { color:var(--err); border-color:var(--err) } .pill.deferred, .pill.pending, .pill.review, .pill.partial { color:var(--warn); border-color:var(--warn) } .pill.running, .pill.in-spec { color:var(--claude); border-color:var(--claude) }
+  .muted { color:var(--muted) } .report { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 28px 20px; margin-top:12px }
+  .report pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font-size:13.5px } code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.92em }
+  .chart { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto } .chart svg text { fill: var(--muted) }
+  footer { color:var(--muted); font-size:13px; margin-top:56px; border-top:1px solid var(--line); padding-top:16px }
+  @media print { body { background:#fff } .report, .tile, .chart { border-color:#ddd } }
+</style></head><body><main>
+<h1>prod4me</h1>
+<div class="meta">Change request: <b>“fix R12 email send, R24/R25 dev deep link, R32 feed paging, R53 beat-page preview message”</b> · base run <code>.briefproof/runs/20261219-2011-prod4me</code><br>Briefproof report · ask mode · started 2026-12-20 22:28 · took 4h 23m</div>
+<div class="tiles">
+  <div class="tile"><div class="n">4/4</div><div class="l">requirements delivered</div></div>
+  <div class="tile"><div class="n">4/4</div><div class="l">tickets done</div></div>
+  <div class="tile"><div class="n">47.39M</div><div class="l">tokens in 457 requests</div></div>
+  <div class="tile"><div class="n">4h 23m</div><div class="l">wall clock</div></div>
+</div>
+<p><span class="pill pass">requirements settled: pass</span> <span class="pill pass">spec covers the brief: pass</span> <span class="pill pass">plan traced: pass</span> <span class="pill pass">blind acceptance: pass</span></p>
+<h2>Report</h2>
+<div class="report"><p class="muted">The agent has not written 8-report/report.md yet.</p></div>
+<h2>Requirements</h2>
+<p class="muted">Quoted from the brief, never paraphrased. Anything set aside carries the reason in the user's own words. Under each quote: the checker’s evidence and the files it lives in.</p>
+<table><thead><tr><th>#</th><th>Quote</th><th>Status</th></tr></thead><tbody><tr><td class="id">R01</td><td>fix R12 email send<div class="why">one click &quot;Resend email&quot; → 200 emailSent:true; Resend record to delivered@resend.dev from noreply@prod4me.com, last_event=delivered</div><div class="why"><code>lib/email.ts</code> <code>app/api/auth/resend-verification/route.ts</code> <code>components/app/app-shell.tsx</code> <code>scripts/check-email.ts</code> <code>scripts/email-provider.test.ts</code></div></td><td><span class="pill done">done</span></td></tr><tr><td class="id">R02</td><td>R24/R25 dev deep link<div class="why">in a browsed tab with saved session, /?open=beat and &quot;Open in app to buy&quot; showed the exact beat, dev (Strict) and prod</div><div class="why"><code>components/app/app-shell.tsx</code> <code>lib/feed-deep-link.ts</code> <code>app/beats/[id]/page.tsx</code> <code>scripts/deep-link.test.ts</code></div></td><td><span class="pill done">done</span></td></tr><tr><td class="id">R03</td><td>R32 feed paging<div class="why">dev and prod: /api/feed then cursor pages; Next walked 29 distinct beats, disabled at feed end</div><div class="why"><code>lib/recommendations/feed.ts</code> <code>components/app/app-shell.tsx</code> <code>scripts/feed.test.ts</code></div></td><td><span class="pill done">done</span></td></tr><tr><td class="id">R04</td><td>R53 beat-page preview message<div class="why">missing audio → beat page shows &quot;Preview unavailable&quot; in dev and prod, guest and artist</div><div class="why"><code>components/app/beat-preview-audio.tsx</code> <code>lib/audio-state.ts</code> <code>app/beats/[id]/page.tsx</code> <code>scripts/beat-preview-audio.test.ts</code></div></td><td><span class="pill done">done</span></td></tr></tbody></table>
+<h2>Tickets</h2>
+<table><thead><tr><th>#</th><th>Ticket</th><th>Serves</th><th>Status</th></tr></thead><tbody><tr><td class="id">T01</td><td>Email sender fallback and check-email</td><td>R01</td><td><span class="pill done">done</span> <span class="muted">reviewed</span></td></tr><tr><td class="id">T02</td><td>Deep link survives saved session under Strict Mode</td><td>R02</td><td><span class="pill done">done</span> <span class="muted">reviewed</span></td></tr><tr><td class="id">T03</td><td>Feed fallback reachable and paged; test 12 deterministic</td><td>R03</td><td><span class="pill done">done</span> <span class="muted">reviewed</span></td></tr><tr><td class="id">T04</td><td>Preview unavailable caught after hydration</td><td>R04</td><td><span class="pill done">done</span></td></tr></tbody></table>
+<h2>Where the tokens went</h2><p class="muted">47.39M tokens in 457 requests; share, tokens, model, minutes per stage.</p><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="640" height="132" viewBox="0 0 640 132" role="img"><text x="0" y="15" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Preflight</text>
+      <rect x="86" y="5" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="5" width="7" height="12" rx="6" fill="#D97757" fill-opacity="0.5572423103735347"/>
+      <text x="500" y="15" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F"> 2%  763k  Opus  3m</text><text x="0" y="37" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Briefing</text>
+      <rect x="86" y="27" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="27" width="13" height="12" rx="6" fill="#D97757" fill-opacity="0.5640067491214164"/>
+      <text x="500" y="37" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F"> 3%  1.48M  Opus  2m</text><text x="0" y="59" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Spec</text>
+      <rect x="86" y="49" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="49" width="8" height="12" rx="6" fill="#D97757" fill-opacity="0.5584711828113501"/>
+      <text x="500" y="59" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F"> 2%  892k  Opus  1m</text><text x="0" y="81" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Plan</text>
+      <rect x="86" y="71" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="71" width="6" height="12" rx="6" fill="#D97757" fill-opacity="0.556376641641184"/>
+      <text x="500" y="81" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F"> 1%  672k  Opus  3m</text><text x="0" y="103" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Build</text>
+      <rect x="86" y="93" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="93" width="281" height="12" rx="6" fill="#D97757" fill-opacity="0.8628117028971112"/>
+      <text x="500" y="103" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">70%  32.94M  Opus  50m</text><text x="0" y="125" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">Acceptance</text>
+      <rect x="86" y="115" width="404" height="12" rx="6" fill="#8F8F8F" fill-opacity=".18"/>
+      <rect x="86" y="115" width="91" height="12" rx="6" fill="#D97757" fill-opacity="0.6510914131554039"/>
+      <text x="500" y="125" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#8F8F8F">22%  10.65M  Opus  3h 25m</text></svg></div>
+<footer>Made by Briefproof, a Claude Code plugin. Run folder: <code>.briefproof/runs/20261220-1728-prod4me</code>. Every file this page summarises is in that folder. Evidence last checked 2026-12-21 02:51 across 40 files.</footer>
+</main></body></html>

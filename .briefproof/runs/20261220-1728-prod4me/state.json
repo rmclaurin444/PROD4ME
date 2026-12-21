@@ -1,7 +1,7 @@
 {
   "project": "prod4me",
   "mode": "ask",
-  "stage": "build",
+  "stage": "done",
   "kind": "change",
   "base": ".briefproof/runs/20261219-2011-prod4me",
   "request": "fix R12 email send, R24/R25 dev deep link, R32 feed paging, R53 beat-page preview message",
@@ -40,27 +40,55 @@
     }
   ],
   "startedAt": 1797805684154,
-  "updatedAt": 1797808935472,
+  "updatedAt": 1797821468085,
   "requirements": [
     {
       "id": "R01",
       "quote": "fix R12 email send",
-      "status": "in-spec"
+      "status": "done",
+      "files": [
+        "lib/email.ts",
+        "app/api/auth/resend-verification/route.ts",
+        "components/app/app-shell.tsx",
+        "scripts/check-email.ts",
+        "scripts/email-provider.test.ts"
+      ],
+      "note": "one click \"Resend email\" → 200 emailSent:true; Resend record to delivered@resend.dev from noreply@prod4me.com, last_event=delivered"
     },
     {
       "id": "R02",
       "quote": "R24/R25 dev deep link",
-      "status": "in-spec"
+      "status": "done",
+      "files": [
+        "components/app/app-shell.tsx",
+        "lib/feed-deep-link.ts",
+        "app/beats/[id]/page.tsx",
+        "scripts/deep-link.test.ts"
+      ],
+      "note": "in a browsed tab with saved session, /?open=beat and \"Open in app to buy\" showed the exact beat, dev (Strict) and prod"
     },
     {
       "id": "R03",
       "quote": "R32 feed paging",
-      "status": "in-spec"
+      "status": "done",
+      "files": [
+        "lib/recommendations/feed.ts",
+        "components/app/app-shell.tsx",
+        "scripts/feed.test.ts"
+      ],
+      "note": "dev and prod: /api/feed then cursor pages; Next walked 29 distinct beats, disabled at feed end"
     },
     {
       "id": "R04",
       "quote": "R53 beat-page preview message",
-      "status": "in-spec"
+      "status": "done",
+      "files": [
+        "components/app/beat-preview-audio.tsx",
+        "lib/audio-state.ts",
+        "app/beats/[id]/page.tsx",
+        "scripts/beat-preview-audio.test.ts"
+      ],
+      "note": "missing audio → beat page shows \"Preview unavailable\" in dev and prod, guest and artist"
     }
   ],
   "tickets": [
@@ -109,7 +137,7 @@
     "G1": "pass",
     "G2": "pass",
     "G3": "pass",
-    "G4": "pending"
+    "G4": "pass"
   },
   "log": [
     {
@@ -227,6 +255,22 @@
     {
       "t": 1797808935472,
       "msg": "T02 done · Deep link survives saved session under Strict Mode"
+    },
+    {
+      "t": 1797809197349,
+      "msg": "Stage → Acceptance"
+    },
+    {
+      "t": 1797809321939,
+      "msg": "Paused by owner before acceptance (usage limit). Blind check stopped; resume with /briefproof:change to run stage 7."
+    },
+    {
+      "t": 1797821467891,
+      "msg": "Gate G4 pass: 4/4 change items ✓; regression 55/59 hold, 4 only partly re-checked, 0 broken"
+    },
+    {
+      "t": 1797821468080,
+      "msg": "Stage → Done"
     }
   ],
   "timeline": {
@@ -251,7 +295,16 @@
       "endedAt": 1797806187121
     },
     "build": {
-      "startedAt": 1797806187121
+      "startedAt": 1797806187121,
+      "endedAt": 1797809197349
+    },
+    "accept": {
+      "startedAt": 1797809197349,
+      "endedAt": 1797821468080
+    },
+    "done": {
+      "startedAt": 1797821468080,
+      "endedAt": 1797821468080
     }
   },
   "dir": ".briefproof/runs/20261220-1728-prod4me",
@@ -297,14 +350,69 @@
       ]
     },
     "build": {
-      "requests": 300,
-      "input": 610,
-      "output": 188342,
-      "cacheRead": 29305401,
-      "cacheWrite": 613482,
+      "requests": 330,
+      "input": 670,
+      "output": 208395,
+      "cacheRead": 32032823,
+      "cacheWrite": 701189,
       "models": [
         "claude-opus-5-5"
       ]
+    },
+    "accept": {
+      "requests": 99,
+      "input": 200,
+      "output": 57159,
+      "cacheRead": 9923443,
+      "cacheWrite": 665418,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    }
+  },
+  "proof": {
+    "at": 1797821468470,
+    "files": {
+      "lib/email.ts": "94411d9a",
+      "app/api/auth/resend-verification/route.ts": "d91f5e11",
+      "components/app/app-shell.tsx": "402ea519",
+      "scripts/check-email.ts": "313ddb24",
+      "scripts/email-provider.test.ts": "0a37f3a2",
+      "lib/feed-deep-link.ts": "e6568dc0",
+      "app/beats/[id]/page.tsx": "e1add6c0",
+      "scripts/deep-link.test.ts": "a07260b0",
+      "lib/recommendations/feed.ts": "2759b578",
+      "scripts/feed.test.ts": "37b1f439",
+      "components/app/beat-preview-audio.tsx": "77caed8c",
+      "lib/audio-state.ts": "e2c7b2c6",
+      "scripts/beat-preview-audio.test.ts": "a36715e9",
+      "components/app/purchase-modal.tsx": "c2628bd6",
+      "app/api/checkout/route.ts": "348381b0",
+      "components/app/feed.tsx": "de9ab36d",
+      "prisma/seed.mjs": "492890a2",
+      "scripts/seed-recommendations.ts": "3075586d",
+      ".env.example": "4f1fbd41",
+      "lib/payouts.ts": "0a01272b",
+      "app/api/beats/payment-status/route.ts": "7acb6530",
+      "lib/beats.ts": "00493642",
+      "scripts/payouts.test.ts": "2ce7d56e",
+      "lib/auth-guards.ts": "f4d6522f",
+      "app/layout.tsx": "079c73dd",
+      "components/app/guest-explore.tsx": "3d37f05f",
+      "app/explore/page.tsx": "27ca0e1c",
+      "lib/explore.ts": "39a04c3b",
+      "app/(auth)/login/page.tsx": "56e7c4c5",
+      "app/(auth)/verify-pending/page.tsx": "1c4c92e7",
+      "app/(auth)/signup/page.tsx": "be17effa",
+      "components/app/test-mode-banner.tsx": "25f06c7e",
+      "app/api/auth/register/route.ts": "a48f4ff9",
+      "lib/email-check.ts": "9f929de7",
+      "components/app/waveform.tsx": "e98dcff9",
+      "proxy.ts": "8e558f35",
+      "app/page.tsx": "2daded3b",
+      "app/api/events/route.ts": "6c5808c0",
+      "lib/csp.ts": "eec36600",
+      "scripts/check-csp.ts": "76657fcf"
     }
   }
 }

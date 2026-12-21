@@ -17,13 +17,12 @@ import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
  *    ignored without an error); LISTEN is emitted once per view by the client
  *    with metadata.listenPct (partial-listen taste signal, unlike weight-0
  *    STREAM), and REPLAY is emitted on each loop wrap (capped per view)
- *  - STREAM events are never recorded for a producer's own beats
+ *  - no event of any type is recorded for a producer's own beats (the request
+ *    succeeds with `ownBeat: true`, writes no row and moves no counter)
  *
  * When an event is actually stored, the matching `Beat` counter is bumped
  * (streams/likes/saves/comments/shares) so the numbers in the feed and
- * dashboard track reality. Counters never move for a producer acting on
- * their own beats (the event is still stored, so recommendations stay
- * unchanged).
+ * dashboard track reality.
  */
 const STREAM_DEDUPE_WINDOW_MS = 10 * 60 * 1000
 
@@ -86,6 +85,9 @@ export async function POST(request: Request) {
   }
 
   const isOwnBeat = beat.producerId === userId
+  if (isOwnBeat) {
+    return NextResponse.json({ ok: true, ownBeat: true })
+  }
   const duplicatesIgnored =
     type === 'LIKE' || type === 'SAVE' || type === 'NOT_INTERESTED'
 
@@ -100,12 +102,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // streams: a producer watching their own beat is never recorded at all,
-  // and replays within the dedupe window are silently ignored
+  // streams: replays within the dedupe window are silently ignored
   if (type === 'STREAM') {
-    if (isOwnBeat) {
-      return NextResponse.json({ ok: true, ownBeat: true })
-    }
     const recentStream = await prisma.engagementEvent.findFirst({
       where: {
         userId,

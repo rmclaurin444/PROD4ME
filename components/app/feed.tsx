@@ -385,7 +385,7 @@ export function Feed({
     const t = a?.currentTime ?? 0
     setCurrentTime(t)
 
-    if (previewMode || !trackEngagement) return
+    if (previewMode || !trackEngagement || isOwnBeat) return
     if (!d || !Number.isFinite(d) || d <= 0) return
     const previousTime = lastPlaybackTime.current
     lastPlaybackTime.current = t
@@ -626,7 +626,7 @@ export function Feed({
               tags={beat.tags}
               onTag={tagName => {
                 if (previewMode) return
-                if (trackEngagement) trackEvent(beat.id, 'TAG_TAP')
+                if (trackEngagement && !isOwnBeat) trackEvent(beat.id, 'TAG_TAP')
                 onTag(tagName)
               }}
             />
@@ -819,7 +819,7 @@ export function Feed({
             )}
           </div>
 
-          {onNotInterested && (
+          {onNotInterested && !isOwnBeat && (
             <div className="relative flex flex-col items-center gap-1.5">
               <button
                 type="button"

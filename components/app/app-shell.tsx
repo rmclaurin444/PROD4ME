@@ -796,6 +796,7 @@ export function AppShell({
 
   const beat = feedBeats[index] ?? null
   const beatId = beat?.id ?? ''
+  const currentBeatIsOwn = Boolean(beat && beat.producerId === user.id)
 
   const ownedForBeat = useMemo(
     () =>
@@ -818,7 +819,7 @@ export function AppShell({
     setSaved(v => (isSaved ? v.filter(i => i !== beatId) : [...v, beatId]))
     setSaveCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + (isSaved ? -1 : 1) }))
     // engagement: track only the positive action (saving), not un-saving
-    if (!isSaved) trackEvent(beatId, 'SAVE', { feed: feedMode })
+    if (!isSaved && !currentBeatIsOwn) trackEvent(beatId, 'SAVE', { feed: feedMode })
   }
 
   const toggleLike = () => {
@@ -827,8 +828,8 @@ export function AppShell({
     setLiked(v => (isLiked ? v.filter(i => i !== beatId) : [...v, beatId]))
     setLikeCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + (isLiked ? -1 : 1) }))
     if (!isLiked) {
-      trackEvent(beatId, 'LIKE', { feed: feedMode })
-    } else {
+      if (!currentBeatIsOwn) trackEvent(beatId, 'LIKE', { feed: feedMode })
+    } else if (!currentBeatIsOwn) {
       // unlike: remove the LIKE event so the taste vector stops favoring it
       void fetch('/api/events', {
         method: 'DELETE',
@@ -843,7 +844,7 @@ export function AppShell({
     setShareCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + 1 }))
     // engagement: a share is a real signal — weight 3 (navigator share,
     // clipboard copy, and message shares all route through here)
-    trackEvent(beatId, 'SHARE', { feed: feedMode })
+    if (!currentBeatIsOwn) trackEvent(beatId, 'SHARE', { feed: feedMode })
   }
 
   // Real comments only — no demo data. The list comes from
@@ -880,7 +881,7 @@ export function AppShell({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not post comment')
       setComments(prev => ({ ...prev, [beat.id]: [...(prev[beat.id] ?? []), data.comment] }))
-      trackEvent(beatId, 'COMMENT', { feed: feedMode })
+      if (!currentBeatIsOwn) trackEvent(beatId, 'COMMENT', { feed: feedMode })
       setCommentDraft('')
       setCommentError('')
     } catch (err) {
@@ -920,7 +921,7 @@ export function AppShell({
     }
   }
 
-  const isOwnBeatVisible = isProducer && beat?.producerId === user.id
+  const isOwnBeatVisible = currentBeatIsOwn
 
   useEffect(() => {
     const watchingFeed = view === 'feed' && beatId.length > 0
@@ -936,7 +937,7 @@ export function AppShell({
             current.watchedMs += Date.now() - current.sinceVisible
             current.sinceVisible = null
           }
-          if (!current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
+          if (!current.isOwnBeat && !current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
             trackEvent(current.beatId, 'SKIP', { feed: feedMode })
           }
         }
@@ -964,7 +965,7 @@ export function AppShell({
         current.watchedMs += Date.now() - current.sinceVisible
         current.sinceVisible = null
       }
-      if (!current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
+      if (!current.isOwnBeat && !current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
         trackEvent(current.beatId, 'SKIP', { feed: feedMode })
       }
       clearStreamTimer()
@@ -1084,7 +1085,7 @@ export function AppShell({
    *  from the current session immediately (server excludes it permanently), and
    *  suppress the incidental SKIP if the view is changing under 3s. */
   const markNotInterested = useCallback(() => {
-    if (!beatId || preview) return
+    if (!beatId || preview || currentBeatIsOwn) return
     const currentView = viewRef.current
     if (currentView && currentView.beatId === beatId) {
       currentView.streamStarted = true
@@ -1098,7 +1099,7 @@ export function AppShell({
       b => b.id !== beatId
     )
     setFeedBeats(current => current.filter(b => b.id !== beatId))
-  }, [beatId, feedMode, preview])
+  }, [beatId, currentBeatIsOwn, feedMode, preview])
 
   const refreshFeed = useCallback(async () => {
     if (refreshing) return
@@ -1437,7 +1438,7 @@ export function AppShell({
                   followedProducerIds={followedIds}
                   onFollowProducer={producerId => void toggleFollow(producerId)}
                   onNotInterested={markNotInterested}
-                  isOwnBeat={beat.producerId === user.id}
+                  isOwnBeat={currentBeatIsOwn}
                   isNewBeat={Boolean(beat.isNew)}
                 />
               ) : feedBeats.length > 0 && index >= feedBeats.length ? (

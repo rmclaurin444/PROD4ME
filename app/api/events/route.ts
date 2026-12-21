@@ -137,9 +137,10 @@ export async function POST(request: Request) {
 
   await prisma.$transaction(ops)
 
-  // vector: keep the taste vector in sync. Non-blocking by rule — the request
-  // answers immediately and a rebuild failure must not fail the request.
-  void rebuildUserVector(userId).catch(err =>
+  // vector: rebuild before the response so a next-page request that follows
+  // this event sees the updated taste vector. A rebuild failure is logged and
+  // never fails the event request.
+  await rebuildUserVector(userId).catch(err =>
     console.warn('rebuildUserVector failed for', userId, err)
   )
 
@@ -149,7 +150,7 @@ export async function POST(request: Request) {
 /**
  * Unlike path: deletes the user's LIKE event for a beat (so the taste vector
  * stops favoring it) and lowers the beat's like counter — again skipping
- * the producer's own beats. Vector rebuild stays non-blocking.
+ * the producer's own beats. Vector rebuild is awaited before the response.
  */
 export async function DELETE(request: Request) {
   const verified = await requireVerifiedUser()
@@ -195,7 +196,7 @@ export async function DELETE(request: Request) {
   }
 
   if (deleted.count > 0) {
-    void rebuildUserVector(userId).catch(err =>
+    await rebuildUserVector(userId).catch(err =>
       console.warn('rebuildUserVector failed for', userId, err)
     )
   }

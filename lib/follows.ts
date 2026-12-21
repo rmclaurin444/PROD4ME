@@ -7,7 +7,7 @@ import { checkRateLimit } from './rate-limit.ts'
  * Follow system (Prompt 13): idempotent follow/unfollow with a per-user
  * rate limit, block awareness, and the recommendation signal — following a
  * producer records one FOLLOW_PRODUCER event on their most recent beat;
- * unfollowing removes those events. Vectors rebuild non-blocking.
+ * unfollowing removes those events. Vectors rebuild before the call resolves.
  */
 
 const FOLLOW_WINDOW_MS = 60 * 60 * 1000
@@ -50,7 +50,7 @@ export async function followUser(followerId: string, followingId: string): Promi
     }
   }
 
-  void rebuildUserVector(followerId).catch(err =>
+  await rebuildUserVector(followerId).catch(err =>
     console.warn('rebuildUserVector failed for', followerId, err)
   )
   return 'created'
@@ -66,7 +66,7 @@ export async function unfollowUser(followerId: string, followingId: string): Pro
       beat: { producerId: followingId },
     },
   })
-  void rebuildUserVector(followerId).catch(err =>
+  await rebuildUserVector(followerId).catch(err =>
     console.warn('rebuildUserVector failed for', followerId, err)
   )
 }

@@ -15,6 +15,7 @@ import assert from 'node:assert/strict'
 import { prisma } from '../lib/prisma.ts'
 import { rebuildBeatVector, rebuildUserVector } from '../lib/recommendations/vectors.ts'
 import { FeedTagNotFoundError, getFeedPage } from '../lib/recommendations/feed.ts'
+import { followUser, unfollowUser } from '../lib/follows.ts'
 import { EVENT_WEIGHTS, VECTOR_DIM } from '../lib/recommendations/constants.ts'
 
 const stamp = Date.now().toString(36)
@@ -915,6 +916,52 @@ test('(14) seeded getFeedPage is repeatable', async () => {
   } finally {
     await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
     await prisma.tag.delete({ where: { id: tagSeed.id } }).catch(() => {})
+  }
+})
+
+// 15) follow/unfollow rebuild the taste vector before the call resolves
+test('(15) follow and unfollow await the taste vector rebuild', async () => {
+  const followProducer = await prisma.user.create({
+    data: {
+      username: `zx_u_followp_${stamp}`,
+      email: `zxfollowp-${stamp}@test.dev`,
+      name: 'Zx Follow Producer',
+      password: 'x',
+      role: 'PRODUCER',
+    },
+  })
+  const followBeat = await makeBeat(followProducer.id, 'ZX Follow Beat', [tagTrap])
+  const follower = await prisma.user.create({
+    data: {
+      username: `zx_u_follow_${stamp}`,
+      email: `zxfollow-${stamp}@test.dev`,
+      name: 'Zx Follower',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    assert.ok(followBeat.id)
+    await followUser(follower.id, followProducer.id)
+    const afterFollow = await prisma.$queryRaw<Array<{ v: string | null }>>`
+      SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${follower.id}`
+    assert.notEqual(
+      afterFollow[0]!.v,
+      null,
+      'followUser must resolve only after the taste vector rebuild commits',
+    )
+
+    await unfollowUser(follower.id, followProducer.id)
+    const afterUnfollow = await prisma.$queryRaw<Array<{ v: string | null }>>`
+      SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${follower.id}`
+    assert.equal(
+      afterUnfollow[0]!.v,
+      null,
+      'unfollowUser must resolve only after the taste vector rebuild commits',
+    )
+  } finally {
+    await prisma.user.delete({ where: { id: follower.id } }).catch(() => {})
+    await prisma.user.delete({ where: { id: followProducer.id } }).catch(() => {})
   }
 })
 

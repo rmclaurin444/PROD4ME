@@ -83,6 +83,37 @@ Payments use Stripe in test mode. A "guest" is a visitor who is not signed in.
 - Listening events from signed-in users are still recorded.
 - In a production build, `/explore`, `/login`, `/signup` and a beat's page show no Content Security Policy error in the browser console.
 
+## The For You feed
+
+### Signals
+
+- Moving past a beat in under 3 seconds records one SKIP and no STREAM.
+- Staying on a beat 3 seconds or more records exactly one STREAM for that view.
+- Hearing half a beat records one PLAY_50, and hearing it to the end records one PLAY_COMPLETE, once per view.
+- Letting a beat loop a second time records nothing new today. (Expected gap: confirm it.)
+- Like, save, share, comment, follow and tag tap each record exactly one event.
+- A producer viewing their own beat records nothing. A guest records nothing and sees no errors.
+
+### First page for a new user
+
+- A new artist who picked trap at signup sees at least 6 trap beats among the first 10.
+
+### Adapting within a session
+
+- An artist completes 3 drill beats and skips 3 non-drill beats. The next page has more drill beats than the page before.
+- Measure how many beats it takes before the feed reflects this, and whether the next page loaded before the taste vector finished updating.
+- Skipped beats do not come back within the session or 7 days.
+- No beat appears twice across 5 pages in one session.
+- No producer has more than 2 beats on a page while other producers' beats are available.
+
+### Feed basics
+
+- Tapping a tag shows only beats with that tag.
+- Refresh gives a different first page that still matches the user's taste.
+- The Following tab is newest first, from followed producers only.
+- The feed is never blank while eligible beats exist.
+- Scrolling to the next page never waits more than 1 second on localhost.
+
 ## Notes for whoever checks this
 
 These are instructions for the check, not requirements of the project.

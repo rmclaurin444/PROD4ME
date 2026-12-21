@@ -1,0 +1,18 @@
+{
+  "trap": {
+    "email": { "env": "WAT_TRAP_EMAIL" },
+    "password": { "env": "WAT_TRAP_PASSWORD" }
+  },
+  "drill": {
+    "email": { "env": "WAT_DRILL_EMAIL" },
+    "password": { "env": "WAT_DRILL_PASSWORD" }
+  },
+  "skip": {
+    "email": { "env": "WAT_SKIP_EMAIL" },
+    "password": { "env": "WAT_SKIP_PASSWORD" }
+  },
+  "producer": {
+    "email": { "env": "WAT_PRODUCER_EMAIL" },
+    "password": { "env": "WAT_PRODUCER_PASSWORD" }
+  }
+}

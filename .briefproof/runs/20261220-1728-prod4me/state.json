@@ -40,7 +40,7 @@
     }
   ],
   "startedAt": 1797805684154,
-  "updatedAt": 1797821468085,
+  "updatedAt": 1797821494780,
   "requirements": [
     {
       "id": "R01",
@@ -304,7 +304,7 @@
     },
     "done": {
       "startedAt": 1797821468080,
-      "endedAt": 1797821468080
+      "endedAt": 1797821494780
     }
   },
   "dir": ".briefproof/runs/20261220-1728-prod4me",
@@ -365,6 +365,16 @@
       "output": 57159,
       "cacheRead": 9923443,
       "cacheWrite": 665418,
+      "models": [
+        "claude-opus-5-5"
+      ]
+    },
+    "done": {
+      "requests": 2,
+      "input": 4,
+      "output": 2916,
+      "cacheRead": 546346,
+      "cacheWrite": 8303,
       "models": [
         "claude-opus-5-5"
       ]

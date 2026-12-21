@@ -3,7 +3,7 @@
 Each line is quoted from the brief, never paraphrased. A requirement leaves this list only with your own words saying why.
 The last column is where the acceptance check found it and what it saw; Briefproof watches those files and warns when they change.
 
-4 in scope · 0 set aside · updated 2026-12-21T02:51:08.085Z
+4 in scope · 0 set aside · updated 2026-12-21T02:51:34.780Z
 
 | # | Quote | Status | Evidence |
 |---|---|---|---|

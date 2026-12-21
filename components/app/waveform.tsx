@@ -81,7 +81,7 @@ export function Waveform({
         aria-valuenow={Math.round(progress * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
-        className={`relative flex h-10 min-w-0 flex-1 items-center gap-[2px] ${
+        className={`relative flex h-10 min-w-6 flex-1 items-center gap-[2px] ${
           disabled ? '' : 'cursor-pointer touch-none'
         }`}
       >

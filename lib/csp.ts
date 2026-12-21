@@ -46,7 +46,7 @@ export function buildCspHeader(nonce: string): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self' 'unsafe-inline' 'nonce-${nonce}'`,
     `img-src 'self' blob: data: https://*.stripe.com${r2List ? ` ${r2List}` : ''}`,
     `media-src 'self' blob:${r2List ? ` ${r2List}` : ''}`,
     "font-src 'self' data:",

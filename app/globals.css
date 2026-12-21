@@ -205,3 +205,9 @@ button:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
   .feed-slide-next, .feed-slide-prev, .heart-burst { animation: none; }
 }
+
+/* visible keyboard focus ring across feed/header controls */
+:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}

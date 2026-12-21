@@ -271,14 +271,26 @@ export function Feed({
   }
 
   // ---- Prompt 12 navigation: one direction per gesture, animated ----------
+  const nextBtnRef = useRef<HTMLButtonElement>(null)
+  const prevBtnRef = useRef<HTMLButtonElement>(null)
+  const lastNavRef = useRef<'next' | 'prev' | null>(null)
   const goNext = () => {
+    lastNavRef.current = 'next'
     setDirection('next')
     onNext()
   }
   const goPrev = () => {
+    lastNavRef.current = 'prev'
     setDirection('prev')
     onPrev?.()
   }
+  useEffect(() => {
+    const last = lastNavRef.current
+    lastNavRef.current = null
+    if (!last) return
+    if (document.activeElement && document.activeElement !== document.body) return
+    ;(last === 'next' ? nextBtnRef.current : prevBtnRef.current)?.focus()
+  }, [beat.id])
   const showNav =
     typeof currentIndex === 'number' && (typeof totalCount !== 'number' || totalCount > 1)
   const hasPrev = currentIndex === undefined || currentIndex > 0
@@ -471,7 +483,7 @@ export function Feed({
           disabled={refreshing}
           aria-label="Refresh feed"
           title="Refresh feed"
-          className="absolute right-5 top-32 z-20 flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-black text-white backdrop-blur transition disabled:opacity-60 md:top-20"
+          className="absolute right-4 top-28 z-20 flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-black text-white backdrop-blur transition disabled:opacity-60 md:right-5 md:top-20"
         >
           <RotateCw size={13} className={refreshing ? 'animate-spin' : ''} />
           {refreshing ? 'Refreshing…' : 'Refresh feed'}
@@ -562,7 +574,7 @@ export function Feed({
           (250ms; disabled by prefers-reduced-motion in globals.css) */}
       <div
         key={beat.id}
-        className={`relative z-10 flex w-full items-end gap-5 px-5 pb-28 pt-32 md:px-12 md:pt-24 ${
+        className={`relative z-10 flex w-full items-end gap-4 px-5 pb-40 pt-36 md:gap-5 md:px-12 md:pb-28 md:pt-24 ${
           direction === 'next' ? 'feed-slide-next' : direction === 'prev' ? 'feed-slide-prev' : ''
         }`}
       >
@@ -611,7 +623,7 @@ export function Feed({
             </div>
           </div>
 
-          <h1 className="text-5xl font-black tracking-tighter text-white md:text-7xl">
+          <h1 className="pr-2 text-4xl font-black tracking-tighter text-white sm:text-5xl md:text-7xl">
             {detailHref ? (
               <Link href={detailHref} className="underline-offset-4 hover:underline">
                 {beat.title}
@@ -685,6 +697,7 @@ export function Feed({
           {showNav && (
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Beat navigation">
               <button
+                ref={prevBtnRef}
                 type="button"
                 onClick={goPrev}
                 disabled={!hasPrev}
@@ -707,6 +720,7 @@ export function Feed({
                   : `Beat ${(currentIndex ?? 0) + 1}`}
               </span>
               <button
+                ref={nextBtnRef}
                 type="button"
                 onClick={goNext}
                 disabled={!nextEnabled}
@@ -728,7 +742,7 @@ export function Feed({
           />
         </div>
 
-        <div className="flex shrink-0 flex-col items-center gap-4">
+        <div className="flex shrink-0 flex-col items-center gap-2.5 md:gap-4">
           <button
             onClick={toggleSound}
             disabled={audioFailed}

@@ -1,4 +1,5 @@
 import { getBeatsPage } from '@/lib/beats'
+import { auth } from '@/lib/auth'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import { prisma } from '@/lib/prisma'
 import { scoreWeek } from '@/lib/leaderboard/score'
@@ -16,6 +17,7 @@ export const metadata = {
  *  the leaderboard. Every mutation funnels to the sign-up prompt (the APIs
  *  already 401 for unauthenticated callers). */
 export default async function ExplorePage() {
+  const session = await auth()
   const { beats, total } = await getBeatsPage(0, EXPLORE_PAGE_SIZE)
 
   // live-week leaderboard, guest-safe shape (no personal data)
@@ -50,5 +52,12 @@ export default async function ExplorePage() {
     // leaderboard is best-effort for guests
   }
 
-  return <GuestExplore beats={beats} totalBeats={total} leaderboard={leaderboard} />
+  return (
+    <GuestExplore
+      beats={beats}
+      totalBeats={total}
+      leaderboard={leaderboard}
+      signedIn={Boolean(session?.user?.id)}
+    />
+  )
 }

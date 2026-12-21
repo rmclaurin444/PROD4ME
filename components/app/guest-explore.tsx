@@ -32,10 +32,12 @@ export function GuestExplore({
   beats,
   totalBeats,
   leaderboard,
+  signedIn = false,
 }: {
   beats: ShapedBeat[]
   totalBeats: number
   leaderboard: GuestLeaderRow[]
+  signedIn?: boolean
 }) {
   const [tab, setTab] = useState<'feed' | 'leaderboard'>('feed')
   const [tag, setTag] = useState<string | null>(null)
@@ -119,15 +121,26 @@ export function GuestExplore({
         <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
           <ThemeToggleCompact variant="plain" />
           <FeedbackButton className="hidden rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground sm:inline-flex" />
-          <Link href={SIGNUP_HREF} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground hover:text-foreground md:px-4">
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
-          >
-            Sign up
-          </Link>
+          {signedIn ? (
+            <Link
+              href="/"
+              className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
+            >
+              Open PROD4ME
+            </Link>
+          ) : (
+            <>
+              <Link href={SIGNUP_HREF} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground hover:text-foreground md:px-4">
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
+              >
+                Sign up
+              </Link>
+            </>
+          )}
         </div>
       </header>
 

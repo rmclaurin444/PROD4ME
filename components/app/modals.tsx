@@ -50,7 +50,7 @@ export function Comments({ beat, comments, draft, setDraft, error, onPost, onClo
             placeholder="Add a comment..."
             aria-label="Add a comment"
           />
-          <Button onClick={onPost} className="bg-brand text-brand-foreground">
+          <Button onClick={onPost} aria-label="Post comment" className="bg-brand text-brand-foreground">
             <Send />
           </Button>
         </div>

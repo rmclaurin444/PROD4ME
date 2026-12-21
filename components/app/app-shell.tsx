@@ -121,6 +121,7 @@ export function AppShell({
   const feedLoadPromiseRef = useRef<Promise<void> | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [feedToast, setFeedToast] = useState('')
+  const [deepLinkLoading, setDeepLinkLoading] = useState(false)
   const [resendingVerification, setResendingVerification] = useState(false)
   const toastTimer = useRef<number | null>(null)
   /** saved return-tab session while a tag feed is active (Prompt 12 B.4) */
@@ -416,7 +417,7 @@ export function AppShell({
         }
         const data = await res.json()
         const shaped: ShapedBeat | undefined = data.beats?.[0]
-        if (shaped) void openBeat(shaped.id)
+        if (shaped) await openBeat(shaped.id)
         else showFeedToast('Beat not found.')
       } catch {
         showFeedToast('Could not open that beat.')
@@ -500,11 +501,14 @@ export function AppShell({
     } else if (open === 'beat' && beatId) {
       // Apply after the initial feed load/restore settles so it cannot be
       // replaced by the feed response arriving second.
+      setDeepLinkLoading(true)
       pendingBeatRef.current = { id: beatId }
     } else if (open === 'beat' && sharedBeatTitle) {
+      setDeepLinkLoading(true)
       pendingBeatRef.current = { title: sharedBeatTitle }
     } else if (!open && sharedBeatTitle) {
       // legacy /?beat=<title> links had no open= — still resolve the shared beat
+      setDeepLinkLoading(true)
       pendingBeatRef.current = { title: sharedBeatTitle }
     } else if (open === 'settings') {
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
@@ -682,8 +686,13 @@ export function AppShell({
   useEffect(() => {
     const pending = takePendingBeatLink(feedInitialized, pendingBeatRef)
     if (!pending) return
-    if (pending.id) void openBeat(pending.id)
-    else if (pending.title) void resolveBeatByTitle(pending.title)
+    setDeepLinkLoading(true)
+    const opening = pending.id
+      ? openBeat(pending.id)
+      : pending.title
+        ? resolveBeatByTitle(pending.title)
+        : Promise.resolve()
+    void opening.finally(() => setDeepLinkLoading(false))
   }, [feedInitialized, openBeat, resolveBeatByTitle])
 
   // persist the active session under its per-mode key whenever it changes —
@@ -1400,7 +1409,14 @@ export function AppShell({
             )
           ) : (
             view === 'feed' &&
-              (beat ? (
+              (deepLinkLoading ? (
+                <div className="mx-auto w-full max-w-md flex-1 px-5 pb-28 pt-24 text-center">
+                  <h2 className="text-2xl font-black">Loading beat…</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Opening the shared beat.
+                  </p>
+                </div>
+              ) : beat ? (
                 <Feed
                   beat={beat}
                   tag={feedTag}
@@ -1546,7 +1562,7 @@ export function AppShell({
                     </button>
                   </div>
                 )
-              ) : feedLoading ? (
+              ) : !feedInitialized || feedLoading ? (
                 <div className="mx-auto w-full max-w-md flex-1 px-5 pb-28 pt-24 text-center">
                   <h2 className="text-2xl font-black">Loading your feed…</h2>
                   <p className="mt-2 text-sm text-muted-foreground">

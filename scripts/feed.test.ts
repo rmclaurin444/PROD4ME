@@ -965,6 +965,47 @@ test('(15) follow and unfollow await the taste vector rebuild', async () => {
   }
 })
 
+// 16) refresh starts from top candidates, not after the current cursor
+test('(16) refresh ignores the session cursor and returns a full first page', async () => {
+  const tagRefresh = await prisma.tag.create({
+    data: { name: `zxfx-refresh-${stamp}`, slug: `zxcheck-refresh-${stamp}` },
+  })
+  const viewer = await prisma.user.create({
+    data: {
+      username: `zx_u_refresh_${stamp}`,
+      email: `zxrefresh-${stamp}@test.dev`,
+      name: 'Zx Refresh Viewer',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  const createdIds: string[] = []
+  try {
+    for (let i = 0; i < 12; i++) {
+      const beat = await makeBeat(producerP.id, `ZX Refresh Beat ${i}`, [tagRefresh])
+      createdIds.push(beat.id)
+    }
+    const first = await getFeedPage(viewer.id, { tag: tagRefresh.name, seed: 1 })
+    assert.equal(first.beats.length, 10, 'first fixture page is full')
+    assert.ok(first.nextCursor, 'first fixture page has a cursor')
+    const refreshed = await getFeedPage(viewer.id, {
+      tag: tagRefresh.name,
+      cursor: first.nextCursor,
+      refresh: true,
+      seed: 2,
+    })
+    assert.equal(
+      refreshed.beats.length,
+      10,
+      'refresh must sample from the top candidates instead of paging past the cursor',
+    )
+  } finally {
+    await prisma.user.delete({ where: { id: viewer.id } }).catch(() => {})
+    await prisma.beat.deleteMany({ where: { id: { in: createdIds } } }).catch(() => {})
+    await prisma.tag.delete({ where: { id: tagRefresh.id } }).catch(() => {})
+  }
+})
+
 after(async () => {
   // users first (cascades beats+events), then tags
   for (const user of [trapLover, jazzLover, freshUser, producerP, producerQ]) {

@@ -1127,7 +1127,8 @@ export function AppShell({
     setRefreshing(true)
     try {
       const params = new URLSearchParams()
-      if (feedCursor && feedMode === 'foryou') params.set('cursor', feedCursor)
+      // Refresh starts a fresh first page from the top ranked pool; it must
+      // not carry the old pagination cursor into the request.
       if (feedMode === 'foryou') params.set('refresh', '1')
       const res = await fetch(`/api/feed?${params.toString()}`, { cache: 'no-store' })
       const data = await res.json()
@@ -1143,7 +1144,7 @@ export function AppShell({
     } finally {
       setRefreshing(false)
     }
-  }, [feedCursor, feedMode, refreshing, showFeedToast])
+  }, [feedMode, refreshing, showFeedToast])
 
   /** Prompt 13: optimistic follow toggle (rollback on failure). */
   const toggleFollow = useCallback(

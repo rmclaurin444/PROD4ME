@@ -389,7 +389,9 @@ export async function getFollowingPage(
  *   scoring automatically once the threshold is crossed.
  * - refresh: instead of the strict top slots, the top 3× FEED_PAGE_SIZE
  *   candidates are sampled with a weighted random draw (higher score = more
- *   likely) so each refresh feels different. Normal ordering is untouched.
+ *   likely) so each refresh feels different. Refresh starts from the top of
+ *   the ranked pool and ignores any pagination cursor, so it still matches
+ *   the user's taste. Normal ordering is untouched.
  * - tag mode:?tag=<name> — tag-scoped beats only, no explore slots, ranked by
  *   the same scoring (popularity × recency while cold). Throws
  *   FeedTagNotFoundError when the tag does not exist (route maps to 404).
@@ -407,7 +409,7 @@ export async function getFeedPage(
     seed?: number
   } = {},
 ): Promise<FeedPageResult> {
-  const seen = decodeCursor(opts.cursor)
+  const seen = opts.refresh ? [] : decodeCursor(opts.cursor)
   const since = new Date(Date.now() - SEEN_EXCLUSION_DAYS * DAY_MS)
   const rng = createRng(opts.seed ?? randomSeed())
   const followed = await prisma.follow.findMany({

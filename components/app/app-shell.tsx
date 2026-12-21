@@ -143,6 +143,12 @@ export function AppShell({
     foryou: { beats: [], index: 0, cursor: null },
     following: { beats: [], index: 0, cursor: null },
   })
+  /** Active tab kept in a ref too: async loadFeed responses and tab switches
+   *  must compare against the mode active now, not a stale render closure. */
+  const feedModeRef = useRef<'foryou' | 'following'>('foryou')
+  useEffect(() => {
+    feedModeRef.current = feedMode
+  }, [feedMode])
   const [saved, setSaved] = useState<string[]>([])
   const [liked, setLiked] = useState<string[]>([])
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>(
@@ -534,31 +540,36 @@ export function AppShell({
         const page: ShapedBeat[] = data.beats ?? []
         const nextCursor: string | null = data.nextCursor ?? null
 
-        const applySession = (updater: (current: ShapedBeat[]) => ShapedBeat[]) => {
-          if (feed === feedMode) {
-            setFeedBeats(updater)
+        const active = () => feedModeRef.current === feed
+        if (mode === 'replace') {
+          if (active()) {
+            setFeedBeats(page)
+            setIndex(0)
           } else {
             sessionsRef.current[feed] = {
               ...sessionsRef.current[feed],
-              beats: updater(sessionsRef.current[feed].beats),
+              beats: page,
+              index: 0,
             }
           }
-        }
-
-        if (mode === 'replace') {
-          applySession(() => page)
-          setIndex(0)
-          if (feed !== feedMode) sessionsRef.current[feed].index = 0
         } else {
           // append, deduping against anything already on the client
-          applySession(current => {
+          const appendPage = (current: ShapedBeat[]) => {
             const known = new Set(current.map(beat => beat.id))
             const fresh = page.filter(beat => !known.has(beat.id))
             return [...current, ...fresh]
-          })
+          }
+          if (active()) {
+            setFeedBeats(appendPage)
+          } else {
+            sessionsRef.current[feed] = {
+              ...sessionsRef.current[feed],
+              beats: appendPage(sessionsRef.current[feed].beats),
+            }
+          }
         }
-        if (feed !== feedMode) sessionsRef.current[feed].cursor = nextCursor
-        else setFeedCursor(nextCursor)
+        if (active()) setFeedCursor(nextCursor)
+        else sessionsRef.current[feed].cursor = nextCursor
       } catch {
         // keep the current feed on failure
       } finally {
@@ -728,6 +739,7 @@ export function AppShell({
       if (mode === feedMode) return
       // park the active session
       sessionsRef.current[feedMode] = { beats: feedBeats, index, cursor: feedCursor }
+      feedModeRef.current = mode
       setFeedMode(mode)
       if (mode === 'following') {
         void fetch('/api/feed/following/seen', { method: 'POST' }).catch(() => {})

@@ -11,12 +11,12 @@ import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
  * is server-side:
  *  - 401: not authenticated
  *  - 400: malformed JSON, unknown event type, or unknown beat id
- *  - dedupe: LIKE/SAVE are idempotent per (user, beat, type) — a repeat call
- *    succeeds (200) and writes no second row; STREAM is capped at one event
- *    per user per beat every STREAM_DEDUPE_WINDOW_MS (extras are ignored
- *    without an error); LISTEN is emitted once per view by the client with
- *    metadata.listenPct (partial-listen taste signal, unlike weight-0 STREAM),
- *    and REPLAY is emitted on each loop wrap (capped per view)
+ *  - dedupe: LIKE/SAVE/NOT_INTERESTED are idempotent per (user, beat, type) —
+ *    a repeat call succeeds (200) and writes no second row; STREAM is capped
+ *    at one event per user per beat every STREAM_DEDUPE_WINDOW_MS (extras are
+ *    ignored without an error); LISTEN is emitted once per view by the client
+ *    with metadata.listenPct (partial-listen taste signal, unlike weight-0
+ *    STREAM), and REPLAY is emitted on each loop wrap (capped per view)
  *  - STREAM events are never recorded for a producer's own beats
  *
  * When an event is actually stored, the matching `Beat` counter is bumped
@@ -86,7 +86,8 @@ export async function POST(request: Request) {
   }
 
   const isOwnBeat = beat.producerId === userId
-  const duplicatesIgnored = type === 'LIKE' || type === 'SAVE'
+  const duplicatesIgnored =
+    type === 'LIKE' || type === 'SAVE' || type === 'NOT_INTERESTED'
 
   if (duplicatesIgnored) {
     const existing = await prisma.engagementEvent.findFirst({

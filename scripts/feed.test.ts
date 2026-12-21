@@ -339,6 +339,47 @@ test('(6c) 5 REPLAY events end cold start and lean toward their tags', async () 
   }
 })
 
+// 6d) NOT_INTERESTED is a strong negative signal and hides the beat permanently
+test('(6d) NOT_INTERESTED hides a beat even after the 7-day window and shifts taste negative', async () => {
+  assert.ok(EVENT_WEIGHTS.NOT_INTERESTED < 0, 'NOT_INTERESTED has a negative weight')
+  assert.ok(
+    EVENT_WEIGHTS.NOT_INTERESTED < EVENT_WEIGHTS.SKIP,
+    'NOT_INTERESTED is stronger than SKIP',
+  )
+  const hater = await prisma.user.create({
+    data: {
+      username: `zx_u_notint_${stamp}`,
+      email: `zxnotint-${stamp}@test.dev`,
+      name: 'Zx Not Interested',
+      password: 'x',
+      role: 'ARTIST',
+    },
+  })
+  try {
+    const old = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    await prisma.engagementEvent.create({
+      data: { userId: hater.id, beatId: trapBeats[0]!.id, type: 'NOT_INTERESTED', createdAt: old },
+    })
+    await rebuildUserVector(hater.id)
+
+    const tagPage = await getFeedPage(hater.id, { tag: tagTrap.name })
+    assert.ok(
+      !tagPage.beats.some(beat => beat.id === trapBeats[0]!.id),
+      'NOT_INTERESTED beat stays hidden even when the event is older than SEEN_EXCLUSION_DAYS',
+    )
+    const rows = await prisma.$queryRaw<Array<{ sim: number | null }>>`
+      SELECT 1 - (b."tagVector" <=> u."tasteVector") AS sim
+      FROM "Beat" b, "User" u
+      WHERE b.id = ${trapBeats[1]!.id} AND u.id = ${hater.id} AND u."tasteVector" IS NOT NULL`
+    assert.ok(
+      rows[0]?.sim !== null && Number(rows[0]!.sim) < 0,
+      'negative taste vector lowers similarity to the dismissed beat tags',
+    )
+  } finally {
+    await prisma.user.delete({ where: { id: hater.id } }).catch(() => {})
+  }
+})
+
 // 7) cold start uses signup interest tags for similarity
 test('(7) cold start ranks signup interest tags first', async () => {
   const fan = await prisma.user.create({

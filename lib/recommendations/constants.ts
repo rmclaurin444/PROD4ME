@@ -11,6 +11,7 @@ export type EventTypeName =
   | 'PLAY_COMPLETE'
   | 'LISTEN'
   | 'REPLAY'
+  | 'NOT_INTERESTED'
   | 'TAG_TAP'
   | 'LIKE'
   | 'SAVE'
@@ -29,6 +30,8 @@ export const EVENT_WEIGHTS: Record<EventTypeName, number> = {
   LISTEN: 0.5,
   // Beat looped and played again — strong repeat-listen signal
   REPLAY: 2,
+  // Explicit "Not interested": stronger negative than SKIP, hides beat permanently
+  NOT_INTERESTED: -6,
   TAG_TAP: 2,
   LIKE: 3,
   SAVE: 4,

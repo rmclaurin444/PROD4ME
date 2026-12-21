@@ -57,7 +57,8 @@ function decodeCursor(cursor: string | null | undefined): string[] {
 
 /** Exclusions shared by ranked, explore, and tag pools: own beats, sold
  *  exclusives, anything the user engaged with in the last SEEN_EXCLUSION_DAYS,
- *  plus any ids already delivered in this session (cursor). */
+ *  anything explicitly marked NOT_INTERESTED (permanent), plus any ids already
+ *  delivered in this session (cursor). */
 function exclusionsWhere(userId: string, excludedIds: string[], since: Date) {
   return {
     producerId: { not: userId },
@@ -66,10 +67,10 @@ function exclusionsWhere(userId: string, excludedIds: string[], since: Date) {
     events: {
       none: {
         userId,
-        createdAt: { gte: since },
+        OR: [{ createdAt: { gte: since } }, { type: 'NOT_INTERESTED' as const }],
       },
     },
-  } as const
+  }
 }
 
 /** cold-start base score: weighted sum of popularity and recency (both unit-range). */
@@ -261,7 +262,8 @@ async function exploreBeats(
       AND NOT b."exclusiveSold"
       AND b.id NOT IN (
         SELECT e."beatId" FROM "EngagementEvent" e
-        WHERE e."userId" = ${userId} AND e."createdAt" >= ${since}
+        WHERE e."userId" = ${userId}
+          AND (e."createdAt" >= ${since} OR e."type"::text = 'NOT_INTERESTED')
       )
       ${seenIds.length > 0 ? Prisma.sql`AND b.id NOT IN (${sqlIdList(seenIds)})` : Prisma.empty}
       ${tagGate}
@@ -633,9 +635,15 @@ export async function getFeedPage(
   }
 }
 
-/** Fallback pool: every unowned, unsold beat not already delivered. */
+/** Fallback pool: every unowned, unsold beat not already delivered and not
+ *  explicitly marked NOT_INTERESTED. */
 function fallbackWhere(userId: string, excludedIds: string[]) {
-  return { producerId: { not: userId }, exclusiveSold: false, id: { notIn: excludedIds } }
+  return {
+    producerId: { not: userId },
+    exclusiveSold: false,
+    id: { notIn: excludedIds },
+    events: { none: { userId, type: 'NOT_INTERESTED' as const } },
+  }
 }
 
 /**

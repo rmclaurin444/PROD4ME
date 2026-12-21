@@ -163,6 +163,35 @@ test('(b) a skip lowers a beat similarity', async () => {
   assert.ok(!ids.includes(beatTrapB3.id), 'recently skipped beat is excluded (seen-exclusion rule)')
 })
 
+// (b3) NOT_INTERESTED lowers tag similarity and producer affinity
+test('(b3) NOT_INTERESTED lowers beat similarity and producer affinity', async () => {
+  await resetUserEvents()
+  await prisma.engagementEvent.create({
+    data: { userId: user.id, beatId: beatTrapB3.id, type: 'NOT_INTERESTED' },
+  })
+  await rebuildUserVector(user.id)
+  const simRows = await prisma.$queryRaw<Array<{ sim: number | null }>>`
+    SELECT 1 - (b."tagVector" <=> u."tasteVector") AS sim
+    FROM "Beat" b, "User" u
+    WHERE b.id = ${beatTrapB3.id} AND u.id = ${user.id} AND u."tasteVector" IS NOT NULL`
+  const sim = simRows[0]?.sim === null || simRows[0] === undefined ? null : Number(simRows[0].sim)
+  assert.ok(sim !== null && sim < 0, `dismissed beat tags have negative similarity (got ${sim})`)
+  const ctx = await buildContext(user.id, [{ beatId: beatTrapB3.id, similarity: sim }])
+  assert.ok(
+    (ctx.producerAffinities[producerB.id] ?? 0) < 0,
+    'producer affinity for the dismissed producer is reduced below zero',
+  )
+  const score = scoreBeat(user.id, beatTrapB3, sim, ctx)
+  const positiveCtx = await buildContext(user.id, [])
+  const baseline = scoreBeat(
+    user.id,
+    beatTrapB3,
+    1,
+    { ...positiveCtx, producerAffinities: {}, maxProducerAffinity: 0 },
+  )
+  assert.ok(score < baseline, 'dismissed beat scores below its positive-similarity baseline')
+})
+
 // (c) events older than EVENT_WINDOW_DAYS have no effect
 test('(c) an event older than 90 days has no effect', async () => {
   await resetUserEvents()

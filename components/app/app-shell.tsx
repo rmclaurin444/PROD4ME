@@ -1080,6 +1080,26 @@ export function AppShell({
     }
   }, [resendingVerification, router, showFeedToast])
 
+  /** Explicit "Not interested": record strong negative signal, remove the beat
+   *  from the current session immediately (server excludes it permanently), and
+   *  suppress the incidental SKIP if the view is changing under 3s. */
+  const markNotInterested = useCallback(() => {
+    if (!beatId || preview) return
+    const currentView = viewRef.current
+    if (currentView && currentView.beatId === beatId) {
+      currentView.streamStarted = true
+      clearStreamTimer()
+    }
+    trackEvent(beatId, 'NOT_INTERESTED', { feed: feedMode })
+    sessionsRef.current.foryou.beats = sessionsRef.current.foryou.beats.filter(
+      b => b.id !== beatId
+    )
+    sessionsRef.current.following.beats = sessionsRef.current.following.beats.filter(
+      b => b.id !== beatId
+    )
+    setFeedBeats(current => current.filter(b => b.id !== beatId))
+  }, [beatId, feedMode, preview])
+
   const refreshFeed = useCallback(async () => {
     if (refreshing) return
     setRefreshing(true)
@@ -1416,6 +1436,7 @@ export function AppShell({
                   hasNewFollowing={hasNewFollowing}
                   followedProducerIds={followedIds}
                   onFollowProducer={producerId => void toggleFollow(producerId)}
+                  onNotInterested={markNotInterested}
                   isOwnBeat={beat.producerId === user.id}
                   isNewBeat={Boolean(beat.isNew)}
                 />

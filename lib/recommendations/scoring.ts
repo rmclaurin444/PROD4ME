@@ -101,7 +101,8 @@ export async function getCandidates(
       AND b.id NOT IN (
         SELECT e."beatId"
         FROM "EngagementEvent" e
-        WHERE e."userId" = ${userId} AND e."createdAt" >= ${seenSince}
+        WHERE e."userId" = ${userId}
+          AND (e."createdAt" >= ${seenSince} OR e."type"::text = 'NOT_INTERESTED')
       )
       ${cursorExcluded.length > 0 ? Prisma.sql`AND b.id NOT IN (${Prisma.join(cursorExcluded.map(id => Prisma.sql`${id}`))})` : Prisma.empty}
     ORDER BY sim DESC

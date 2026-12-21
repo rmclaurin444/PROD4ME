@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, Play, Plus, RotateCw, Share2, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, MoreHorizontal, Play, Plus, RotateCw, Share2, Volume2, VolumeX, X } from 'lucide-react'
 import { Avatar, TagPills } from '@/components/app/ui'
 import { formatCount } from '@/components/app/data'
 import { BeatCover } from '@/components/app/beat-cover'
@@ -90,6 +90,7 @@ export function Feed({
   hasNewFollowing = false,
   followedProducerIds,
   onFollowProducer,
+  onNotInterested,
   isOwnBeat = false,
   isNewBeat = false,
   onRefresh,
@@ -141,6 +142,8 @@ export function Feed({
   /** ids of producers the current user follows (drives the + badge) */
   followedProducerIds?: string[]
   onFollowProducer?: (producerId: string) => void
+  /** explicit negative feedback: hide beat and reduce producer/tags */
+  onNotInterested?: () => void
   isOwnBeat?: boolean
   /** the current beat is new in the Following feed */
   isNewBeat?: boolean
@@ -160,6 +163,7 @@ export function Feed({
 }) {
   const [copied, setCopied] = useState(false)
   const [shareMenuOpen, setShareMenuOpen] = useState(false)
+  const [beatMenuOpen, setBeatMenuOpen] = useState(false)
   // Prompt 12: navigation direction for the slide animation
   const [direction, setDirection] = useState<'next' | 'prev' | null>(null)
   // Prompt 12: pull-to-refresh state
@@ -189,6 +193,7 @@ export function Feed({
     setCurrentTime(0)
     setDuration(0)
     setFallbackPeaks(null)
+    setBeatMenuOpen(false)
     firedListen.current = false
     firedPlay50.current = false
     firedPlayComplete.current = false
@@ -813,6 +818,51 @@ export function Feed({
               </>
             )}
           </div>
+
+          {onNotInterested && (
+            <div className="relative flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Beat menu"
+                aria-haspopup="menu"
+                aria-expanded={beatMenuOpen}
+                onClick={() => {
+                  if (previewMode) return
+                  setBeatMenuOpen(open => !open)
+                }}
+                className="grid size-12 place-items-center rounded-full bg-black/30 text-white backdrop-blur transition group-active:scale-90"
+              >
+                <MoreHorizontal size={24} />
+              </button>
+              {beatMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setBeatMenuOpen(false)}
+                    aria-hidden
+                  />
+                  <div
+                    role="menu"
+                    aria-label="Beat actions"
+                    className="absolute bottom-0 right-0 z-20 w-52 overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-sm font-bold text-white backdrop-blur"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setBeatMenuOpen(false)
+                        if (previewMode) return
+                        onNotInterested()
+                      }}
+                      className="w-full px-4 py-3 text-left hover:bg-white/10"
+                    >
+                      Not interested
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {isArtist ? (
             <div className="mt-1 flex flex-col items-center gap-1.5">

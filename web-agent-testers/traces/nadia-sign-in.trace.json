@@ -1,0 +1,123 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-sign-in",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_TRAP_EMAIL",
+      "secret": true,
+      "description": "the email of the test account trap"
+    },
+    {
+      "name": "WAT_TRAP_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account trap"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\026.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "I want to sign in to my artist account",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\027.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_TRAP_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\028.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_TRAP_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\029.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\032.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T01:05:29.899Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

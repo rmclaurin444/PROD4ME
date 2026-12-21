@@ -1,0 +1,774 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-foryou-adapt-session",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_DRILL_EMAIL",
+      "secret": true,
+      "description": "the email of the test account drill"
+    },
+    {
+      "name": "WAT_DRILL_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account drill"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\102.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\103.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_DRILL_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\104.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "Password"
+        },
+        "text": {
+          "param": "WAT_DRILL_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\105.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "label": "Password"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\106.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s6-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\108.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\113.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to hear more beats",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\118.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\119.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\120.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\121.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\122.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\123.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\124.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not for me right now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\125.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "not my style, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\126.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "next beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\128.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\130.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "next beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\131.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\133.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\134.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\135.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\136.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\137.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\138.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\139.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\140.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\141.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\142.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\143.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\144.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\145.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\146.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\147.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\148.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\149.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\150.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\151.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\152.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\153.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\154.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\155.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\156.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\157.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\158.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\159.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\160.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\161.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\162.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\163.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\164.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\165.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\166.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\167.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\168.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [
+        {
+          "id": "s56-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "For You"
+            }
+          }
+        }
+      ],
+      "intent": "not for me, next",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\171.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T01:16:06.222Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

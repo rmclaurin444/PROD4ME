@@ -1,0 +1,147 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-signin-explore-header",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\037.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "log in to my unverified account from Explore",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\038.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": "for-you-unverified-amelie@example.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\039.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "Sup3rSecret!pass"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\040.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\042.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/explore"
+      },
+      "checkpoints": [],
+      "intent": "reload Explore after login to check header",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\043.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "confirm I am still signed in by opening the artist feed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\045.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/explore"
+      },
+      "checkpoints": [
+        {
+          "id": "s8-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Log in"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "check the Explore header while I am signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\046.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T01:15:58.247Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

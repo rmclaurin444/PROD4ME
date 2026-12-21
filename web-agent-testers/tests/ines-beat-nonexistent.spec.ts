@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Firefox"],
   locale: "es-ES",

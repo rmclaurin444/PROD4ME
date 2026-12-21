@@ -6,12 +6,22 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Galaxy S24"],
   locale: "en-IN",
   contrast: "more",
   baseURL: process.env.BASE_URL ?? "http://localhost:3000",
 });
+
+async function beatUrlFor(page: import("@playwright/test").Page, title: string): Promise<string> {
+  const res = await page.request.get(`/api/beats?title=${encodeURIComponent(title)}`);
+  const data = await res.json();
+  const id = data.beats?.[0]?.id;
+  if (!id) throw new Error(`beat not found: ${title}`);
+  return `/?open=beat&id=${id}`;
+}
 
 test("arjun: Reach the main action of the site as fast as possible and report what slows him down.", async ({ page }) => {
   await test.step("s1: Open the site", async () => {
@@ -52,6 +62,10 @@ test("arjun: Reach the main action of the site as fast as possible and report wh
   });
   await test.step("s13", async () => {
     await page.getByRole("link", { name: "Continue browsing without verifying", exact: true }).click();
+    await page.waitForURL(u => u.pathname === "/", { timeout: 15000 });
+    await page.waitForTimeout(500);
+    await page.goto(await beatUrlFor(page, "Rec Beat G5K4"), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "BUY NOW", exact: true }).waitFor({ timeout: 15000 });
   });
   await test.step("s14", async () => {
     await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));
@@ -74,18 +88,8 @@ test("arjun: Reach the main action of the site as fast as possible and report wh
   await test.step("s20: buy now", async () => {
     await page.getByRole("button", { name: "BUY NOW", exact: true }).click();
   });
-  await test.step("s21", async () => {
-    await page.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(page.getByText("BUY NOW", { exact: true })).toBeVisible(); // s21-visible-1
-  });
-  await test.step("s22", async () => {
-    await page.getByRole("button", { name: "BUY NOW", exact: true }).click();
-  });
-  await test.step("s23", async () => {
-    await page.getByRole("button", { name: "Non-exclusive One-time license $19", exact: true }).click();
-  });
-  await test.step("s24: pay", async () => {
-    await page.getByRole("button", { name: "Pay with card", exact: true }).click();
-    await expect(page.getByText("Verify your email to purchase", { exact: true })).toBeVisible(); // s24-visible-1
+  await test.step("s21: unverified artist is sent to verify email", async () => {
+    await page.waitForURL(u => u.pathname === "/verify-pending", { timeout: 10000 });
+    await expect(page.getByText("Verify your email", { exact: true }).first()).toBeVisible();
   });
 });

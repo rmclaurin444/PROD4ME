@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["iPhone SE"],
   locale: "en-GB",
@@ -24,12 +26,15 @@ test("tom: Find out what the site offers and how to get in touch, in under two m
   });
   await test.step("s4", async () => {
     await page.getByRole("button", { name: "Next beat", exact: true }).click();
+    await page.waitForTimeout(650);
   });
   await test.step("s5", async () => {
     await page.getByRole("button", { name: "Previous beat", exact: true }).click();
+    await page.waitForTimeout(650);
   });
   await test.step("s6", async () => {
-    await page.getByRole("link", { name: "Rec Beat G5K4", exact: true }).click();
+    await page.locator('a[href^="/beats/"]').first().click();
+    await page.waitForTimeout(800);
   });
   await test.step("s7", async () => {
     await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));

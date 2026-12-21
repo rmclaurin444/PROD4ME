@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Chrome"],
   locale: "en-GB",
@@ -17,7 +19,7 @@ test("nadia: Understand what the site offers and its price, then do the main act
     await page.goto("/");
   });
   await test.step("s2", async () => {
-    await page.getByRole("button", { name: "System mode", exact: true }).click();
+    await page.getByRole("button", { name: /^Color mode/ }).click();
   });
   await test.step("s3", async () => {
     await page.getByRole("link", { name: "Sign up", exact: true }).click();

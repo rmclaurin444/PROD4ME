@@ -1,0 +1,412 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "paul-guest-actions-and-audio",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "paul",
+    "profile": "Retired engineer, 70, on a big desktop screen, uses only the keyboard and dark mode.",
+    "goal": "Reach and finish the main action with the keyboard alone, noting where focus gets lost.",
+    "locale": "en-US",
+    "context": {
+      "device": "Desktop Safari",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\016.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Move to the beat controls with the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\017.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\018.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\019.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\020.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\021.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\022.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\023.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\024.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Turn sound on to hear the beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\025.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\026.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Welcome back"
+            }
+          }
+        },
+        {
+          "id": "s12-focused-2",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Email, username, or phone"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Like the beat as a guest",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\027.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "intent": "Go back to Explore and try saving the beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\028.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "Jump to the last control in the page with the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\029.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\030.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Share the beat as a guest",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\031.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\032.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [],
+      "intent": "Close the share menu",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\033.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\034.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\035.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\036.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\037.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\038.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Toggle the share menu closed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\039.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\040.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Save the beat as a guest",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\041.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "intent": "Return to Explore and try commenting",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\042.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\043.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\044.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\045.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\046.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Open comments on the beat as a guest",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\047.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T01:17:57.420Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

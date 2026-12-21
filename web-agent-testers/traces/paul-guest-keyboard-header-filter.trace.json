@@ -1,0 +1,234 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "paul-guest-keyboard-header-filter",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "paul",
+    "profile": "Retired engineer, 70, on a big desktop screen, uses only the keyboard and dark mode.",
+    "goal": "Reach and finish the main action with the keyboard alone, noting where focus gets lost.",
+    "locale": "en-US",
+    "context": {
+      "device": "Desktop Safari",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\048.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Find the header links with the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\049.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\050.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\051.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\052.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s6-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "link",
+              "name": "Log in"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Next header link after Feedback should be Log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\053.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\054.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\055.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\056.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s10-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "link",
+              "name": "from $28"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\057.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\058.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Filter the feed by the drill tag from the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\059.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "Look for the way to remove the filter with the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\060.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\061.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s15-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Lucid Bounce #500"
+            }
+          }
+        }
+      ],
+      "intent": "Clear the drill filter with the keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\062.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T01:20:33.970Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

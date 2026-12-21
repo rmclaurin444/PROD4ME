@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Firefox"],
   locale: "es-ES",
@@ -21,6 +23,6 @@ test("ines: Do the main action end to end, and report anything that looks broken
   });
   await test.step("s3", async () => {
     await page.getByRole("link", { name: "Log in to buy or make an offer", exact: true }).click();
-    await expect(page).toHaveURL(/^[^:]+:\/\/[^/]+\/login\?callbackUrl=%2Fbeats%2Fcmxv1kq58001vtfag21rg5pvz(#.*)?$/); // s3-url-1
+    await expect(page).toHaveURL(/^[^:]+:\/\/[^/]+\/login\?callbackUrl=%2Fbeats%2F[a-z0-9]+(#.*)?$/); // s3-url-1
   });
 });

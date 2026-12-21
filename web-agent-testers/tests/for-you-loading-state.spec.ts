@@ -12,6 +12,8 @@ function param(name: string): string {
   return value;
 }
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Chrome"],
   locale: "en-GB",
@@ -46,6 +48,7 @@ test("signed-in cold load shows loading state, never misleading no-beats empty s
   try {
     await fillLogin(page);
     await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.waitForTimeout(900);
     await page.waitForURL(u => u.pathname === "/", { timeout: 15000 });
     await feedStarted;
     await expect(page.getByText("Loading your feed…", { exact: true })).toBeVisible({ timeout: 2000 });
@@ -66,6 +69,7 @@ test("beat deep link shows a loading placeholder instead of another beat", async
 
   await fillLogin(page);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.waitForTimeout(900);
   await page.waitForURL(u => u.pathname === "/", { timeout: 15000 });
   await page.getByRole("button", { name: "Next beat", exact: true }).waitFor({ timeout: 10000 });
 

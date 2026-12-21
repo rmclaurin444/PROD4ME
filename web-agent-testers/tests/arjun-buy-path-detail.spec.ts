@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices, type Locator } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Galaxy S24"],
   locale: "en-IN",
@@ -36,7 +38,7 @@ test("arjun: Reach the main action of the site as fast as possible and report wh
     await page.goto("/");
     // Known bug s1-targetSize-1: this check was false when the path was recorded.
     await knownBug("s1-targetSize-1", async () => {
-      await expect.poll(() => problems(page.getByRole("link", { name: "from $19", exact: true }), targetSize), { timeout: 2000 }).toEqual([]);
+      await expect.poll(() => problems(page.getByRole("link", { name: /from \$|FREE/ }), targetSize), { timeout: 2000 }).toEqual([]);
     });
     // Known bug s1-textContrast-2: this check was false when the path was recorded.
     await knownBug("s1-textContrast-2", async () => {

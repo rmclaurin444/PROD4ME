@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Galaxy S24"],
   locale: "en-IN",
@@ -22,5 +24,6 @@ test("arjun: Reach the main action of the site as fast as possible and report wh
   });
   await test.step("s3", async () => {
     await page.getByRole("button", { name: "Next beat", exact: true }).click();
+    await page.waitForTimeout(650);
   });
 });

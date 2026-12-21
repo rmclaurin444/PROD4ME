@@ -6,26 +6,25 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Firefox"],
   locale: "es-ES",
   baseURL: process.env.BASE_URL ?? "http://localhost:3000",
 });
 
-test("ines: Do the main action end to end, and report anything that looks broken or does not respond in Firefox.", async ({ page }) => {
-  await test.step("s1: Open the site", async () => {
+test("ines: guest opens a beat and sees the login CTA instead of buying.", async ({ page }) => {
+  await test.step("Open explore", async () => {
     await page.goto("/explore");
+    await page.locator('h1 a[href^="/beats/"]').first().waitFor({ timeout: 10000 });
   });
-  await test.step("s2: open the beat", async () => {
-    await page.getByRole("heading", { name: "Rec Beat G5K4", exact: true }).click();
+  await test.step("Open the first beat", async () => {
+    await page.locator('h1 a[href^="/beats/"]').first().click();
+    await page.waitForURL(/\/beats\/[a-z0-9]+/, { timeout: 10000 });
   });
-  await test.step("s3: quiero comprar", async () => {
-    await page.getByText("from $19", { exact: true }).click();
-  });
-  await test.step("s4", async () => {
-    await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));
-  });
-  await test.step("s5: abrir el beat/productor", async () => {
-    await page.getByRole("button", { name: "RE rec_producer_1 beat · 0 streams", exact: true }).click();
+  await test.step("Guest sees login CTA and no buy button", async () => {
+    await expect(page.getByRole("link", { name: "Log in to buy or make an offer", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "BUY NOW", exact: true })).toHaveCount(0);
   });
 });

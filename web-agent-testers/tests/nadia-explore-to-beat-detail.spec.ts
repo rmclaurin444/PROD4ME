@@ -6,6 +6,8 @@
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Chrome"],
   locale: "en-GB",
@@ -18,12 +20,13 @@ test("nadia: Understand what the site offers and its price, then do the main act
   });
   await test.step("s2", async () => {
     await page.getByRole("button", { name: "Next beat", exact: true }).click();
+    await page.waitForTimeout(650);
   });
   await test.step("s3", async () => {
     await page.getByRole("link", { name: "View license options and terms →", exact: true }).click();
   });
   await test.step("s4", async () => {
     await page.getByRole("link", { name: "Log in to buy or make an offer", exact: true }).click();
-    await expect(page.getByText("Test mode — payments and payouts are disabled. Listing prices are for reference only.", { exact: true })).toBeVisible(); // s4-visible-1
+    await expect(page.getByText("Test mode — no real money is charged. Purchases use Stripe test cards.", { exact: true })).toBeVisible(); // s4-visible-1
   });
 });

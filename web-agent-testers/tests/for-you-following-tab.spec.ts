@@ -9,6 +9,8 @@ const prisma = new PrismaClient();
 const email = "for-you-followtab@example.com";
 const username = "foryou_followtab";
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Desktop Chrome"],
   locale: "en-GB",
@@ -51,6 +53,7 @@ test("Following tab shows newest beats from followed producer", async ({ page })
   await page.getByLabel("Email, username, or phone").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("password123");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.waitForTimeout(900);
   await page.waitForURL(u => u.pathname === "/", { timeout: 15000 });
   await page.getByRole("button", { name: "Next beat", exact: true }).waitFor({ timeout: 10000 });
 

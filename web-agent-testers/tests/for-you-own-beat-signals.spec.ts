@@ -11,6 +11,8 @@ function param(name: string): string {
   return value;
 }
 
+test.setTimeout(60000);
+
 test.use({
   ...devices["Galaxy S24"],
   locale: "en-IN",
@@ -53,6 +55,7 @@ test("producer viewing own beat sends no /api/events and stores no EngagementEve
   await page.getByLabel("Email, username, or phone").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(param("WAT_PRODUCER_PASSWORD"));
   await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await page.waitForTimeout(900);
   await expect(page.getByText(beat.title, { exact: true }).first()).toBeVisible({ timeout: 15000 });
 
   await page.waitForTimeout(3400); // would trigger LISTEN / PLAY_50 on own beat

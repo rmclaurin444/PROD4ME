@@ -1,0 +1,496 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-profile-tom-edit",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_tom"
+    },
+    {
+      "name": "WAT_PROFILE_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\002.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Log in to edit my profile",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\005.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Open PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "Sign in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\007.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\009.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Artist profile"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Edit Profile"
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "textbox",
+              "name": "Search people"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open my own profile",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\010.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Edit my profile",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\012.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Scroll edit modal",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\013.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Owner test profile for Tom Profile Owner. Initial bio.",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "Reach banner and Save buttons",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\014.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "right",
+        "target": {
+          "role": "button",
+          "name": "acid"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check clipped Save button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\015.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "left",
+        "target": {
+          "role": "button",
+          "name": "acid"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\016.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "button",
+          "name": "acid"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\017.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "text": "Owner test profile for Tom Profile Owner. Initial bio.",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\018.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Profile bio"
+        },
+        "text": "Plumber on the go. New bio - pipes and beats."
+      },
+      "checkpoints": [],
+      "intent": "Update bio",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\019.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\020.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "coral"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Pick coral theme",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\021.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s18-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Zoom"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Upload avatar photo",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\022.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "slider",
+          "name": "Zoom"
+        },
+        "text": "2"
+      },
+      "checkpoints": [],
+      "intent": "Zoom avatar crop",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\024.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Use avatar crop",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\025.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Plumber on the go. New bio - pipes and beats.",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\026.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a banner (3:1 crop)"
+        },
+        "files": [
+          "banner-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Upload banner",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\027.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Use banner crop",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\028.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save changes"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Save profile changes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\030.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Reload after save",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\031.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Artist profile"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s26-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Plumber on the go. New bio - pipes and beats."
+            }
+          }
+        },
+        {
+          "id": "s26-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "textbox",
+              "name": "Search people"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Verify saved profile after reload",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\032.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:12:38.306Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

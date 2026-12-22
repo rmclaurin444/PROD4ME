@@ -1,0 +1,372 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-profile-arjun-bad-uploads",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\002.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to edit my profile",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\004.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\005.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\006.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\008.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\010.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Edit Profile"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\012.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\032.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "textbox",
+              "name": "Search people"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s9-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Delete arjun owner Beat 3"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s9-zoom-3",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open my profile to test uploads",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\034.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Edit Profile to test uploads and accessibility",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\040.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "not-an-image.txt"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s11-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Crop profile picture"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s11-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Zoom"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Try uploading a text file as avatar",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\042.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Cancel"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Cancel the blank crop dialog",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\045.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "oversize-avatar.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Try uploading a too-large avatar",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\047.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Confirm crop for oversize avatar",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\049.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\051.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save changes"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Save oversize avatar to test failed-upload error",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\053.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_arjun"
+      },
+      "checkpoints": [
+        {
+          "id": "s17-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Message"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s17-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Edit Profile"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\055.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:13:23.035Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

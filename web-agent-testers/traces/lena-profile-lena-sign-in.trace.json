@@ -1,0 +1,211 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "lena-profile-lena-sign-in",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "lena",
+    "profile": "Architect, 52, reads German, gets dizzy from moving pages, reduced motion on.",
+    "goal": "Read the main pages fully, legal pages included, and check that nothing moves on its own.",
+    "locale": "de-DE",
+    "context": {
+      "device": "iPhone 15 Pro Max",
+      "reduceMotion": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_LENA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_lena"
+    },
+    {
+      "name": "WAT_PROFILE_LENA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_lena"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Anmelden, um mein Profil zu bearbeiten",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_LENA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_LENA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Menü öffnen, um mein Profil zu finden",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_lena"
+      },
+      "checkpoints": [],
+      "intent": "Mein eigenes Profil öffnen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\009.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Einstellungen öffnen und prüfen, ob ich angemeldet bin",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\010.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\011.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\012.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\013.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\014.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:10:00.201Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

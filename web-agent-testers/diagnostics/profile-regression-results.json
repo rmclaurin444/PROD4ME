@@ -1,0 +1,339 @@
+{
+  "completedAt": "2026-12-22T23:25:14.624Z",
+  "base": "http://localhost:3100",
+  "total": 27,
+  "passed": 27,
+  "failed": 0,
+  "checks": [
+    {
+      "persona": "nadia",
+      "name": "own ?user= URL shows owner Edit Profile, no Follow/Message",
+      "pass": true
+    },
+    {
+      "persona": "nadia",
+      "name": "search target >= 24x24",
+      "pass": true,
+      "detail": {
+        "w": 270,
+        "h": 24,
+        "x": 325,
+        "y": 61.5
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "saved avatar+banner render immediately via blob URLs",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "persona": "nadia",
+      "name": "avatar+banner persist on reload and load 200",
+      "pass": true,
+      "detail": {
+        "avatar": "http://localhost:9000/prod4me-public/avatars/cmxzby2cx0000tf5g2avjnbsb/48ec104c-3668-4ca8-b813-c22c64c2b33f.webp",
+        "banner": "http://localhost:9000/prod4me-public/banners/cmxzby2cx0000tf5g2avjnbsb/685dcfe1-1c69-4491-81b2-212c51a86c2e.webp",
+        "avatarStatus": 200,
+        "bannerStatus": 200
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "custom theme persists after reload",
+      "pass": true,
+      "detail": {
+        "accent": "#ff00aa",
+        "bg": "#1a1030",
+        "text": "#ffe9b0"
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "beat delete target >= 24x24 and beat card inset focus ring",
+      "pass": true,
+      "detail": {
+        "del": {
+          "w": 47,
+          "h": 24,
+          "x": 308,
+          "y": 759.828125
+        },
+        "ring": true
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "invalid + oversize uploads show errors and no crop dialog",
+      "pass": true,
+      "detail": {
+        "nonImage": true,
+        "blankCrop": 0,
+        "oversize": true,
+        "bigCrop": 0
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "visitor profile uses owner theme accent",
+      "pass": true,
+      "detail": "rgb(255, 127, 102)"
+    },
+    {
+      "persona": "nadia",
+      "name": "visitor playlist visible, not empty",
+      "pass": true
+    },
+    {
+      "persona": "nadia",
+      "name": "producer Message opens conversation composer on screen",
+      "pass": true,
+      "detail": {
+        "w": 748,
+        "h": 46,
+        "x": 368,
+        "y": 504
+      }
+    },
+    {
+      "persona": "nadia",
+      "name": "rename updates UI immediately; old URL not-found; new own URL owner view",
+      "pass": true
+    },
+    {
+      "persona": "paul",
+      "name": "Edit Profile traps focus, keyboard file picker opens, Escape restores focus",
+      "pass": true,
+      "detail": {
+        "initial": {
+          "inDialog": true,
+          "label": "Close"
+        },
+        "trapped": true,
+        "pickerReached": true,
+        "chooserOpened": true,
+        "focusBack": true
+      }
+    },
+    {
+      "persona": "paul",
+      "name": "followers modal traps focus, Escape closes, focus returns; count targets >= 24 high",
+      "pass": true,
+      "detail": {
+        "fBox": {
+          "w": 80.2,
+          "h": 24,
+          "x": 485.28125,
+          "y": 651.828125
+        },
+        "followingBox": {
+          "w": 70.8,
+          "h": 24,
+          "x": 577.890625,
+          "y": 651.828125
+        },
+        "listTrapped": true,
+        "listFocusBack": true
+      }
+    },
+    {
+      "persona": "ines",
+      "name": "missing profile shows loading, then User not found + Back (no feed flash)",
+      "pass": true
+    },
+    {
+      "persona": "ines",
+      "name": "profile deep-link shows loading state, not Discover feed",
+      "pass": true
+    },
+    {
+      "persona": "ines",
+      "name": "visitor playlist visible",
+      "pass": true
+    },
+    {
+      "persona": "ines",
+      "name": "follow/unfollow persists across reload",
+      "pass": true
+    },
+    {
+      "persona": "ines",
+      "name": "browser Back from profile-opened beat restores profile",
+      "pass": true
+    },
+    {
+      "persona": "tom",
+      "name": "320px own profile no horizontal overflow",
+      "pass": true,
+      "detail": {
+        "doc": 320,
+        "inner": 320
+      }
+    },
+    {
+      "persona": "tom",
+      "name": "320px edit modal no overflow, 2-col theme grid, zoom target >= 24 high",
+      "pass": true,
+      "detail": {
+        "modalWidth": {
+          "client": 294,
+          "scroll": 294
+        },
+        "acid": {
+          "w": 127,
+          "h": 74,
+          "x": 29,
+          "y": 720.0625
+        },
+        "cyan": {
+          "w": 127,
+          "h": 74,
+          "x": 164,
+          "y": 720.0625
+        },
+        "coral": {
+          "w": 127,
+          "h": 74,
+          "x": 29,
+          "y": 802.0625
+        },
+        "zoom": {
+          "w": 230,
+          "h": 24,
+          "x": 45,
+          "y": 427
+        }
+      }
+    },
+    {
+      "persona": "tom",
+      "name": "mobile playlist visible; search/follower targets >= 24; modal close stays visible + Escape",
+      "pass": true,
+      "detail": {
+        "playlist": true,
+        "searchBox": {
+          "w": 78.8,
+          "h": 24,
+          "x": 53,
+          "y": 77
+        },
+        "fBox": {
+          "w": 80.2,
+          "h": 24,
+          "x": 16,
+          "y": 196
+        },
+        "closeVisible": true
+      }
+    },
+    {
+      "persona": "tom",
+      "name": "message composer visible above mobile bottom nav",
+      "pass": true,
+      "detail": {
+        "inBox": {
+          "w": 228,
+          "h": 46,
+          "x": 20,
+          "y": 384
+        },
+        "nav": {
+          "top": 507,
+          "bottom": 568
+        }
+      }
+    },
+    {
+      "persona": "amelie",
+      "name": "custom theme persists after reload in dark mobile",
+      "pass": true,
+      "detail": {
+        "accent": "#ff00aa",
+        "bg": "#1a1030",
+        "text": "#ffe9b0"
+      }
+    },
+    {
+      "persona": "amelie",
+      "name": "visitor theme, follow, producer Message composer above nav",
+      "pass": true,
+      "detail": {
+        "badgeBg": "rgb(255, 127, 102)",
+        "following": true,
+        "inBox": {
+          "w": 280,
+          "h": 46,
+          "x": 40,
+          "y": 618.5
+        },
+        "nav": {
+          "top": 854
+        }
+      }
+    },
+    {
+      "persona": "lena",
+      "name": "reduced motion + custom theme persistence + 430px visitor width + target size",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "runningAnimations": 0,
+        "theme": {
+          "accent": "#ff00aa",
+          "bg": "#1a1030",
+          "text": "#ffe9b0"
+        },
+        "width": {
+          "doc": 430,
+          "inner": 430
+        },
+        "followH": {
+          "w": 62.5,
+          "h": 32,
+          "x": 16,
+          "y": 510.65625
+        }
+      }
+    },
+    {
+      "persona": "arjun",
+      "name": "501 bio pre-validated (no PATCH), clears on edit; bad/oversize uploads rejected; 360px no overflow",
+      "pass": true,
+      "detail": {
+        "errorVisible": true,
+        "noPatch": true,
+        "errorCleared": true,
+        "errorClearedTyping": true,
+        "badType": true,
+        "tooBig": true,
+        "dialogs": 1,
+        "ownW": {
+          "doc": 360,
+          "inner": 360
+        }
+      }
+    },
+    {
+      "persona": "arjun",
+      "name": "empty target states + follow/unfollow + search/follow target sizes",
+      "pass": true,
+      "detail": {
+        "emptyState": true,
+        "searchBox": {
+          "w": 96.5,
+          "h": 24,
+          "x": 53,
+          "y": 77
+        },
+        "followBox": {
+          "w": 62.5,
+          "h": 32,
+          "x": 194.71875,
+          "y": 319.328125
+        },
+        "followed": true,
+        "unfollowed": true
+      }
+    }
+  ]
+}

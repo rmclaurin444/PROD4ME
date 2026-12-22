@@ -1,0 +1,574 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-profile-nadia-validation",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_NADIA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_nadia"
+    },
+    {
+      "name": "WAT_PROFILE_NADIA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_nadia"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in to my producer account to customise my profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to check my account menu and find my Profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\008.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Open account settings so I can confirm I am signed in.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\009.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\066.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open my profile for editing validation tests.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\067.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Edit Profile to test validation and cancel behaviour.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\068.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Profile bio"
+        },
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "checkpoints": [],
+      "intent": "Try a 501-character bio to check the length validation.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\069.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\070.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\071.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save changes"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Attempt to save the overlong bio to see the validation error.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\072.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Reset to Default"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check what Reset to Default resets in the edit form.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\073.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\074.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\075.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\076.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\077.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s20-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Nadia — careful accountant and beat maker. Every bar balanced."
+            }
+          }
+        }
+      ],
+      "intent": "Close the edit dialog to discard the overlong draft and keep the old bio.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\078.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Edit Profile again to test invalid uploads and Reset to Default.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\079.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "not-an-image.txt"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Try uploading a text file as my avatar to check error handling.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\080.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "See whether accepting the text-file crop shows a clear error.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\082.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Cancel"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Cancel the blank crop after the non-image file did not work.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\083.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "oversize-avatar.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Test how the avatar uploader handles the oversize image fixture.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\084.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Accept the oversize image crop to see whether it is handled.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\085.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Scroll to Reset to Default after changing the avatar draft.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\086.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "textbox",
+          "name": "Profile bio"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\087.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "blue"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Choose a non-default theme before testing Reset to Default.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\088.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Reset to Default"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s30-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "acid"
+            }
+          }
+        }
+      ],
+      "intent": "Click Reset to Default and see exactly which draft changes it reverts.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\089.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\090.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "img",
+          "name": "ht",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\091.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Close Edit Profile and discard the oversize avatar draft.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\092.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:23:10.679Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

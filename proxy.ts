@@ -44,6 +44,7 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   }
 
   response.headers.set(CSP_HEADER_NAME, cspHeader)
+  response.headers.set('Reporting-Endpoints', 'csp-endpoint="/api/csp-report"')
   return response
 }
 

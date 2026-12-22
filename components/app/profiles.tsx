@@ -71,7 +71,7 @@ export function ProducerProfile({
   const [profileTab, setProfileTab] = useState<'beats' | 'playlists'>('beats')
   const inPlaylistIds = new Set(playlists.flatMap(playlist => playlist.beats.map(beat => beat.id)))
   return (
-    <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-28 pt-24 sm:px-5 md:px-12">
       {onBack && (
         <button
           onClick={onBack}
@@ -83,14 +83,14 @@ export function ProducerProfile({
       )}
       <div className="aspect-[3/1] w-full rounded-3xl bg-cover bg-center" style={{ backgroundImage: `url(${banner})` }} />
 
-      <div className="-mt-12 flex items-end justify-between">
+      <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
         <Avatar text={avatarText} src={avatarUrl} size="size-24" />
         {isOwner ? (
           <Button onClick={onEdit} variant="outline" className="border-border">
             Edit Profile
           </Button>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => void onFollow?.()}
               className={following ? 'bg-surface-2 text-foreground' : 'bg-brand text-brand-foreground'}
@@ -104,16 +104,22 @@ export function ProducerProfile({
         )}
       </div>
 
-      <h1 className="mt-4 text-4xl font-black">{userName}</h1>
-      <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{bio}</p>
+      <h1 className="mt-4 break-words text-4xl font-black">{userName}</h1>
+      <p className="mt-2 max-w-md break-words text-sm leading-6 text-muted-foreground">{bio}</p>
       <p className="mt-3 text-sm font-bold text-muted-foreground">
         {onOpenFollowList ? (
           <>
-            <button onClick={() => onOpenFollowList('followers')} className="font-bold hover:text-foreground">
+            <button
+              onClick={() => onOpenFollowList('followers')}
+              className="inline-flex min-h-6 items-center font-bold hover:text-foreground"
+            >
               <b className="text-foreground">{followerCount.toLocaleString()}</b> followers
             </button>{' '}
             ·{' '}
-            <button onClick={() => onOpenFollowList('following')} className="font-bold hover:text-foreground">
+            <button
+              onClick={() => onOpenFollowList('following')}
+              className="inline-flex min-h-6 items-center font-bold hover:text-foreground"
+            >
               <b className="text-foreground">{followingCount.toLocaleString()}</b> following
             </button>
           </>
@@ -138,7 +144,7 @@ export function ProducerProfile({
             key={tab}
             onClick={() => setProfileTab(tab)}
             aria-pressed={profileTab === tab}
-            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-black ${
+            className={`min-w-0 flex-1 rounded-lg px-2 py-2.5 text-xs font-black sm:px-4 sm:text-sm ${
               profileTab === tab ? 'bg-brand text-brand-foreground' : 'text-muted-foreground'
             }`}
           >
@@ -355,7 +361,7 @@ export function ArtistProfile({
     }
   }
   return (
-    <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-28 pt-24 sm:px-5 md:px-12">
       {onBack && (
         <button
           onClick={onBack}
@@ -367,7 +373,7 @@ export function ArtistProfile({
       )}
       <div className="aspect-[3/1] w-full rounded-3xl bg-cover bg-center" style={{ backgroundImage: `url(${banner})` }} />
 
-      <div className="-mt-12 flex items-end justify-between">
+      <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
         <Avatar text={avatarText} src={avatarUrl} size="size-24" />
         {isOwner && (
           <Button onClick={onEdit} variant="outline" className="border-border">
@@ -376,20 +382,20 @@ export function ArtistProfile({
         )}
       </div>
 
-      <div className="mt-4 flex items-start justify-between">
-        <div>
-          <h1 className="mt-4 text-4xl font-black">{userName}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{bio}</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="mt-4 break-words text-4xl font-black">{userName}</h1>
+          <p className="mt-2 break-words text-sm text-muted-foreground">{bio}</p>
         </div>
         {isOwner && (
-          <Button onClick={onPost} className="bg-brand font-black text-brand-foreground">
+          <Button onClick={onPost} className="h-auto max-w-full self-start whitespace-normal bg-brand py-2 font-black text-brand-foreground">
             <Plus data-icon="inline-start" /> Link Your Music
           </Button>
         )}
       </div>
 
       {!isOwner && (
-        <div className="mt-4 flex flex-wrap items-center gap-5">
+        <div className="mt-4 flex flex-wrap items-center gap-3 sm:gap-5">
           <Button
             onClick={() => void onFollow?.()}
             className={following ? 'bg-surface-2 text-foreground' : 'bg-brand text-brand-foreground'}
@@ -402,11 +408,17 @@ export function ArtistProfile({
           <p className="text-sm font-bold text-muted-foreground">
             {onOpenFollowList ? (
               <>
-                <button onClick={() => onOpenFollowList('followers')} className="font-bold hover:text-foreground">
+                <button
+                  onClick={() => onOpenFollowList('followers')}
+                  className="inline-flex min-h-6 items-center font-bold hover:text-foreground"
+                >
                   <b className="text-foreground">{followerCount.toLocaleString()}</b> followers
                 </button>{' '}
                 ·{' '}
-                <button onClick={() => onOpenFollowList('following')} className="font-bold hover:text-foreground">
+                <button
+                  onClick={() => onOpenFollowList('following')}
+                  className="inline-flex min-h-6 items-center font-bold hover:text-foreground"
+                >
                   <b className="text-foreground">{followingCount.toLocaleString()}</b> following
                 </button>
               </>

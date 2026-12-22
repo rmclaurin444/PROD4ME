@@ -5,7 +5,7 @@ import { isAdmin } from '@/lib/admin'
 import { getBeats } from '@/lib/beats'
 import { getProducerPlaylists } from '@/lib/playlists'
 import { getArtistLibrary } from '@/lib/licenses'
-import { publicUrl, BUCKET_ARTWORK } from '@/lib/storage'
+import { publicUrl, BUCKET_ARTWORK, isMediaKey } from '@/lib/storage'
 import { expireStaleOffers } from '@/lib/offers'
 import { AppShell } from '@/components/app/app-shell'
 
@@ -43,8 +43,8 @@ export default async function Page() {
 
   // image URLs for the user's own avatar/banner (through publicUrl, so the
   // /api/media redirect is used when MEDIA_PROXY=1)
-  const avatarUrl = user.avatar ? publicUrl(BUCKET_ARTWORK, user.avatar) : null
-  const bannerUrl = user.banner ? publicUrl(BUCKET_ARTWORK, user.banner) : null
+  const avatarUrl = user.avatar && isMediaKey(user.avatar) ? publicUrl(BUCKET_ARTWORK, user.avatar) : null
+  const bannerUrl = user.banner && isMediaKey(user.banner) ? publicUrl(BUCKET_ARTWORK, user.banner) : null
   // lazy expiry so the open-offers badge never counts overdue offers
   if (user.role === 'PRODUCER') await expireStaleOffers()
   const ownedOffers =

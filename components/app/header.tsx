@@ -54,16 +54,16 @@ export function Header({
   return (
     // The header floats over beat artwork in the feed, so its chrome keeps the
     // dark scrim + white treatment in BOTH modes (artwork-overlay exception).
-    <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 px-5 py-5 md:px-8">
-      <div className="relative max-w-xs flex-1">
-        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-2 backdrop-blur">
-          <Search size={16} className="text-muted-foreground" />
+    <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 py-4 md:gap-4 md:px-8 md:py-5">
+      <div className="relative min-w-0 max-w-xs flex-1">
+        <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-2 backdrop-blur">
+          <Search size={16} className="shrink-0 text-muted-foreground" />
           <input
             aria-label="Search people"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search people"
-            className="min-h-6 w-full bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-h-6 w-full min-w-0 bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
         {query.trim().length >= 2 && results !== null && (
@@ -101,12 +101,12 @@ export function Header({
       {/* center label: the feed shows the Following | For You tabs instead
           (Prompt 13), so the role chip only appears on the other views */}
       {view !== 'feed' && (
-        <span className="text-sm font-black uppercase tracking-widest text-brand">
+        <span className="hidden text-sm font-black uppercase tracking-widest text-brand md:block">
           {roleLabel}
         </span>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 md:gap-3">
         <ThemeToggleCompact />
         <button
           onClick={onOpenSettings}
@@ -117,7 +117,7 @@ export function Header({
           <Settings size={16} />
         </button>
         {/* scrim chip: header sits over artwork in the feed */}
-        <span className="rounded-full border border-white/15 bg-black/30 px-3 py-2 text-xs font-black text-white backdrop-blur">
+        <span className="hidden rounded-full border border-white/15 bg-black/30 px-3 py-2 text-xs font-black text-white backdrop-blur min-[240px]:inline-block">
           {roleLabel}
         </span>
       </div>

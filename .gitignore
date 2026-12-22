@@ -12,6 +12,7 @@ node_modules
 tsconfig.tsbuildinfo
 dev.log
 dev.err.log
+dev-profile.log
 listener.err.log
 listener.log
 # Large archives (e.g. local MinIO image exports)
@@ -23,3 +24,10 @@ web-agent-testers/runs/
 web-agent-testers/run/
 web-agent-testers/report/
 web-agent-testers/signin/
+web-agent-testers/accounts.env
+web-agent-testers/runs-feed/
+web-agent-testers/run-feed/
+web-agent-testers/signin-feed/
+web-agent-testers/report-feed/
+web-agent-testers/replay-*.log
+test-results/

@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 import type { ShapedFollowUser } from '@/lib/follows'
 
 /**
@@ -26,6 +27,8 @@ export function FollowListModal({
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, onClose)
 
   const load = useCallback(
     async (targetPage: number) => {
@@ -56,16 +59,20 @@ export function FollowListModal({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label={`${list === 'followers' ? 'Followers' : 'Following'} of ${username}`}
-        className="max-h-[70vh] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-background p-5"
+        tabIndex={-1}
+        className="flex max-h-[70vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-background"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between border-b border-border p-5">
           <h2 className="text-lg font-black capitalize">
             {list === 'followers' ? 'Followers' : 'Following'} · {username}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close list"
             className="grid size-8 place-items-center rounded-full hover:bg-surface-2"
@@ -74,51 +81,55 @@ export function FollowListModal({
           </button>
         </div>
 
-        {error && (
-          <p className="mt-4 rounded-xl border border-error/30 bg-error/10 p-3 text-xs font-bold text-error">
-            {error}
-          </p>
-        )}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {error && (
+            <p className="mb-4 rounded-xl border border-error/30 bg-error/10 p-3 text-xs font-bold text-error">
+              {error}
+            </p>
+          )}
 
-        {loading && users === null ? (
-          <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 size={16} className="animate-spin" /> Loading…
-          </p>
-        ) : (users ?? []).length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {list === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
-          </p>
-        ) : (
-          <div className="mt-4 flex flex-col gap-1">
-            {(users ?? []).map(user => (
-              <button
-                key={user.id}
-                onClick={() => onOpenProfile(user.username)}
-                className="flex items-center gap-3 rounded-xl p-3 text-left hover:bg-surface-2"
-              >
-                <Avatar text={user.name} src={user.avatarUrl} />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate text-sm">{user.name}</b>
-                  <small className="text-muted-foreground">@{user.username}</small>
-                </span>
-                {user.isFollowing && (
-                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">
-                    Following
+          {loading && users === null ? (
+            <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+              <Loader2 size={16} className="animate-spin" /> Loading…
+            </p>
+          ) : (users ?? []).length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              {list === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              {(users ?? []).map(user => (
+                <button
+                  key={user.id}
+                  type="button"
+                  onClick={() => onOpenProfile(user.username)}
+                  className="flex items-center gap-3 rounded-xl p-3 text-left hover:bg-surface-2"
+                >
+                  <Avatar text={user.name} src={user.avatarUrl} />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate text-sm">{user.name}</b>
+                    <small className="text-muted-foreground">@{user.username}</small>
                   </span>
-                )}
-              </button>
-            ))}
-            {hasMore && (
-              <button
-                onClick={() => void load(page + 1)}
-                disabled={loading}
-                className="mt-2 rounded-xl border border-border py-2.5 text-[10px] font-black disabled:opacity-40"
-              >
-                {loading ? 'LOADING…' : 'LOAD MORE'}
-              </button>
-            )}
-          </div>
-        )}
+                  {user.isFollowing && (
+                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">
+                      Following
+                    </span>
+                  )}
+                </button>
+              ))}
+              {hasMore && (
+                <button
+                  type="button"
+                  onClick={() => void load(page + 1)}
+                  disabled={loading}
+                  className="mt-2 rounded-xl border border-border py-2.5 text-[10px] font-black disabled:opacity-40"
+                >
+                  {loading ? 'LOADING…' : 'LOAD MORE'}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

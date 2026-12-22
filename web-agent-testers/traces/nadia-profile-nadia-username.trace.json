@@ -1,0 +1,422 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-profile-nadia-username",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_NADIA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_nadia"
+    },
+    {
+      "name": "WAT_PROFILE_NADIA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_nadia"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in to my producer account to customise my profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to check my account menu and find my Profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\008.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Open account settings so I can confirm I am signed in.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\009.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\132.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "nth": 13
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s9-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Close settings"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open Settings to test username validation and rename.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\133.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "bad name!"
+      },
+      "checkpoints": [],
+      "intent": "Try an invalid username with a space and punctuation.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\136.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 13
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Username may only contain lowercase letters, numbers, \"_\" and \".\""
+            }
+          }
+        }
+      ],
+      "intent": "Submit the invalid username to check the validation message.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\137.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "watt_nadia"
+      },
+      "checkpoints": [],
+      "intent": "Try a username that is already taken by the target producer.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\138.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 13
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s13-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "That username is taken"
+            }
+          }
+        }
+      ],
+      "intent": "Submit the taken username to check the error message.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\139.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "watp_nadia_x"
+      },
+      "checkpoints": [],
+      "intent": "Enter a valid new username for my account.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\140.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 13
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s15-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Username saved."
+            }
+          }
+        }
+      ],
+      "intent": "Save the new username.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\141.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Close Settings and check my profile shows the new username.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\142.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open my profile to verify the new username appears.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\143.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_nadia_x"
+      },
+      "checkpoints": [
+        {
+          "id": "s18-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "watp_nadia_x",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s18-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Edit Profile"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open my new public username URL to confirm it serves my profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\145.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_nadia"
+      },
+      "checkpoints": [
+        {
+          "id": "s19-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Nadia — careful accountant and beat maker. Every bar balanced."
+            }
+          }
+        },
+        {
+          "id": "s19-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "For You"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Check that the old username no longer serves my profile.",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\147.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:33:50.327Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

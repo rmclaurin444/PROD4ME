@@ -117,14 +117,14 @@ export function MobileNav({
   const nav = getNav(isArtist)
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-border bg-background/85 p-3 backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-border bg-background/85 p-2 backdrop-blur sm:p-3 lg:hidden">
       {nav.map(([id, Icon, label]) => (
         <button
           key={id}
           onClick={() => setView(id)}
-          className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold"
+          className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold"
         >
-          <span className="relative">
+          <span className="relative shrink-0">
             <Icon size={19} />
             {id === 'dashboard' && unread > 0 && (
               <span className="absolute -right-2 -top-1.5 grid min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-black text-brand-foreground">
@@ -132,17 +132,17 @@ export function MobileNav({
               </span>
             )}
           </span>
-          <span>{label}</span>
+          <span className="max-w-full break-words text-center leading-[1.05]">{label}</span>
         </button>
       ))}
-      <Link href="/studio" className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold">
-        <AudioLines size={19} />
-        <span>Studio</span>
+      <Link href="/studio" className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold">
+        <AudioLines size={19} className="shrink-0" />
+        <span className="max-w-full break-words text-center leading-[1.05]">Studio</span>
       </Link>
       {isAdmin && (
-        <Link href="/dev" className="flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold">
-          <FlaskConical size={19} />
-          <span>Dev</span>
+        <Link href="/dev" className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold">
+          <FlaskConical size={19} className="shrink-0" />
+          <span className="max-w-full break-words text-center leading-[1.05]">Dev</span>
         </Link>
       )}
     </div>

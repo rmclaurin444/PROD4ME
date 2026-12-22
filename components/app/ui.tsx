@@ -1,3 +1,5 @@
+import { getInitials } from '@/components/app/data'
+
 export function Avatar({ text, src, size = 'size-9' }: { text: string; src?: string | null; size?: string }) {
   if (src) {
     return (
@@ -9,8 +11,8 @@ export function Avatar({ text, src, size = 'size-9' }: { text: string; src?: str
     )
   }
   return (
-    <div className={`${size} grid shrink-0 place-items-center rounded-full bg-brand text-brand-foreground text-xs font-black`}>
-      {text}
+    <div className={`${size} grid shrink-0 place-items-center overflow-hidden rounded-full bg-brand p-0.5 text-center text-xs font-black leading-none text-brand-foreground`}>
+      {getInitials(text)}
     </div>
   )
 }

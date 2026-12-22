@@ -110,7 +110,7 @@ export function GuestExplore({
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur md:gap-3 md:px-12 md:py-4">
-        <Link href="/explore" className="flex shrink-0 items-center gap-1.5" aria-label="PROD4ME Explore home">
+        <Link href="/explore" tabIndex={0} className="flex shrink-0 items-center gap-1.5" aria-label="PROD4ME Explore home">
           <div className="grid size-7 shrink-0 place-items-center rounded-md bg-brand text-brand-foreground">
             <Zap size={16} fill="currentColor" />
           </div>
@@ -124,17 +124,19 @@ export function GuestExplore({
           {signedIn ? (
             <Link
               href="/"
+              tabIndex={0}
               className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
             >
               Open PROD4ME
             </Link>
           ) : (
             <>
-              <Link href={SIGNUP_HREF} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground hover:text-foreground md:px-4">
+              <Link href={SIGNUP_HREF} tabIndex={0} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold text-muted-foreground hover:text-foreground md:px-4">
                 Log in
               </Link>
               <Link
                 href="/signup"
+                tabIndex={0}
                 className="inline-flex min-h-9 items-center whitespace-nowrap rounded-xl bg-brand px-2 py-2 text-xs font-black text-brand-foreground md:px-4"
               >
                 Sign up

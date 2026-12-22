@@ -1,0 +1,184 @@
+{
+  "startedAt": "2026-12-22T23:26:22.502Z",
+  "base": "http://localhost:3100",
+  "checks": [
+    {
+      "name": "unauthenticated PATCH /api/profile -> 401",
+      "pass": true,
+      "detail": 401
+    },
+    {
+      "name": "bio 501 chars rejected -> 400",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "body": "{\"error\":\"Bio is too long (max 500 characters)\"}"
+      }
+    },
+    {
+      "name": "bio exactly 500 chars accepted",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "len": 500
+      }
+    },
+    {
+      "name": "empty theme rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "theme >200 chars rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "unsupported upload content type rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "avatar over 5MB rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "avatar presign + PUT works",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "status": 200,
+        "key": "avatars/cmxzc1so20000tf00duc30nnc/322cdec4-8f42-4650-a59e-3fcda6002f87.png"
+      }
+    },
+    {
+      "name": "PATCH profile with own avatar key succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "user": {
+            "id": "cmxzc1so20000tf00duc30nnc",
+            "bio": "Diag A saved bio",
+            "theme": "cyan",
+            "avatar": "avatars/cmxzc1so20000tf00duc30nnc/322cdec4-8f42-4650-a59e-3fcda6002f87.png",
+            "banner": null
+          }
+        }
+      }
+    },
+    {
+      "name": "replacement avatar saves",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "replaced avatar object deleted from local storage",
+      "pass": true,
+      "detail": {
+        "oldStatus": 404,
+        "newStatus": 200
+      }
+    },
+    {
+      "name": "cannot save another user avatar key -> 400",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "body": "{\"error\":\"Invalid avatar key\"}"
+      }
+    },
+    {
+      "name": "nonexistent own avatar key rejected -> 400",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "body": "{\"error\":\"Avatar upload not found — upload the file again\"}"
+      }
+    },
+    {
+      "name": "restore diag bio works",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "invalid username rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "taken username rejected -> 400",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "body": "{\"error\":\"That username is taken\"}"
+      }
+    },
+    {
+      "name": "valid username rename succeeds",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "new username profile loads and old username 404s",
+      "pass": true,
+      "detail": {
+        "newStatus": 200,
+        "oldStatus": 404
+      }
+    },
+    {
+      "name": "rename back succeeds",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "self-follow rejected -> 400",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "name": "public profile API exposes no private fields",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "id",
+          "name",
+          "username",
+          "role",
+          "bio",
+          "theme",
+          "avatarUrl",
+          "bannerUrl",
+          "followerCount",
+          "followingCount",
+          "isFollowing"
+        ]
+      }
+    },
+    {
+      "name": "public profile API avatarUrl resolves to local storage host",
+      "pass": true,
+      "detail": "http://localhost:9000/prod4me-public/avatars/cmxzc1so20000tf00duc30nnc/870be8ff-9c8a-4c71-880f-f75293ad836c.png"
+    },
+    {
+      "name": "visitor profile uses the owner saved theme accent",
+      "pass": true,
+      "detail": {
+        "storedTheme": "coral",
+        "apiTheme": "coral",
+        "expectedCoral": "rgb(255, 127, 102)",
+        "badgeBg": "rgb(255, 127, 102)"
+      }
+    },
+    {
+      "name": "owner profile Edit Profile opens from nav",
+      "pass": true,
+      "detail": {
+        "errors": []
+      }
+    }
+  ],
+  "completedAt": "2026-12-22T23:26:37.996Z"
+}

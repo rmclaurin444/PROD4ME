@@ -1,0 +1,476 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "lena-profile-lena-media-crop",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "lena",
+    "profile": "Architect, 52, reads German, gets dizzy from moving pages, reduced motion on.",
+    "goal": "Read the main pages fully, legal pages included, and check that nothing moves on its own.",
+    "locale": "de-DE",
+    "context": {
+      "device": "iPhone 15 Pro Max",
+      "reduceMotion": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_LENA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_lena"
+    },
+    {
+      "name": "WAT_PROFILE_LENA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_lena"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Anmelden, um mein Profil zu bearbeiten",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_LENA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_LENA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Menü öffnen, um mein Profil zu finden",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_lena"
+      },
+      "checkpoints": [],
+      "intent": "Mein eigenes Profil öffnen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\009.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Einstellungen öffnen und prüfen, ob ich angemeldet bin",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\010.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\011.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\012.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\013.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\014.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\091.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Artist profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Zum eigenen Profil",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\092.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Edit Profile öffnen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\093.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a picture (1:1 crop)"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s16-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Zoom"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s16-reducedMotion-2",
+          "check": {
+            "kind": "reducedMotion"
+          }
+        }
+      ],
+      "intent": "Profilbild hochladen und zuschneiden",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\094.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "slider",
+          "name": "Zoom"
+        },
+        "text": "2"
+      },
+      "checkpoints": [],
+      "intent": "Zoom auf 2 erhöhen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\098.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Zuschnitt übernehmen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\099.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Zum Banner-Abschnitt scrollen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\100.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Click to choose a banner (3:1 crop)"
+        },
+        "files": [
+          "banner-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Banner hochladen und zuschneiden",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\101.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "slider",
+          "name": "Zoom"
+        },
+        "text": "1.5"
+      },
+      "checkpoints": [],
+      "intent": "Banner-Zoom anpassen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\102.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Use this crop"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Banner-Zuschnitt übernehmen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\103.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "textbox",
+          "name": "Profile bio"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Speichern-Button erreichen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\104.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save changes"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Profilbild und Banner speichern",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\106.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "goto",
+        "path": "/?user=watp_lena"
+      },
+      "checkpoints": [],
+      "intent": "Öffentliches Profil nach Medien-Speichern prüfen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\108.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Artist profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Eigenes Profil mit neuem Bild prüfen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\109.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit Profile"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s27-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Live preview"
+            }
+          }
+        },
+        {
+          "id": "s27-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Lena Architektin - Beats fuer ruhige Raeume. 🎧",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "intent": "Gespeichertes Bild und Banner im Editor prüfen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\lena\\110.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-21T23:25:03.622Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

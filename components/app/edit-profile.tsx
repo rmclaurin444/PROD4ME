@@ -1,11 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/app/ui'
 import { themes } from '@/components/app/data'
 import { CropDialog } from '@/components/app/crop-dialog'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+async function imageFileError(file: File, kind: 'avatar' | 'banner'): Promise<string | null> {
+  if (!IMAGE_TYPES.includes(file.type.toLowerCase())) {
+    return 'Please choose a PNG, JPEG or WebP image.'
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return `File too large. Max ${kind} size is 5MB`
+  }
+  try {
+    const bitmap = await createImageBitmap(file)
+    bitmap.close()
+  } catch {
+    return 'Could not read this image. Please choose another file.'
+  }
+  return null
+}
 
 /**
  * Edit Profile modal. Saves bio, theme (id or custom JSON string), avatar
@@ -22,6 +42,7 @@ export function EditProfile({
   bio,
   setBio,
   avatar,
+  avatarText,
   setAvatar,
   onClose,
 }: {
@@ -32,6 +53,7 @@ export function EditProfile({
   bio: string
   setBio: (b: string) => void
   avatar: string | null
+  avatarText: string
   setAvatar: (a: string | null) => void
   onClose: () => void
 }) {
@@ -45,8 +67,28 @@ export function EditProfile({
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
+  const bannerInputRef = useRef<HTMLInputElement>(null)
+  useDialogFocus(dialogRef, onClose)
+
+  function resetToDefault() {
+    setDraft(themes[0])
+    setDraftBanner(banner)
+    setDraftBio(bio)
+    setDraftAvatar(avatar)
+    setAvatarCrop(null)
+    setBannerCrop(null)
+    avatarTmp = null
+    bannerTmp = null
+    setError('')
+  }
 
   async function save() {
+    if (draftBio.trim().length > 500) {
+      setError('Bio is too long (max 500 characters)')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -82,11 +124,13 @@ export function EditProfile({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not save profile')
 
-      // update the parent state so the page reflects the change without reload
+      // update the parent state so the page reflects the change without reload.
+      // The API returns storage keys; keep the local object URL for immediate
+      // rendering (a bare key becomes a relative /avatars/... 404 until reload).
       setBio(draftBio)
       setTheme(draft)
-      if (patch.avatar) setAvatar(patch.avatar)
-      if (patch.banner) setBanner(patch.banner)
+      if (patch.avatar) setAvatar(draftAvatar)
+      if (patch.banner) setBanner(draftBanner)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save profile')
@@ -95,16 +139,37 @@ export function EditProfile({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-background/75 p-5 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand">Profile customization</p>
-            <h2 className="mt-1 text-2xl font-black">Edit Profile</h2>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-background/75 p-3 backdrop-blur-sm sm:p-5">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-profile-title"
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="break-words text-xs font-bold uppercase tracking-widest text-brand">Profile customization</p>
+            <h2 id="edit-profile-title" className="mt-1 break-words text-2xl font-black">Edit Profile</h2>
           </div>
-          <button onClick={onClose} aria-label="Close">
-            <X />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="grid size-9 place-items-center rounded-full hover:bg-surface-2"
+            >
+              <X />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-border px-3 py-1.5 text-xs font-bold hover:bg-surface-2"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
 
         <div
@@ -113,9 +178,9 @@ export function EditProfile({
         >
           <div className="aspect-[3/1] bg-cover bg-center" style={{ backgroundImage: `url(${draftBanner})` }} />
           <div className="p-4">
-            <Avatar text={(avatar ?? '').slice(0, 2)} src={draftAvatar} size="size-16" />
+            <Avatar text={avatarText} src={draftAvatar} size="size-16" />
             <p className="mt-2 text-xl font-black">Live preview</p>
-            <p className="text-xs opacity-70">{draftBio}</p>
+            <p className="break-words text-xs opacity-70">{draftBio}</p>
           </div>
         </div>
 
@@ -124,7 +189,10 @@ export function EditProfile({
           <textarea
             aria-label="Profile bio"
             value={draftBio}
-            onChange={e => setDraftBio(e.target.value)}
+            onChange={e => {
+              setDraftBio(e.target.value)
+              if (error) setError('')
+            }}
             className="input mt-2 min-h-24 resize-y"
             placeholder="Tell people about yourself"
           />
@@ -132,54 +200,73 @@ export function EditProfile({
 
         {/* avatar upload (crop on select) */}
         <p className="mt-6 text-xs font-bold uppercase tracking-widest text-muted-foreground">Profile picture</p>
-        <div className="mt-2 flex items-center gap-3">
-          <Avatar text={(avatar ?? '').slice(0, 2)} src={draftAvatar} size="size-14" />
-          <label className="flex-1 cursor-pointer rounded-xl border border-dashed border-border bg-surface p-3 text-xs text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Avatar text={avatarText} src={draftAvatar} size="size-14" />
+          <button
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            className="min-w-0 flex-1 basis-32 break-words rounded-xl border border-dashed border-border bg-surface p-3 text-left text-xs text-muted-foreground hover:bg-surface-2"
+          >
             {avatarCrop ? 'New picture cropped — click to replace' : 'Click to choose a picture (1:1 crop)'}
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={e => {
-                const file = e.target.files?.[0]
-                if (file) setAvatarCrop(file)
-                e.target.value = ''
-              }}
-            />
-          </label>
+          </button>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            tabIndex={-1}
+            onChange={async e => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              setError('')
+              const message = await imageFileError(file, 'avatar')
+              if (message) {
+                setError(message)
+                return
+              }
+              setAvatarCrop(file)
+            }}
+          />
         </div>
 
         <p className="mt-6 text-xs font-bold uppercase tracking-widest text-muted-foreground">Theme colors</p>
-        <div className="mt-3 grid grid-cols-4 gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {themes.map(t => (
             <button
               key={t.id}
-              onClick={() => setDraft(t)}
-              className={`rounded-2xl border p-3 text-left ${
+              onClick={() => {
+                setDraft(t)
+                if (error) setError('')
+              }}
+              className={`min-w-0 rounded-2xl border p-2 text-left sm:p-3 ${
                 draft.id === t.id ? 'border-brand' : 'border-border'
               }`}
             >
-              <span className="mb-2 block size-8 rounded-full" style={{ background: t.accent }} />
+              <span className="mb-2 block size-6 rounded-full sm:size-8" style={{ background: t.accent }} />
               <span className="text-xs font-bold">{t.id}</span>
             </button>
           ))}
         </div>
 
-        <div className="mt-4 flex items-center gap-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3 sm:gap-4">
           <div
-            className="relative size-24 shrink-0 rounded-full"
+            className="relative size-24 shrink-0 rounded-full focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2"
             style={{ background: 'conic-gradient(#ff3344, #ffe600, #32e875, #18c8ff, #684cff, #ed3cff, #ff3344)' }}
           >
             <input
               aria-label="Choose profile accent color"
               type="color"
               value={draft.accent}
-              onChange={e => setDraft({ ...draft, id: 'custom', accent: e.target.value })}
-              className="absolute inset-6 size-12 cursor-pointer rounded-full opacity-0"
+              onChange={e => {
+                setDraft({ ...draft, id: 'custom', accent: e.target.value })
+                if (error) setError('')
+              }}
+              className="absolute inset-6 size-12 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 focus-visible:outline-none"
             />
-            <div className="pointer-events-none absolute inset-5 rounded-full border-4 border-border" />
+            <div className="pointer-events-none absolute inset-4 rounded-full border-4 border-border" />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold text-muted-foreground">RGB theme wheel</p>
             <p className="mt-1 text-xs text-muted-foreground">Choose your accent color</p>
             <span className="mt-2 inline-block text-xs font-black uppercase" style={{ color: draft.accent }}>
@@ -188,59 +275,77 @@ export function EditProfile({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="rounded-xl border border-border bg-surface p-3 text-xs font-bold text-muted-foreground">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+          <label className="min-w-0 break-words rounded-xl border border-border bg-surface p-2 text-xs font-bold text-muted-foreground focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/40 sm:p-3">
             Background
             <input
               type="color"
               value={draft.bg}
-              onChange={e => setDraft({ ...draft, id: 'custom', bg: e.target.value })}
-              className="mt-2 block size-8 cursor-pointer"
+              onChange={e => {
+                setDraft({ ...draft, id: 'custom', bg: e.target.value })
+                if (error) setError('')
+              }}
+              className="mt-2 block size-6 cursor-pointer rounded focus-visible:outline-none sm:size-8"
             />
           </label>
-          <label className="rounded-xl border border-border bg-surface p-3 text-xs font-bold text-muted-foreground">
+          <label className="min-w-0 break-words rounded-xl border border-border bg-surface p-2 text-xs font-bold text-muted-foreground focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/40 sm:p-3">
             Text color
             <input
               type="color"
               value={draft.text}
-              onChange={e => setDraft({ ...draft, id: 'custom', text: e.target.value })}
-              className="mt-2 block size-8 cursor-pointer"
+              onChange={e => {
+                setDraft({ ...draft, id: 'custom', text: e.target.value })
+                if (error) setError('')
+              }}
+              className="mt-2 block size-6 cursor-pointer rounded focus-visible:outline-none sm:size-8"
             />
           </label>
         </div>
 
         <p className="mt-6 text-xs font-bold uppercase tracking-widest text-muted-foreground">Banner image</p>
-        <label className="mt-2 block cursor-pointer rounded-xl border border-dashed border-border bg-surface p-3 text-xs text-muted-foreground">
-          {bannerCrop ? 'New banner cropped — click to replace' : 'Click to choose a banner (3:1 crop)'}
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => bannerInputRef.current?.click()}
+            className="block w-full break-words rounded-xl border border-dashed border-border bg-surface p-3 text-left text-xs text-muted-foreground hover:bg-surface-2"
+          >
+            {bannerCrop ? 'New banner cropped — click to replace' : 'Click to choose a banner (3:1 crop)'}
+          </button>
           <input
+            ref={bannerInputRef}
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="hidden"
-            onChange={e => {
+            tabIndex={-1}
+            onChange={async e => {
               const file = e.target.files?.[0]
-              if (file) setBannerCrop(file)
               e.target.value = ''
+              if (!file) return
+              setError('')
+              const message = await imageFileError(file, 'banner')
+              if (message) {
+                setError(message)
+                return
+              }
+              setBannerCrop(file)
             }}
           />
-        </label>
+        </div>
 
-        {error && <p className="mt-4 text-sm font-semibold text-error">{error}</p>}
+        {error && <p className="mt-4 break-words text-sm font-semibold text-error">{error}</p>}
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:gap-3">
           <Button
             variant="outline"
-            onClick={() => {
-              setDraft(themes[0])
-              setDraftBanner(banner)
-            }}
-            className="flex-1 border-border"
+            onClick={resetToDefault}
+            className="h-auto min-h-9 w-full whitespace-normal border-border py-2 sm:flex-1"
           >
             Reset to Default
           </Button>
           <Button
             onClick={() => void save()}
             disabled={saving}
-            className="flex-1 bg-brand font-black text-brand-foreground disabled:opacity-50"
+            className="h-auto min-h-9 w-full whitespace-normal bg-brand py-2 font-black text-brand-foreground disabled:opacity-50 sm:flex-1"
           >
             {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Check size={16} className="mr-2" />}
             {saving ? 'Saving…' : 'Save changes'}

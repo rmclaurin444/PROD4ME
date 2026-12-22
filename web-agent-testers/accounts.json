@@ -1,18 +1,146 @@
 {
   "trap": {
-    "email": { "env": "WAT_TRAP_EMAIL" },
-    "password": { "env": "WAT_TRAP_PASSWORD" }
+    "email": {
+      "env": "WAT_TRAP_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TRAP_PASSWORD"
+    }
   },
   "drill": {
-    "email": { "env": "WAT_DRILL_EMAIL" },
-    "password": { "env": "WAT_DRILL_PASSWORD" }
+    "email": {
+      "env": "WAT_DRILL_EMAIL"
+    },
+    "password": {
+      "env": "WAT_DRILL_PASSWORD"
+    }
   },
   "skip": {
-    "email": { "env": "WAT_SKIP_EMAIL" },
-    "password": { "env": "WAT_SKIP_PASSWORD" }
+    "email": {
+      "env": "WAT_SKIP_EMAIL"
+    },
+    "password": {
+      "env": "WAT_SKIP_PASSWORD"
+    }
   },
   "producer": {
-    "email": { "env": "WAT_PRODUCER_EMAIL" },
-    "password": { "env": "WAT_PRODUCER_PASSWORD" }
+    "email": {
+      "env": "WAT_PRODUCER_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PRODUCER_PASSWORD"
+    }
+  },
+  "profile_nadia": {
+    "email": {
+      "env": "WAT_PROFILE_NADIA_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_NADIA_PASSWORD"
+    }
+  },
+  "target_nadia": {
+    "email": {
+      "env": "WAT_TARGET_NADIA_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_NADIA_PASSWORD"
+    }
+  },
+  "profile_paul": {
+    "email": {
+      "env": "WAT_PROFILE_PAUL_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_PAUL_PASSWORD"
+    }
+  },
+  "target_paul": {
+    "email": {
+      "env": "WAT_TARGET_PAUL_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_PAUL_PASSWORD"
+    }
+  },
+  "profile_ines": {
+    "email": {
+      "env": "WAT_PROFILE_INES_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_INES_PASSWORD"
+    }
+  },
+  "target_ines": {
+    "email": {
+      "env": "WAT_TARGET_INES_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_INES_PASSWORD"
+    }
+  },
+  "profile_tom": {
+    "email": {
+      "env": "WAT_PROFILE_TOM_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_TOM_PASSWORD"
+    }
+  },
+  "target_tom": {
+    "email": {
+      "env": "WAT_TARGET_TOM_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_TOM_PASSWORD"
+    }
+  },
+  "profile_amelie": {
+    "email": {
+      "env": "WAT_PROFILE_AMELIE_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_AMELIE_PASSWORD"
+    }
+  },
+  "target_amelie": {
+    "email": {
+      "env": "WAT_TARGET_AMELIE_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_AMELIE_PASSWORD"
+    }
+  },
+  "profile_lena": {
+    "email": {
+      "env": "WAT_PROFILE_LENA_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_LENA_PASSWORD"
+    }
+  },
+  "target_lena": {
+    "email": {
+      "env": "WAT_TARGET_LENA_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_LENA_PASSWORD"
+    }
+  },
+  "profile_arjun": {
+    "email": {
+      "env": "WAT_PROFILE_ARJUN_EMAIL"
+    },
+    "password": {
+      "env": "WAT_PROFILE_ARJUN_PASSWORD"
+    }
+  },
+  "target_arjun": {
+    "email": {
+      "env": "WAT_TARGET_ARJUN_EMAIL"
+    },
+    "password": {
+      "env": "WAT_TARGET_ARJUN_PASSWORD"
+    }
   }
 }

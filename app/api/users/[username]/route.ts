@@ -3,6 +3,7 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { avatarUrl } from '@/lib/messaging'
 import { beatInclude, shapeBeat } from '@/lib/beats'
+import { getProducerPlaylists } from '@/lib/playlists'
 
 /**
  * GET /api/users/[username] — public profile (verified users only): name,
@@ -33,7 +34,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
     return NextResponse.json({ error: 'User not found' }, { status: 404 })
   }
 
-  const [isFollowing, beats] = await Promise.all([
+  const [isFollowing, beats, playlists] = await Promise.all([
     prisma.follow.findUnique({
       where: { followerId_followingId: { followerId: verified.userId, followingId: user.id } },
       select: { followerId: true },
@@ -44,6 +45,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
       orderBy: { createdAt: 'desc' },
       take: 50,
     }),
+    user.role === 'PRODUCER' ? getProducerPlaylists(user.id) : Promise.resolve([]),
   ])
 
   return NextResponse.json({
@@ -61,5 +63,6 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
       isFollowing: isFollowing !== null,
     },
     beats: await Promise.all(beats.map(beat => shapeBeat(beat))),
+    playlists,
   })
 }

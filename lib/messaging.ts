@@ -1,5 +1,5 @@
 import { prisma } from './prisma.ts'
-import { publicUrl, BUCKET_ARTWORK } from './storage.ts'
+import { publicUrl, BUCKET_ARTWORK, isMediaKey } from './storage.ts'
 import { MESSAGES_PER_MINUTE } from './messaging/constants.ts'
 import { checkRateLimit } from './rate-limit.ts'
 
@@ -43,7 +43,8 @@ export type ShapedConversation = {
 }
 
 export function avatarUrl(avatarKey: string | null | undefined): string | null {
-  return avatarKey ? publicUrl(BUCKET_ARTWORK, avatarKey) : null
+  if (!avatarKey || !isMediaKey(avatarKey)) return null
+  return publicUrl(BUCKET_ARTWORK, avatarKey)
 }
 
 /** Deterministic pair key — both call orders map to the same advisory lock. */

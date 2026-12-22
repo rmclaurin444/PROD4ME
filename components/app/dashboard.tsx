@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, BarChart3, ListMusic, Pencil, Play, Trash2 } from 'lucide-react'
 import { TagPills } from '@/components/app/ui'
@@ -21,6 +21,7 @@ export function Dashboard({
   onDeleteBeat,
   payoutsReturn = false,
   payoutsBank = false,
+  header,
 }: {
   userName: string
   beats: ShapedBeat[]
@@ -33,6 +34,8 @@ export function Dashboard({
   payoutsReturn?: boolean
   /** Prompt 18: true when Stripe sends back the change-bank-account link */
   payoutsBank?: boolean
+  /** optional workspace switcher rendered above the dashboard content */
+  header?: ReactNode
 }) {
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
   const [deletingBeat, setDeletingBeat] = useState<string | null>(null)
@@ -53,6 +56,7 @@ export function Dashboard({
 
   return (
     <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+      {header}
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Producer dashboard</p>
       <h1 className="mt-2 text-4xl font-black">Good morning, {firstName}.</h1>
 

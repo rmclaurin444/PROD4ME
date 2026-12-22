@@ -114,6 +114,57 @@ Payments use Stripe in test mode. A "guest" is a visitor who is not signed in.
 - The feed is never blank while eligible beats exist.
 - Scrolling to the next page never waits more than 1 second on localhost.
 
+## Profile customization and profile features
+
+### Editing your own profile
+
+- The Profile view has an Edit Profile button for the signed-in owner, and no Follow or Message button on the owner's own profile.
+- Edit Profile opens with the saved bio, theme, avatar and banner already shown.
+- Saving a bio works for empty, short, multiline, emoji/unicode and exact 500-character text. A 501-character bio is rejected with a clear message and the old bio is not replaced.
+- A bio containing HTML or script text is displayed as plain text, never executed.
+- An avatar can be chosen from a PNG, JPEG or WebP file, cropped 1:1 (zoom/drag), previewed, saved, and remains after reload and on the public profile.
+- Choosing a banner opens a 3:1 crop, previews live, saves, and remains after reload and on the public profile.
+- Replacing an avatar or banner updates the profile everywhere; the previous image stops being referenced.
+- A non-image file or a failed upload shows a clear error and leaves the saved profile unchanged.
+- All four preset themes (acid, cyan, coral, blue) can be selected, previewed, saved and survive reload.
+- Custom accent, background and text colors can be selected, previewed, saved and survive reload.
+- Cancel, X and Escape (where supported) close Edit Profile without changing the saved profile.
+- Save changes shows a busy state and cannot be submitted twice; a failed save shows an error and keeps the modal open.
+- Reset to Default visibly resets the draft fields the control is meant to reset; no field changes unexpectedly.
+- The edit modal is usable on mobile widths 320, 360 and 390 px without horizontal scrolling or unreachable buttons.
+
+### Username and identity
+
+- Settings lets the signed-in user change username to a valid unused name; the new name appears on the profile.
+- Invalid usernames and usernames already taken are rejected with a clear message.
+- After a rename, the new `/?user=<username>` profile opens; the old username no longer serves that profile.
+
+### Viewing profiles
+
+- Opening `/?user=<username>` directly, after reload, opens that user's public profile.
+- The public profile shows the user's name, bio, avatar, banner, role-appropriate layout and Beats/Playlists tabs (or artist layout).
+- Leaving a viewed profile with the Back button, sidebar/nav or browser Back does not leave the old profile stuck on screen.
+- Opening a non-existent username shows a clear not-found state, not a blank screen or crash.
+- A producer profile with beats shows Beats and Playlists tabs; an empty producer shows clear empty states.
+- Switching tabs and expanding a playlist works on desktop and mobile.
+
+### Follow, lists and messages
+
+- Follow toggles to Following and back; the follower count changes and persists after reload.
+- Followers and Following lists load the right people, show Load more when there are more than 30, open a person's profile from a row, and close cleanly.
+- An empty Followers or Following list shows a clear empty message.
+- Message on a viewed profile opens a conversation with that person (no real person is contacted).
+- A profile's own block/unblock control, if present, is usable; if blocking is only an API feature, report the missing UI surface.
+
+### Accessibility and resilience
+
+- Keyboard-only users can reach and operate Edit Profile, bio, theme controls, crop dialog buttons and Save/Cancel with visible focus.
+- Controls have accessible names; targets are at least 24 by 24 px; text contrast is at least 4.5:1 in the person's light/dark mode.
+- With reduced motion enabled, profile dialogs and previews do not move on their own.
+- At 200% zoom, profile and edit modal content is not cut off, overlapping or scrolling sideways.
+- No uncaught page error or console error appears while using profile features.
+- A signed-in user cannot save changes to another user's profile, use another user's upload key, or read another user's private profile fields.
+
 ## Notes for whoever checks this
 
 These are instructions for the check, not requirements of the project.

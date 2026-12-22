@@ -15,7 +15,7 @@ import { Comments, PostTrack } from '@/components/app/modals'
 import { PurchaseModal, type PurchaseMode } from '@/components/app/purchase-modal'
 import { PriceEditor } from '@/components/app/price-editor'
 import { EditProfile } from '@/components/app/edit-profile'
-import { themes, getInitials } from '@/components/app/data'
+import { resolveTheme, getInitials } from '@/components/app/data'
 import type { SearchedUser } from '@/components/app/messages/user-search'
 import { ShareBeatModal } from '@/components/app/messages/share-beat-modal'
 import { usePoll } from '@/components/app/messages/use-poll'
@@ -24,7 +24,7 @@ import type { ShapedBeat } from '@/lib/beats'
 import type { ShapedLicense } from '@/lib/offers'
 import type { ShapedPlaylist } from '@/lib/playlists'
 import type { NotificationItem } from '@/lib/notifications'
-import { CheckCircle2, RotateCw, UserRoundPlus } from 'lucide-react'
+import { CheckCircle2, Loader2, RotateCw, UserRoundPlus } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { LeaderboardView } from '@/components/app/leaderboard'
 import { SettingsView } from '@/components/app/settings'
@@ -45,8 +45,7 @@ import {
 } from '@/lib/feed-deep-link'
 import { SKIP_UNDER_MILLIS } from '@/lib/recommendations/constants'
 
-const DEFAULT_BANNER =
-  'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1400&q=80'
+const DEFAULT_BANNER = '/default-banner.svg'
 
 type SessionUser = {
   id: string
@@ -70,6 +69,7 @@ type ProfileUser = {
   username: string
   role: string
   bio: string | null
+  theme?: string | null
   avatarUrl: string | null
   bannerUrl?: string | null
   followerCount?: number
@@ -96,13 +96,15 @@ export function AppShell({
   isAdmin?: boolean
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const userParam = searchParams.get('user')
   const isArtist = user.role === 'ARTIST'
   const isProducer = user.role === 'PRODUCER'
   const avatarText = getInitials(user.name)
 
-  const initialTheme = themes.find(t => t.id === user.theme) ?? themes[0]
+  const initialTheme = resolveTheme(user.theme)
 
-  const [view, setView] = useState<View>('feed')
+  const [view, setView] = useState<View>(userParam ? 'viewed-profile' : 'feed')
   const [index, setIndex] = useState(0)
   // feed data now streams from GET /api/feed (personalized + explore +
   // cursor pagination). `beats` (server props) still serve profile/dashboard.
@@ -181,12 +183,16 @@ export function AppShell({
   )
   const [profileUser, setProfileUser] = useState<ProfileUser | null>(null)
   const [profileBeats, setProfileBeats] = useState<ShapedBeat[]>([])
+  const [profilePlaylists, setProfilePlaylists] = useState<ShapedPlaylist[]>([])
+  const [profileLoading, setProfileLoading] = useState(Boolean(userParam))
+  const [profileError, setProfileError] = useState<string | null>(null)
   const [avatar, setAvatar] = useState(user.avatar ?? null)
   const [tracks, setTracks] = useState<
     { title: string; url: string; beat: string; art: string | null }[]
   >([])
   const [postOpen, setPostOpen] = useState(false)
   const [inboxTab, setInboxTab] = useState<InboxTab>('notifications')
+  const [producerPanel, setProducerPanel] = useState<'dashboard' | 'inbox'>('dashboard')
   /** a conversation to deep-open in Messages (from the profile Message button) */
   const [openConversation, setOpenConversation] = useState<{
     id: string
@@ -211,6 +217,7 @@ export function AppShell({
   const [unread, setUnread] = useState(0)
   /** Section id to scroll to after a view switch (offer items → Offers). */
   const pendingScrollRef = useRef<string | null>(null)
+  const pendingScrollTimerRef = useRef<number | null>(null)
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -236,8 +243,6 @@ export function AppShell({
    *  so an in-flight fetch can't resurrect a profile after Back. */
   const profileRequestRef = useRef(0)
 
-  const searchParams = useSearchParams()
-  const userParam = searchParams.get('user')
   /** First run of the ?user= effect happens at mount: a user param then is a
    *  deep link / refresh restore (no pushed entry of ours to pop). */
   const firstParamRun = useRef(true)
@@ -249,17 +254,46 @@ export function AppShell({
    *  is the single source of truth — callers only navigate there. */
   const fetchProfile = useCallback(async (username: string) => {
     const request = ++profileRequestRef.current
+    setProfileLoading(true)
+    setProfileError(null)
     try {
       const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { cache: 'no-store' })
-      const data = await res.json()
-      if (!res.ok || request !== profileRequestRef.current) return
+      const data = await res.json().catch(() => ({}))
+      if (request !== profileRequestRef.current) return
+      if (!res.ok) {
+        setProfileUser(null)
+        setProfileBeats([])
+        setProfilePlaylists([])
+        setProfileError(res.status === 404 ? 'User not found' : (data.error ?? 'Could not load profile'))
+        setProfileLoading(false)
+        setView('viewed-profile')
+        return
+      }
+      // Opening your own profile URL is the owner's own Profile view, not a
+      // visitor view with Follow/Message.
+      if (data.user?.id === user.id) {
+        setProfileUser(null)
+        setProfileBeats([])
+        setProfilePlaylists([])
+        setProfileLoading(false)
+        setView('profile')
+        return
+      }
       setProfileUser(data.user)
       setProfileBeats(data.beats ?? [])
+      setProfilePlaylists(data.playlists ?? [])
+      setProfileLoading(false)
       setView('viewed-profile')
     } catch {
-      // profile fetch is best-effort
+      if (request !== profileRequestRef.current) return
+      setProfileUser(null)
+      setProfileBeats([])
+      setProfilePlaylists([])
+      setProfileError('Could not load profile')
+      setProfileLoading(false)
+      setView('viewed-profile')
     }
-  }, [])
+  }, [user.id])
 
   /** Opens the real public profile: a URL-driven soft navigation to
    *  /?user=<username>, which creates a real history entry so the browser
@@ -279,12 +313,19 @@ export function AppShell({
     if (userParam) {
       if (!firstParamRun.current) pushedProfileRef.current = true
       firstParamRun.current = false
+      setProfileLoading(true)
+      setProfileError(null)
+      setView('viewed-profile')
       void fetchProfile(userParam)
     } else {
       firstParamRun.current = false
       pushedProfileRef.current = false
       profileRequestRef.current++
       setProfileUser(null)
+      setProfileBeats([])
+      setProfilePlaylists([])
+      setProfileLoading(false)
+      setProfileError(null)
       setView(current => (current === 'viewed-profile' ? 'feed' : current))
     }
   }, [userParam, fetchProfile])
@@ -292,13 +333,19 @@ export function AppShell({
   /** Removes ?user= from the URL when the viewed profile is left outside of
    *  history navigation (nav click, openBeat, Message…), so a refresh doesn't
    *  re-open the old profile. Invalidation of in-flight fetches included. */
-  const leaveProfileView = useCallback(() => {
+  const leaveProfileView = useCallback((preserveHistoryEntry = false) => {
     profileRequestRef.current++
     setProfileUser(null)
-    const url = new URL(window.location.href)
-    if (url.searchParams.has('user')) {
-      url.searchParams.delete('user')
-      window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+    setProfileBeats([])
+    setProfilePlaylists([])
+    setProfileLoading(false)
+    setProfileError(null)
+    if (!preserveHistoryEntry) {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('user')) {
+        url.searchParams.delete('user')
+        window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+      }
     }
   }, [])
 
@@ -322,6 +369,7 @@ export function AppShell({
   const handleNav = useCallback(
     (v: View) => {
       leaveProfileView()
+      if (v === 'dashboard') setProducerPanel('dashboard')
       setView(v)
     },
     [leaveProfileView]
@@ -366,7 +414,15 @@ export function AppShell({
    *  by id and injected at the top instead of silently doing nothing. */
   const openBeat = useCallback(
     async (beatId: string) => {
-      leaveProfileView()
+      const fromViewedProfile = view === 'viewed-profile' && Boolean(profileUser)
+      if (fromViewedProfile) {
+        // Keep the profile entry in history so browser Back returns to it.
+        leaveProfileView(true)
+        setView('feed')
+        router.push('/')
+      } else {
+        leaveProfileView()
+      }
       const existing = feedBeats.findIndex(b => b.id === beatId)
       if (existing >= 0) {
         setView('feed')
@@ -403,7 +459,7 @@ export function AppShell({
       setView('feed')
       showFeedToast('Could not open that beat.')
     },
-    [feedBeats, leaveProfileView, showFeedToast]
+    [feedBeats, leaveProfileView, profileUser, router, showFeedToast, view]
   )
 
   /** Legacy share links (/ ?beat=<title>) carry a title, not an id — resolve it. */
@@ -431,6 +487,7 @@ export function AppShell({
    *  target view has rendered (see pendingScrollRef below). */
   const openOffersSection = useCallback(() => {
     setProfileUser(null)
+    if (isProducer) setProducerPanel('dashboard')
     setView(isProducer ? 'dashboard' : 'profile')
     pendingScrollRef.current = 'offers-section'
   }, [isProducer])
@@ -441,6 +498,7 @@ export function AppShell({
       else if (item.action.kind === 'dashboard') {
         // payout notifications land on the producer dashboard (payouts card)
         setProfileUser(null)
+        setProducerPanel('dashboard')
         setView('dashboard')
       } else openOffersSection()
     },
@@ -449,10 +507,49 @@ export function AppShell({
 
   useEffect(() => {
     if (!pendingScrollRef.current) return
-    const target = document.getElementById(pendingScrollRef.current)
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      pendingScrollRef.current = null
+    let raf = 0
+    let frames = 0
+    const clearTimer = () => {
+      if (pendingScrollTimerRef.current !== null) {
+        window.clearTimeout(pendingScrollTimerRef.current)
+        pendingScrollTimerRef.current = null
+      }
+    }
+    const alignConversation = (ticks = 0) => {
+      const target = document.getElementById('conversation-thread')
+      if (!target) return
+      // The producer dashboard inbox can finish loading after the thread
+      // mounts; keep it aligned until its layout settles (or the user leaves).
+      if (target.getBoundingClientRect().top > 24) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' })
+      }
+      if (ticks < 10) {
+        pendingScrollTimerRef.current = window.setTimeout(() => alignConversation(ticks + 1), 150)
+      } else {
+        pendingScrollTimerRef.current = null
+      }
+    }
+    const tryScroll = () => {
+      const id = pendingScrollRef.current
+      if (!id) return
+      const target = document.getElementById(id)
+      if (target) {
+        target.scrollIntoView({ behavior: id === 'conversation-thread' ? 'auto' : 'smooth', block: 'start' })
+        pendingScrollRef.current = null
+        if (id === 'conversation-thread') {
+          clearTimer()
+          alignConversation(1)
+        }
+        return
+      }
+      // Targets inside a freshly opened conversation mount a frame later.
+      if (++frames < 120) raf = requestAnimationFrame(tryScroll)
+    }
+    clearTimer()
+    raf = requestAnimationFrame(tryScroll)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimer()
     }
   }, [view])
 
@@ -497,6 +594,7 @@ export function AppShell({
       pendingScrollRef.current = 'library-section'
     } else if (open === 'dashboard') {
       setProfileUser(null)
+      setProducerPanel('dashboard')
       setView('dashboard')
     } else if (open === 'beat' && beatId) {
       // Apply after the initial feed load/restore settles so it cannot be
@@ -1168,6 +1266,42 @@ export function AppShell({
     [followedIds, showFeedToast]
   )
 
+  const producerWorkspaceToggle = (
+    <div
+      role="group"
+      aria-label="Producer workspace"
+      className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1"
+    >
+      {(['dashboard', 'inbox'] as const).map(panel => {
+        const active = producerPanel === panel
+        return (
+          <button
+            key={panel}
+            type="button"
+            onClick={() => setProducerPanel(panel)}
+            aria-pressed={active}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-black transition ${
+              active
+                ? 'bg-brand text-brand-foreground'
+                : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground'
+            }`}
+          >
+            {panel === 'dashboard' ? 'Dashboard' : 'Inbox'}
+            {panel === 'inbox' && inboxBadge > 0 && (
+              <span
+                className={`grid min-w-5 place-items-center rounded-full px-1.5 py-0.5 text-[10px] ${
+                  active ? 'bg-background/20 text-brand-foreground' : 'bg-surface-2 text-foreground'
+                }`}
+              >
+                {inboxBadge > 9 ? '9+' : inboxBadge}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <main
       className="min-h-screen bg-background text-foreground"
@@ -1211,18 +1345,20 @@ export function AppShell({
             onOpenSettings={() => handleNav('settings')}
           />
 
-          {view === 'viewed-profile' && profileUser ? (
-            profileUser.role === 'PRODUCER' ? (
-              <ProducerProfile
+          {view === 'viewed-profile' ? (
+            profileUser ? (
+              profileUser.role === 'PRODUCER' ? (
+                <ProducerProfile
                 isOwner={false}
                 onBack={closeViewedProfile}
                 banner={profileUser.bannerUrl ?? DEFAULT_BANNER}
-                theme={themes[0]}
+                theme={resolveTheme(profileUser.theme)}
                 bio={profileUser.bio ?? ''}
                 userName={profileUser.username}
                 avatarText={getInitials(profileUser.name)}
                 avatarUrl={profileUser.avatarUrl}
                 beats={profileBeats}
+                playlists={profilePlaylists}
                 followerCount={profileUser.followerCount ?? 0}
                 followingCount={profileUser.followingCount ?? 0}
                 following={Boolean(profileUser.isFollowing)}
@@ -1265,6 +1401,8 @@ export function AppShell({
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
                   leaveProfileView()
                   setInboxTab('messages')
+                  if (isProducer) setProducerPanel('inbox')
+                  pendingScrollRef.current = 'conversation-thread'
                   setView('dashboard')
                 }}
               />
@@ -1279,7 +1417,7 @@ export function AppShell({
                 onPost={() => {}}
                 onEdit={() => {}}
                 banner={profileUser.bannerUrl ?? DEFAULT_BANNER}
-                theme={themes[0]}
+                theme={resolveTheme(profileUser.theme)}
                 bio={profileUser.bio ?? ''}
                 userName={profileUser.username}
                 avatarText={getInitials(profileUser.name)}
@@ -1324,9 +1462,34 @@ export function AppShell({
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
                   leaveProfileView()
                   setInboxTab('messages')
+                  if (isProducer) setProducerPanel('inbox')
+                  pendingScrollRef.current = 'conversation-thread'
                   setView('dashboard')
                 }}
               />
+            )
+            ) : (
+              <div className="mx-auto w-full min-w-0 max-w-5xl px-4 pb-28 pt-24 sm:px-5 md:px-12">
+                <button
+                  type="button"
+                  onClick={closeViewedProfile}
+                  className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-bold text-muted-foreground transition hover:bg-surface-2 hover:text-foreground"
+                >
+                  Back
+                </button>
+                {profileLoading ? (
+                  <p className="mt-6 flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                    <Loader2 size={16} className="animate-spin" /> Loading profile…
+                  </p>
+                ) : (
+                  <>
+                    <h1 className="mt-6 break-words text-3xl font-black">{profileError ?? 'Profile unavailable'}</h1>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      This profile may not exist or the username may have changed.
+                    </p>
+                  </>
+                )}
+              </div>
             )
           ) : view === 'leaderboard' ? (
             <LeaderboardView
@@ -1348,29 +1511,10 @@ export function AppShell({
             <SettingsView onClose={() => setView('feed')} focusSection={settingsFocus} />
           ) : view === 'dashboard' ? (
             isProducer ? (
-              // consolidated producer dashboard: offers + beats + inbox on one page
               <div className="min-w-0 flex-1">
-                <Dashboard
-                  userName={user.name}
-                  beats={myBeats}
-                  openOffers={openOffers}
-                  playlists={playlists}
-                  onEditPrice={b => setEditPriceBeat(b)}
-                  onDeleteBeat={async b => {
-                    const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
-                    const data = await res.json().catch(() => ({}))
-                    if (!res.ok) {
-                      window.alert(data.error ?? 'Could not delete the beat')
-                      return
-                    }
-                    // the beat list comes from the server component — refresh re-syncs
-                    router.refresh()
-                  }}
-                  payoutsReturn={payoutsReturn}
-                  payoutsBank={payoutsBank}
-                />
-                <div className="mx-auto w-full max-w-5xl px-5 pb-28 md:px-12">
+                {producerPanel === 'inbox' ? (
                   <InboxView
+                    header={producerWorkspaceToggle}
                     tab={inboxTab}
                     setTab={setInboxTab}
                     notifications={notifications}
@@ -1386,7 +1530,28 @@ export function AppShell({
                     onMessagesUnreadChange={setMessagesUnread}
                     messagesUnread={messagesUnread}
                   />
-                </div>
+                ) : (
+                  <Dashboard
+                    header={producerWorkspaceToggle}
+                    userName={user.name}
+                    beats={myBeats}
+                    openOffers={openOffers}
+                    playlists={playlists}
+                    onEditPrice={b => setEditPriceBeat(b)}
+                    onDeleteBeat={async b => {
+                      const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
+                      const data = await res.json().catch(() => ({}))
+                      if (!res.ok) {
+                        window.alert(data.error ?? 'Could not delete the beat')
+                        return
+                      }
+                      // the beat list comes from the server component — refresh re-syncs
+                      router.refresh()
+                    }}
+                    payoutsReturn={payoutsReturn}
+                    payoutsBank={payoutsBank}
+                  />
+                )}
               </div>
             ) : (
               // artists have no dashboard — this view is their inbox
@@ -1597,7 +1762,7 @@ export function AppShell({
                 bio={bio}
                 userName={user.username}
                 avatarText={avatarText}
-                avatarUrl={user.avatar ?? null}
+                avatarUrl={avatar}
               />
             ) : (
               <ProducerProfile
@@ -1607,7 +1772,7 @@ export function AppShell({
                 bio={bio}
                 userName={user.username}
                 avatarText={avatarText}
-                avatarUrl={user.avatar ?? null}
+                avatarUrl={avatar}
                 beats={myBeats}
                 onDeleteBeat={async b => {
                   const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
@@ -1705,7 +1870,8 @@ export function AppShell({
               setBanner={setBanner}
               bio={bio}
               setBio={setBio}
-              avatar={user.avatar ?? null}
+              avatar={avatar}
+              avatarText={avatarText}
               setAvatar={setAvatar}
               onClose={() => {
                 setEdit(false)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -63,6 +63,7 @@ export function InboxView({
   onOpenedConversation,
   onMessagesUnreadChange,
   messagesUnread,
+  header,
 }: {
   tab: InboxTab
   setTab: (tab: InboxTab) => void
@@ -78,6 +79,8 @@ export function InboxView({
   onOpenedConversation?: () => void
   onMessagesUnreadChange?: (totalUnread: number) => void
   messagesUnread?: number
+  /** optional workspace switcher rendered above the inbox content */
+  header?: ReactNode
 }) {
   // Opening the Notifications tab marks everything seen (unread → 0).
   useEffect(() => {
@@ -87,6 +90,7 @@ export function InboxView({
 
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+      {header}
       <div className="flex items-end justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-brand">Your activity</p>

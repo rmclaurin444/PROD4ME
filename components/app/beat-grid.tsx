@@ -43,7 +43,7 @@ export function BeatGrid({
           <button
             onClick={() => onOpenBeat(beat.id)}
             aria-label={`Open ${beat.title}`}
-            className="absolute inset-0"
+            className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#facc15]"
           >
             <BeatCover
               artUrl={beat.artUrl}
@@ -99,7 +99,7 @@ export function BeatGrid({
               }}
               disabled={deletingId === beat.id}
               aria-label={`Delete ${beat.title}`}
-              className="absolute left-1 top-1 z-10 rounded-md bg-black/60 px-2 py-1 text-[9px] font-black text-white backdrop-blur transition hover:text-error disabled:opacity-50"
+              className="absolute left-1 top-1 z-10 inline-flex min-h-6 min-w-6 max-w-[calc(100%-0.5rem)] items-center justify-center truncate rounded-md bg-black/60 px-1 py-0.5 text-[8px] font-black text-white backdrop-blur transition hover:text-error disabled:opacity-50 sm:px-2 sm:py-1 sm:text-[9px]"
             >
               {deletingId === beat.id ? 'deleting…' : 'delete'}
             </button>

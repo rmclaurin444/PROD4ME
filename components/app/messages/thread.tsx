@@ -354,12 +354,13 @@ export function Thread({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div id="conversation-thread" className="flex min-h-0 flex-1 scroll-mt-4 flex-col">
       <div className="flex items-center gap-3 border-b border-border pb-4">
         <button
+          type="button"
           onClick={onBack}
           aria-label="Back to conversations"
-          className="text-sm font-bold text-muted-foreground"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold text-muted-foreground hover:bg-surface-2"
         >
           <ChevronLeft size={20} />
         </button>
@@ -434,7 +435,7 @@ export function Thread({
           stickToBottomRef.current =
             el.scrollHeight - el.scrollTop - el.clientHeight < 120
         }}
-        className="min-h-80 flex-1 overflow-y-auto py-4"
+        className="min-h-40 flex-1 overflow-y-auto py-4 sm:min-h-80"
       >
         {messages === null ? (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">

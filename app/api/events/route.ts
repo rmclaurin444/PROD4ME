@@ -98,7 +98,15 @@ export async function POST(request: Request) {
     })
 
     if (existing) {
-      return NextResponse.json({ ok: true, duplicate: true })
+      const counts = await prisma.beat.findUnique({
+        where: { id: beatId },
+        select: { likes: true, saves: true },
+      })
+      return NextResponse.json({
+        ok: true,
+        duplicate: true,
+        ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
+      })
     }
   }
 
@@ -142,13 +150,26 @@ export async function POST(request: Request) {
     console.warn('rebuildUserVector failed for', userId, err)
   )
 
-  return NextResponse.json({ ok: true })
+  // Like/save toggles get the authoritative counter back so a retried
+  // optimistic action (offline reload / fast navigation) can reconcile.
+  const counts =
+    type === 'LIKE' || type === 'SAVE'
+      ? await prisma.beat.findUnique({
+          where: { id: beatId },
+          select: { likes: true, saves: true },
+        })
+      : null
+
+  return NextResponse.json({
+    ok: true,
+    ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
+  })
 }
 
 /**
- * Unlike path: deletes the user's LIKE event for a beat (so the taste vector
- * stops favoring it) and lowers the beat's like counter — again skipping
- * the producer's own beats. Vector rebuild is awaited before the response.
+ * Unlike / unsave path: deletes the user's LIKE or SAVE event for a beat (so
+ * the taste vector stops favoring it) and lowers the matching counter — again
+ * skipping the producer's own beats. Vector rebuild is awaited before return.
  */
 export async function DELETE(request: Request) {
   const verified = await requireVerifiedUser()
@@ -171,8 +192,8 @@ export async function DELETE(request: Request) {
   if (typeof beatId !== 'string' || beatId.length === 0) {
     return NextResponse.json({ error: 'beatId is required' }, { status: 400 })
   }
-  if (type !== 'LIKE') {
-    return NextResponse.json({ error: 'Only unliking is supported' }, { status: 400 })
+  if (type !== 'LIKE' && type !== 'SAVE') {
+    return NextResponse.json({ error: 'Only LIKE and SAVE can be removed' }, { status: 400 })
   }
 
   const beat = await prisma.beat.findUnique({
@@ -184,13 +205,17 @@ export async function DELETE(request: Request) {
   }
 
   const deleted = await prisma.engagementEvent.deleteMany({
-    where: { userId, beatId, type: 'LIKE' },
+    where: { userId, beatId, type },
   })
 
   if (deleted.count > 0 && beat.producerId !== userId) {
-    // keep the counter at zero, never negative
-    await prisma.$executeRaw`
-      UPDATE "Beat" SET "likes" = GREATEST("likes" - 1, 0) WHERE id = ${beatId}`
+    if (type === 'LIKE') {
+      await prisma.$executeRaw`
+        UPDATE "Beat" SET "likes" = GREATEST("likes" - 1, 0) WHERE id = ${beatId}`
+    } else {
+      await prisma.$executeRaw`
+        UPDATE "Beat" SET "saves" = GREATEST("saves" - 1, 0) WHERE id = ${beatId}`
+    }
   }
 
   if (deleted.count > 0) {
@@ -199,7 +224,16 @@ export async function DELETE(request: Request) {
     )
   }
 
-  return NextResponse.json({ ok: true, removed: deleted.count })
+  const counts = await prisma.beat.findUnique({
+    where: { id: beatId },
+    select: { likes: true, saves: true },
+  })
+
+  return NextResponse.json({
+    ok: true,
+    removed: deleted.count,
+    ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
+  })
 }
 
 /** Counter bump for a freshly stored event (null for types without one). */

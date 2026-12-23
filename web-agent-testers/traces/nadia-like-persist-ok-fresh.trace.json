@@ -1,0 +1,335 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-like-persist-ok-fresh",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_TARGET_NADIA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account target_nadia"
+    },
+    {
+      "name": "WAT_TARGET_NADIA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account target_nadia"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\233.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\234.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_TARGET_NADIA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\235.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_TARGET_NADIA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\236.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\238.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s6-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Lucid Mirage #219"
+            }
+          }
+        },
+        {
+          "id": "s6-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 0",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s6-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save beat, 0",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\345.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Like beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 1",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Like Lucid Mirage #219 and leave it liked",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\346.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save beat, 1",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Save Lucid Mirage #219 to check Save survives reload",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\347.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Lucid Mirage #219"
+            }
+          }
+        },
+        {
+          "id": "s9-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 1",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s9-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save beat, 1",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Reload the feed to verify Like and Save both persisted",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\349.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save beat, 1",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save beat, 0",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Unsave Lucid Mirage #219 to check Unsave survives reload",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\350.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Lucid Mirage #219"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 1",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s11-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save beat, 0",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Reload the feed to verify Unsave persisted and Like stayed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\352.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T07:54:27.078Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

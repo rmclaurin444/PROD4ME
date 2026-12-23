@@ -41,6 +41,21 @@ export default async function Page() {
   const beats = await getBeats(50, interestNames)
   const library = user.role === 'ARTIST' ? await getArtistLibrary(user.id) : []
 
+  // Rehydrate the viewer's persisted like/save state so the feed icons (and
+  // the profile's Saved Beats list) survive reloads and new sessions.
+  const [likedEvents, savedEvents] = await Promise.all([
+    prisma.engagementEvent.findMany({
+      where: { userId: user.id, type: 'LIKE' },
+      select: { beatId: true, beat: { select: { likes: true } } },
+      distinct: ['beatId'],
+    }),
+    prisma.engagementEvent.findMany({
+      where: { userId: user.id, type: 'SAVE' },
+      select: { beatId: true, beat: { select: { saves: true } } },
+      distinct: ['beatId'],
+    }),
+  ])
+
   // image URLs for the user's own avatar/banner (through publicUrl, so the
   // /api/media redirect is used when MEDIA_PROXY=1)
   const avatarUrl = user.avatar && isMediaKey(user.avatar) ? publicUrl(BUCKET_ARTWORK, user.avatar) : null
@@ -80,6 +95,14 @@ export default async function Page() {
       }}
       beats={beats}
       library={library}
+      initialLiked={likedEvents.map(event => event.beatId)}
+      initialSaved={savedEvents.map(event => event.beatId)}
+      initialLikeCounts={Object.fromEntries(
+        likedEvents.map(event => [event.beatId, event.beat.likes]),
+      )}
+      initialSavedCounts={Object.fromEntries(
+        savedEvents.map(event => [event.beatId, event.beat.saves]),
+      )}
       openOffers={ownedOffers}
       producers={producers}
       playlists={playlists}

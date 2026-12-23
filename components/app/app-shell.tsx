@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { Sidebar, MobileNav } from '@/components/app/sidebar'
 import { Header } from '@/components/app/header'
+import { usePersistedReactions } from '@/components/app/use-persisted-reactions'
 import { Feed, FeedChrome } from '@/components/app/feed'
 import { FeedScroller } from '@/components/app/feed-scroller'
 import { UploadView } from '@/components/app/upload'
@@ -82,6 +83,10 @@ export function AppShell({
   user,
   beats,
   library,
+  initialLiked = [],
+  initialSaved = [],
+  initialLikeCounts = {},
+  initialSavedCounts = {},
   openOffers,
   producers,
   playlists = [],
@@ -90,6 +95,13 @@ export function AppShell({
   user: SessionUser
   beats: ShapedBeat[]
   library: ShapedLicense[]
+  /** Persisted LIKE/SAVE beat ids for this user (rehydrated from events). */
+  initialLiked?: string[]
+  initialSaved?: string[]
+  /** Authoritative counts for liked/saved beats, even if the session cache of
+   *  feed beats predates the reaction. */
+  initialLikeCounts?: Record<string, number>
+  initialSavedCounts?: Record<string, number>
   openOffers: number
   producers: { id: string; name: string; username: string; avatar: string | null; bio: string | null }[]
   playlists?: ShapedPlaylist[]
@@ -171,17 +183,32 @@ export function AppShell({
   useEffect(() => {
     feedModeRef.current = feedMode
   }, [feedMode])
-  const [saved, setSaved] = useState<string[]>([])
-  const [liked, setLiked] = useState<string[]>([])
-  const [likeCounts, setLikeCounts] = useState<Record<string, number>>(
-    Object.fromEntries(beats.map(b => [b.id, b.likes]))
-  )
+  const [saved, setSaved] = useState<string[]>(initialSaved)
+  const [liked, setLiked] = useState<string[]>(initialLiked)
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({
+    ...Object.fromEntries(beats.map(b => [b.id, b.likes])),
+    ...initialLikeCounts,
+  })
   const [shareCounts, setShareCounts] = useState<Record<string, number>>(
     Object.fromEntries(beats.map(b => [b.id, b.shares]))
   )
-  const [saveCounts, setSaveCounts] = useState<Record<string, number>>(
-    Object.fromEntries(beats.map(b => [b.id, b.saves]))
-  )
+  const [saveCounts, setSaveCounts] = useState<Record<string, number>>({
+    ...Object.fromEntries(beats.map(b => [b.id, b.saves])),
+    ...initialSavedCounts,
+  })
+
+  // Persisted optimistic like/save reactions: localStorage journal for the
+  // fast-exit race + server counter reconciliation (see the hook).
+  const { toggleLike, toggleSave } = usePersistedReactions({
+    userId: user.id,
+    feedModeRef,
+    liked,
+    saved,
+    setLiked,
+    setSaved,
+    setLikeCounts,
+    setSaveCounts,
+  })
   const [purchase, setPurchase] = useState<{ mode: PurchaseMode } | null>(null)
   const [libraryState, setLibraryState] = useState<ShapedLicense[]>(library)
   const [editPriceBeat, setEditPriceBeat] = useState<ShapedBeat | null>(null)
@@ -960,38 +987,6 @@ export function AppShell({
     [beats, user.id]
   )
 
-  const toggleSave = (targetBeatId: string, isOwn: boolean) => {
-    if (!targetBeatId) return
-    const isSaved = saved.includes(targetBeatId)
-    setSaved(v => (isSaved ? v.filter(i => i !== targetBeatId) : [...v, targetBeatId]))
-    setSaveCounts(c => ({
-      ...c,
-      [targetBeatId]: Math.max(0, (c[targetBeatId] ?? 0) + (isSaved ? -1 : 1)),
-    }))
-    // engagement: track only the positive action (saving), not un-saving
-    if (!isSaved && !isOwn) trackEvent(targetBeatId, 'SAVE', { feed: feedMode })
-  }
-
-  const toggleLike = (targetBeatId: string, isOwn: boolean) => {
-    if (!targetBeatId) return
-    const isLiked = liked.includes(targetBeatId)
-    setLiked(v => (isLiked ? v.filter(i => i !== targetBeatId) : [...v, targetBeatId]))
-    setLikeCounts(c => ({
-      ...c,
-      [targetBeatId]: Math.max(0, (c[targetBeatId] ?? 0) + (isLiked ? -1 : 1)),
-    }))
-    if (!isLiked) {
-      if (!isOwn) trackEvent(targetBeatId, 'LIKE', { feed: feedMode })
-    } else if (!isOwn) {
-      // unlike: remove the LIKE event so the taste vector stops favoring it
-      void fetch('/api/events', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ beatId: targetBeatId, type: 'LIKE' }),
-      }).catch(() => {})
-    }
-  }
-
   const handleShare = (targetBeatId: string, isOwn: boolean) => {
     if (!targetBeatId) return
     setShareCounts(c => ({ ...c, [targetBeatId]: (c[targetBeatId] ?? 0) + 1 }))
@@ -1378,17 +1373,17 @@ export function AppShell({
         active={i === index}
         onTag={handleFeedTagTap}
         saved={saved.includes(bId)}
-        onSave={() => toggleSave(bId, bOwn)}
-        saveCount={saveCounts[bId] ?? 0}
+        onSave={() => toggleSave(bId, bOwn, saveCounts[bId] ?? b.saves ?? 0)}
+        saveCount={saveCounts[bId] ?? b.saves ?? 0}
         liked={liked.includes(bId)}
-        onLike={() => toggleLike(bId, bOwn)}
-        likeCount={likeCounts[bId] ?? 0}
+        onLike={() => toggleLike(bId, bOwn, likeCounts[bId] ?? b.likes ?? 0)}
+        likeCount={likeCounts[bId] ?? b.likes ?? 0}
         commentCount={comments[bId]?.length ?? b.comments ?? 0}
         onComment={() => {
           setIndex(i)
           setCommentsOpen(true)
         }}
-        shareCount={shareCounts[bId] ?? 0}
+        shareCount={shareCounts[bId] ?? b.shares ?? 0}
         onShare={() => handleShare(bId, bOwn)}
         onShareMessage={() => setShareBeat(b)}
         onOffer={() => {

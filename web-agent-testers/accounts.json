@@ -142,5 +142,37 @@
     "password": {
       "env": "WAT_TARGET_ARJUN_PASSWORD"
     }
+  },
+  "sso_nadia": {
+    "email": {
+      "env": "WAT_SSO_NADIA_EMAIL"
+    },
+    "password": {
+      "env": "WAT_SSO_NADIA_PASSWORD"
+    }
+  },
+  "sso_tom": {
+    "email": {
+      "env": "WAT_SSO_TOM_EMAIL"
+    },
+    "password": {
+      "env": "WAT_SSO_TOM_PASSWORD"
+    }
+  },
+  "sso_arjun": {
+    "email": {
+      "env": "WAT_SSO_ARJUN_EMAIL"
+    },
+    "password": {
+      "env": "WAT_SSO_ARJUN_PASSWORD"
+    }
+  },
+  "sso_paul": {
+    "email": {
+      "env": "WAT_SSO_PAUL_EMAIL"
+    },
+    "password": {
+      "env": "WAT_SSO_PAUL_PASSWORD"
+    }
   }
 }

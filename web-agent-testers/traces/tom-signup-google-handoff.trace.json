@@ -1,0 +1,157 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-signup-google-handoff",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\185.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/signup"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-textContrast-4",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "intent": "Sign up page to check Google button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\186.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with Google"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Sign in - Google Accounts"
+          }
+        },
+        {
+          "id": "s3-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "to continue to PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "Tap Continue with Google on signup",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\190.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\191.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "label": "Password"
+            }
+          }
+        }
+      ],
+      "intent": "Check the password form is below Google",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\192.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T18:56:35.718Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

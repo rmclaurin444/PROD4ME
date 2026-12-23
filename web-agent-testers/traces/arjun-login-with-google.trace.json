@@ -1,0 +1,98 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-login-with-google",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\399.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\400.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with Google"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "to continue to PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "Google is the fastest way in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\403.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T18:48:45.084Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-sso-login-entry",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s1-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\363.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\366.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s3-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\367.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Open Google sign-in from the login page",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\368.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s5-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Log in"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\369.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T18:49:04.480Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -1,0 +1,429 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-edit-genres",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_SSO_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account sso_tom"
+    },
+    {
+      "name": "WAT_SSO_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account sso_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\144.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "textbox",
+              "name": "Email, username, or phone"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "label": "Password"
+            }
+          }
+        },
+        {
+          "id": "s2-accessibleName-5",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "intent": "Log in to my account",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\145.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with Google"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Sign in - Google Accounts"
+          }
+        },
+        {
+          "id": "s3-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "to continue to PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "See where Continue with Google goes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\148.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\149.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_SSO_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\150.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_SSO_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\151.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\152.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/"
+          }
+        },
+        {
+          "id": "s8-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open settings"
+            }
+          }
+        }
+      ],
+      "intent": "Log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\154.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\167.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open settings to edit my genres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\168.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Scroll to Genres you're into",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\169.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\170.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\171.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\172.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "See my genres and the save button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\173.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Add a tag"
+        },
+        "text": "house"
+      },
+      "checkpoints": [],
+      "intent": "Add house to my genres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\174.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "#house"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Pick the house genre suggestion",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\175.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Remove tag lofi"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s18-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Save genres"
+            }
+          }
+        },
+        {
+          "id": "s18-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Save genres"
+            }
+          }
+        },
+        {
+          "id": "s18-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Save genres"
+            }
+          }
+        }
+      ],
+      "intent": "Remove lofi from my genres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\176.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save genres"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s19-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Genres saved."
+            }
+          }
+        },
+        {
+          "id": "s19-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Genres saved."
+            }
+          }
+        }
+      ],
+      "intent": "Save my genres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\179.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T18:55:18.226Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

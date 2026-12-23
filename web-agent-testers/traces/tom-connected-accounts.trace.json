@@ -1,0 +1,429 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-connected-accounts",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_SSO_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account sso_tom"
+    },
+    {
+      "name": "WAT_SSO_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account sso_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\144.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "textbox",
+              "name": "Email, username, or phone"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        },
+        {
+          "id": "s2-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "label": "Password"
+            }
+          }
+        },
+        {
+          "id": "s2-accessibleName-5",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Continue with Google"
+            }
+          }
+        }
+      ],
+      "intent": "Log in to my account",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\145.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue with Google"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Sign in - Google Accounts"
+          }
+        },
+        {
+          "id": "s3-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "to continue to PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "See where Continue with Google goes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\148.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\149.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_SSO_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\150.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_SSO_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enter my password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\151.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\152.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/"
+          }
+        },
+        {
+          "id": "s8-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open settings"
+            }
+          }
+        }
+      ],
+      "intent": "Log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\154.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\156.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open settings to check connected accounts",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\157.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Google"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Connected 23 Dec 2026, 13:47"
+            }
+          }
+        },
+        {
+          "id": "s11-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Disconnect"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Disconnect"
+            }
+          }
+        },
+        {
+          "id": "s11-targetSize-5",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Disconnect"
+            }
+          }
+        },
+        {
+          "id": "s11-accessibleName-6",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Disconnect"
+            }
+          }
+        }
+      ],
+      "intent": "Find Connected accounts",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\158.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Disconnect"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s12-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Connect"
+            }
+          }
+        },
+        {
+          "id": "s12-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Connect"
+            }
+          }
+        },
+        {
+          "id": "s12-targetSize-3",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Connect"
+            }
+          }
+        },
+        {
+          "id": "s12-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Not connected — use Google to sign in to PROD4ME."
+            }
+          }
+        },
+        {
+          "id": "s12-accessibleName-5",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Connect"
+            }
+          }
+        }
+      ],
+      "intent": "Disconnect Google",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\162.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Connect"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s13-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Sign in - Google Accounts"
+          }
+        },
+        {
+          "id": "s13-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "to continue to PROD4ME"
+            }
+          }
+        }
+      ],
+      "intent": "Check Connect goes to Google",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\166.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T18:54:03.341Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

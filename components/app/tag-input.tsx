@@ -25,6 +25,7 @@ export function TagInput({
   // tagging open-ended instead of forcing previously used tags on Enter.
   const [browsingSuggestions, setBrowsingSuggestions] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const q = draft.trim()
@@ -74,10 +75,14 @@ export function TagInput({
     setSuggestions([])
     setOpen(false)
     setBrowsingSuggestions(false)
+    // Keep keyboard focus in the editor when a suggested chip button (or the
+    // Enter key) commits a tag; otherwise the removed button drops focus.
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const removeTag = (tag: string) => {
     onChange(value.filter(t => t !== tag))
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -136,14 +141,15 @@ export function TagInput({
         ))}
 
         <input
+          ref={inputRef}
           value={draft}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           placeholder={value.length >= max ? 'Tag limit reached' : placeholder}
-          disabled={value.length >= max}
+          readOnly={value.length >= max}
           aria-label="Add a tag"
-          className="min-h-6 min-w-32 flex-1 bg-transparent py-0.5 text-sm font-semibold outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+          className="min-h-6 min-w-32 flex-1 bg-transparent py-0.5 text-sm font-semibold outline-none placeholder:text-muted-foreground read-only:cursor-not-allowed"
         />
       </div>
 

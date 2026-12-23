@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Check, KeyRound, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
@@ -55,6 +55,8 @@ export function SettingsView({
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState('')
+  const [focusGoogleConnect, setFocusGoogleConnect] = useState(false)
+  const googleConnectRef = useRef<HTMLButtonElement>(null)
 
   // username
   const [username, setUsername] = useState('')
@@ -98,6 +100,14 @@ export function SettingsView({
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (!focusGoogleConnect || !account) return
+    if (!account.identities.some(identity => identity.provider === 'google')) {
+      googleConnectRef.current?.focus()
+      setFocusGoogleConnect(false)
+    }
+  }, [focusGoogleConnect, account])
 
   // Google link callback lands on /?open=settings&section=connected-accounts&google=...
   useEffect(() => {
@@ -384,7 +394,11 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() =>
-                  void call('/identities/google', 'DELETE', undefined, 'Google account disconnected.')
+                  void call('/identities/google', 'DELETE', undefined, 'Google account disconnected.').then(
+                    data => {
+                      if (data) setFocusGoogleConnect(true)
+                    },
+                  )
                 }
                 disabled={busy !== '' || !canDisconnectGoogle}
                 title={!canDisconnectGoogle ? 'Set a password before disconnecting Google' : undefined}
@@ -398,6 +412,7 @@ export function SettingsView({
               </button>
             ) : acct.googleSsoEnabled ? (
               <button
+                ref={googleConnectRef}
                 type="button"
                 onClick={() => {
                   window.location.assign('/api/account/link/google/start')

@@ -87,6 +87,7 @@ export function OnboardingForm({
   }, [role])
 
   const toggleGenre = (genre: string) => {
+    const adding = !genres.includes(genre)
     setGenres(current =>
       current.includes(genre)
         ? current.filter(g => g !== genre)
@@ -94,6 +95,11 @@ export function OnboardingForm({
           ? current
           : [...current, genre],
     )
+    if (adding) {
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLInputElement>('input[aria-label="Add a tag"]')?.focus()
+      })
+    }
   }
 
   const suggestedGenres = popularGenres.filter(g => !genres.includes(g))

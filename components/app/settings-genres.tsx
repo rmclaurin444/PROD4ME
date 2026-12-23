@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2, Music4 } from 'lucide-react'
 import { TagInput } from '@/components/app/tag-input'
 import { MAX_GENRES } from '@/lib/tags'
@@ -18,6 +18,7 @@ export function GenresSection({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -47,6 +48,7 @@ export function GenresSection({
   const toggleGenre = (genre: string) => {
     setInfo('')
     setError('')
+    const adding = !selected.includes(genre)
     setSelected(current =>
       current.includes(genre)
         ? current.filter(g => g !== genre)
@@ -54,9 +56,17 @@ export function GenresSection({
           ? current
           : [...current, genre],
     )
+    // Popular chips disappear once selected; move focus into the tag editor
+    // instead of dropping it on the removed button.
+    if (adding) {
+      requestAnimationFrame(() => {
+        sectionRef.current?.querySelector<HTMLInputElement>('input[aria-label="Add a tag"]')?.focus()
+      })
+    }
   }
 
   const save = async () => {
+    if (!dirty || busy) return
     setBusy(true)
     setError('')
     setInfo('')
@@ -80,7 +90,7 @@ export function GenresSection({
   }
 
   return (
-    <section id="genres" className="mt-6 rounded-3xl border border-border bg-surface p-6">
+    <section ref={sectionRef} id="genres" className="mt-6 rounded-3xl border border-border bg-surface p-6">
       <div className="flex items-center gap-2">
         <Music4 size={16} className="text-brand" />
         <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
@@ -119,7 +129,7 @@ export function GenresSection({
           }}
           max={MAX_GENRES}
           suggestType="genre"
-          placeholder="Type a genre (trap, drill, jazz...) and hit Enter"
+          placeholder="Add a genre and press Enter"
         />
       </div>
 
@@ -129,8 +139,10 @@ export function GenresSection({
       <button
         type="button"
         onClick={() => void save()}
-        disabled={busy || !dirty}
-        className="mt-4 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
+        aria-disabled={busy || undefined}
+        className={`mt-4 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground ${
+          busy ? 'opacity-40' : ''
+        }`}
       >
         {busy ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Save genres'}
       </button>

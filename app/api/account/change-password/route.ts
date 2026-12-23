@@ -17,6 +17,12 @@ export async function POST(request: Request) {
     select: { id: true, email: true, password: true },
   })
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user.password) {
+    return NextResponse.json(
+      { error: 'Set a password first, then use Change password.', code: 'PASSWORD_REQUIRED' },
+      { status: 409 },
+    )
+  }
 
   let body: { currentPassword?: unknown; newPassword?: unknown }
   try {

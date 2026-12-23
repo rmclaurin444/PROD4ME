@@ -7,17 +7,16 @@ declare module 'next-auth' {
       role: string
       emailVerified: boolean
     } & DefaultSession['user']
+    /** Present when Google sign-in succeeded but role/username are still needed. */
+    pendingOnboarding?: {
+      sub: string
+      email: string
+      name: string
+    }
   }
 
   interface User {
     role: string
-  }
-}
-
-declare module 'next-auth/jwt' {
-  interface JWT {
-    id: string
-    role: string
-    emailVerified: boolean
+    emailVerified?: boolean
   }
 }

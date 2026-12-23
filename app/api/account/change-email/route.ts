@@ -35,6 +35,12 @@ export async function POST(request: Request) {
   if (!newEmail.includes('@')) {
     return NextResponse.json({ error: 'A valid new email is required' }, { status: 400 })
   }
+  if (!user.password) {
+    return NextResponse.json(
+      { error: 'Set a password before changing your email.', code: 'PASSWORD_REQUIRED' },
+      { status: 409 },
+    )
+  }
 
   const match = await bcrypt.compare(
     typeof body.currentPassword === 'string' ? body.currentPassword : '',

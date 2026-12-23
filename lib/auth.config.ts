@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from 'next-auth'
+import type { AppJwtClaims } from '@/lib/auth-types'
 
 /**
  * Paths anyone can open without logging in. API routes are excluded from the
@@ -37,6 +38,7 @@ export const authConfig = {
       return token
     },
     session({ session, token }) {
+      const claims = token as typeof token & AppJwtClaims
       if (token && session.user) {
         // cast through the widened Session.user merge (AdapterUser adds a
         // Date-typed emailVerified) — the JWT value is a plain boolean
@@ -47,25 +49,37 @@ export const authConfig = {
           email: string
           emailVerified: boolean
         }
-        user.id = token.id as string
-        user.role = token.role as string
-        user.name = token.name as string
-        user.email = token.email as string
-        user.emailVerified = Boolean(token.emailVerified)
+        if (claims.id) {
+          user.id = claims.id
+          user.role = claims.role ?? ''
+          user.name = token.name ?? ''
+          user.email = token.email ?? ''
+          user.emailVerified = Boolean(claims.emailVerified)
+        } else {
+          // Pending Google signup: no authenticated user until onboarding
+          // creates the row. Keeping id empty makes `!!auth?.user?.id` false.
+          user.id = ''
+          user.role = ''
+          user.emailVerified = false
+        }
+      }
+      if (claims.pendingGoogle) {
+        session.pendingOnboarding = {
+          sub: claims.pendingGoogle.sub,
+          email: claims.pendingGoogle.email,
+          name: claims.pendingGoogle.name,
+        }
       }
       return session
     },
     authorized({ auth, request }) {
-      const isLoggedIn = !!auth?.user
-      const { pathname } = request.nextUrl
+      const { pathname, search } = request.nextUrl
 
       if (pathname.startsWith('/api/auth')) {
         return true
       }
 
-      if (PUBLIC_PATHS.some(path =>
-        path === '/' ? pathname === '/' : pathname === path || (path.endsWith('/') && pathname.startsWith(path))
-      )) {
+      if (pathname === '/onboarding') {
         return true
       }
 
@@ -77,6 +91,24 @@ export const authConfig = {
         pathname.startsWith('/verify-pending') ||
         pathname.startsWith('/verify-email')
 
+      // A Google sign-in waiting for onboarding may only use auth pages,
+      // legal pages, or onboarding. Everything else detours to onboarding and
+      // remembers the original destination.
+      const pending = auth?.pendingOnboarding
+      if (pending) {
+        if (isAuthRoute || pathname === '/terms' || pathname === '/privacy') return true
+        const onboarding = new URL('/onboarding', request.nextUrl)
+        const callback = `${pathname}${search}`
+        if (callback && callback !== '/') onboarding.searchParams.set('callbackUrl', callback)
+        return Response.redirect(onboarding)
+      }
+
+      if (PUBLIC_PATHS.some(path =>
+        path === '/' ? pathname === '/' : pathname === path || (path.endsWith('/') && pathname.startsWith(path))
+      )) {
+        return true
+      }
+
       if (isAuthRoute) {
         // No bounce for logged-in users: if the cookie references a deleted
         // user, redirecting /login → / would loop forever (page sees no user
@@ -84,6 +116,8 @@ export const authConfig = {
         // always safe; a fresh sign-in overwrites the stale cookie.
         return true
       }
+
+      const isLoggedIn = !!auth?.user?.id
 
       // Prompt: unverified accounts browse the whole app (feed, profiles,
       // inbox, leaderboard…) but can't use the Studio — purchases are gated

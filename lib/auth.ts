@@ -1,11 +1,16 @@
-import NextAuth from 'next-auth'
+import NextAuth, { type NextAuthConfig } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
+import Google from 'next-auth/providers/google'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { authConfig } from '@/lib/auth.config'
+import type { AppJwtClaims } from '@/lib/auth-types'
 import { normalizePhone } from '@/lib/username'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { getGoogleCredentials } from '@/lib/sso/config'
+import { canTrustGoogleEmail, parseGoogleProfile } from '@/lib/sso/profile'
+import { findLinkedGoogleUser, resolveGoogleSignIn } from '@/lib/sso/identity'
 
 /**
  * Login rate limiting: 10 attempts per 15 minutes per identifier, stored in
@@ -19,88 +24,172 @@ async function loginRateLimited(identifier: string) {
   return !ok
 }
 
+const googleCredentials = getGoogleCredentials()
+
+const providers: NextAuthConfig['providers'] = [
+  Credentials({
+    credentials: {
+      identifier: { label: 'Email, username, or phone', type: 'text' },
+      password: { label: 'Password', type: 'password' },
+    },
+    async authorize(credentials) {
+      const identifier =
+        typeof credentials?.identifier === 'string' ? normalizeEmail(credentials.identifier) : ''
+      const password = typeof credentials?.password === 'string' ? credentials.password : ''
+      if (!identifier || !password) return null
+      if (await loginRateLimited(identifier)) return null
+
+      let user: {
+        id: string
+        email: string
+        name: string
+        role: string
+        password: string | null
+        phoneVerifiedAt: Date | null
+        emailVerifiedAt: Date | null
+      } | null = null
+
+      if (identifier.includes('@')) {
+        user = await prisma.user.findUnique({ where: { email: identifier } })
+      } else if (identifier.startsWith('+') || /^[\d\s().-]{7,}$/.test(identifier)) {
+        const phone = normalizePhone(identifier)
+        if (phone) {
+          const byPhone = await prisma.user.findUnique({ where: { phone } })
+          // phone login only for verified numbers
+          if (byPhone && byPhone.phoneVerifiedAt) user = byPhone
+        }
+      } else {
+        user = await prisma.user.findUnique({ where: { username: identifier } })
+      }
+
+      if (!user) return null
+      // Google-created accounts start without a password and must use Google
+      // (or set a password in Settings) instead of password login.
+      if (!user.password) return null
+      const passwordsMatch = await bcrypt.compare(password, user.password)
+      if (!passwordsMatch) return null
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        emailVerified: !!user.emailVerifiedAt,
+      }
+    },
+  }),
+  ...(googleCredentials
+    ? [
+        Google({
+          clientId: googleCredentials.clientId,
+          clientSecret: googleCredentials.clientSecret,
+          authorization: { params: { prompt: 'select_account' } },
+        }),
+      ]
+    : []),
+]
+
 /**
- * Credentials login with email, username, or phone:
- *  - contains `@` → email
- *  - starts with `+` or mostly digits → phone (E.164 normalized; only counts
- *    when `phoneVerifiedAt` is set)
- *  - otherwise → username
- * Any failure returns null so the UI shows one generic error without
- * revealing which part was wrong or whether the account exists.
+ * Auth.js full config (Node runtime): credentials + Google OAuth, JWT sessions.
+ *
+ * Google sign-in resolution lives in the jwt callback because there is no
+ * Auth.js database adapter: the callback resolves provider `sub` to a linked
+ * identity, auto-links a matching verified email, or stores a pending signup
+ * in the encrypted JWT until /onboarding creates the User row.
  */
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
-  providers: [
-    Credentials({
-      credentials: {
-        identifier: { label: 'Email, username, or phone', type: 'text' },
-        password: { label: 'Password', type: 'password' },
-      },
-      async authorize(credentials) {
-        const identifier =
-          typeof credentials?.identifier === 'string' ? normalizeEmail(credentials.identifier) : ''
-        const password = typeof credentials?.password === 'string' ? credentials.password : ''
-        if (!identifier || !password) return null
-        if (await loginRateLimited(identifier)) return null
-
-        let user: {
-          id: string
-          email: string
-          name: string
-          role: string
-          password: string
-          phoneVerifiedAt: Date | null
-          emailVerifiedAt: Date | null
-        } | null = null
-
-        if (identifier.includes('@')) {
-          user = await prisma.user.findUnique({ where: { email: identifier } })
-        } else if (identifier.startsWith('+') || /^[\d\s().-]{7,}$/.test(identifier)) {
-          const phone = normalizePhone(identifier)
-          if (phone) {
-            const byPhone = await prisma.user.findUnique({ where: { phone } })
-            // phone login only for verified numbers
-            if (byPhone && byPhone.phoneVerifiedAt) user = byPhone
-          }
-        } else {
-          user = await prisma.user.findUnique({ where: { username: identifier } })
-        }
-
-        if (!user) return null
-        const passwordsMatch = await bcrypt.compare(password, user.password)
-        if (!passwordsMatch) return null
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          emailVerified: !!user.emailVerifiedAt,
-        }
-      },
-    }),
-  ],
+  providers,
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user, trigger }) {
+    async signIn({ account, profile }) {
+      if (account?.provider === 'google') {
+        const google = parseGoogleProfile(profile)
+        if (!canTrustGoogleEmail(google)) {
+          return '/login?error=GoogleEmailUnverified'
+        }
+        return true
+      }
+      return true
+    },
+    async jwt({ token, user, account, profile, trigger }) {
+      const claims = token as typeof token & AppJwtClaims
+
+      // Initial Google OAuth callback
+      if (account?.provider === 'google' && profile) {
+        const google = parseGoogleProfile(profile)
+        if (!canTrustGoogleEmail(google)) {
+          delete claims.id
+          delete claims.role
+          delete claims.emailVerified
+          delete claims.pendingGoogle
+          return token
+        }
+
+        const result = await resolveGoogleSignIn(google)
+        if (result.status === 'user') {
+          const dbUser = result.user
+          claims.id = dbUser.id
+          token.sub = dbUser.id
+          claims.role = dbUser.role
+          token.name = dbUser.name
+          token.email = dbUser.email
+          claims.emailVerified = Boolean(dbUser.emailVerifiedAt)
+          delete claims.pendingGoogle
+        } else if (result.status === 'pending') {
+          claims.pendingGoogle = result.pending
+          token.name = result.pending.name
+          token.email = result.pending.email
+          delete claims.id
+          delete claims.role
+          delete claims.emailVerified
+          delete token.sub
+        } else {
+          delete claims.id
+          delete claims.role
+          delete claims.emailVerified
+          delete claims.pendingGoogle
+        }
+        return token
+      }
+
+      // Credentials login
       if (user) {
-        token.id = user.id
-        token.role = user.role
+        claims.id = user.id
+        claims.role = user.role
         token.name = user.name
         token.email = user.email
-        token.emailVerified = Boolean((user as { emailVerified?: boolean }).emailVerified)
+        claims.emailVerified = Boolean((user as { emailVerified?: boolean }).emailVerified)
+        delete claims.pendingGoogle
       }
-      if (trigger === 'update' && token.id) {
-        // The server re-reads the verification state from the database —
-        // never trust a value sent by the client.
+
+      // Onboarding completed: promote the pending Google JWT to a full session.
+      if (trigger === 'update' && !claims.id && claims.pendingGoogle) {
+        const dbUser = await findLinkedGoogleUser(claims.pendingGoogle.sub)
+        if (dbUser) {
+          claims.id = dbUser.id
+          token.sub = dbUser.id
+          claims.role = dbUser.role
+          token.name = dbUser.name
+          token.email = dbUser.email
+          claims.emailVerified = Boolean(dbUser.emailVerifiedAt)
+          delete claims.pendingGoogle
+          return token
+        }
+      }
+
+      if (trigger === 'update' && claims.id) {
+        // The server re-reads account state from the database — never trust a
+        // value sent by the client.
         const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { emailVerifiedAt: true, email: true, name: true },
+          where: { id: claims.id },
+          select: { emailVerifiedAt: true, email: true, name: true, role: true },
         })
         if (dbUser) {
-          token.emailVerified = !!dbUser.emailVerifiedAt
+          claims.emailVerified = !!dbUser.emailVerifiedAt
           token.email = dbUser.email
           token.name = dbUser.name
+          claims.role = dbUser.role
         }
       }
       return token

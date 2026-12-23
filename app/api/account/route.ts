@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { phoneEnabled } from '@/lib/sms'
+import { isGoogleSsoConfigured } from '@/lib/sso/config'
 
 /** Current account for the Settings page. */
 export async function GET() {
@@ -18,10 +18,13 @@ export async function GET() {
       emailVerifiedAt: true,
       phone: true,
       phoneVerifiedAt: true,
+      password: true,
       passwordChangedAt: true,
       role: true,
       emailOffers: true,
       emailSales: true,
+      identities: { select: { provider: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+      interests: { select: { name: true } },
     },
   })
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -33,10 +36,17 @@ export async function GET() {
     emailVerified: !!user.emailVerifiedAt,
     phone: user.phone,
     phoneVerified: !!user.phoneVerifiedAt,
+    hasPassword: !!user.password,
     passwordChangedAt: user.passwordChangedAt?.toISOString() ?? null,
     phoneEnabled: phoneEnabled(),
     role: user.role,
     emailOffers: user.emailOffers,
     emailSales: user.emailSales,
+    identities: user.identities.map(identity => ({
+      provider: identity.provider,
+      createdAt: identity.createdAt.toISOString(),
+    })),
+    genres: user.role === 'ARTIST' ? user.interests.map(tag => tag.name).sort((a, b) => a.localeCompare(b)) : [],
+    googleSsoEnabled: isGoogleSsoConfigured(),
   })
 }

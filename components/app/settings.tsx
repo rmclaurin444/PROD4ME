@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
+import { Check, KeyRound, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { signOut } from 'next-auth/react'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
 import { EmailNotificationsSection, ReceiptsSection } from '@/components/app/settings-email'
 import { PayoutsCard } from '@/components/app/payouts'
+import { GenresSection } from '@/components/app/settings-genres'
 
 type Account = {
   role: string
@@ -20,8 +21,12 @@ type Account = {
   emailVerified: boolean
   phone: string | null
   phoneVerified: boolean
+  hasPassword: boolean
   passwordChangedAt: string | null
   phoneEnabled: boolean
+  identities: { provider: string; createdAt: string }[]
+  genres: string[]
+  googleSsoEnabled: boolean
 }
 
 function fmtDate(iso: string | null): string {
@@ -63,6 +68,10 @@ export function SettingsView({
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
+  // set first password (passwordless Google accounts)
+  const [firstPassword, setFirstPassword] = useState('')
+  const [firstConfirmPassword, setFirstConfirmPassword] = useState('')
+
   // phone
   const [phone, setPhone] = useState('')
   const [phonePassword, setPhonePassword] = useState('')
@@ -89,6 +98,30 @@ export function SettingsView({
   useEffect(() => {
     void load()
   }, [load])
+
+  // Google link callback lands on /?open=settings&section=connected-accounts&google=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const result = params.get('google')
+    if (!result) return
+    const infos: Record<string, string> = {
+      linked: 'Google account connected.',
+      unlinked: 'Google account disconnected.',
+    }
+    const errors: Record<string, string> = {
+      already_linked: 'That Google account is already linked to another PROD4ME account.',
+      unverified: 'Google did not verify that email address, so it could not be connected.',
+      cancelled: 'Google connection was cancelled.',
+      expired: 'Google connection expired. Please try again.',
+      error: 'Could not connect Google. Please try again.',
+      not_configured: 'Google sign-in is not configured.',
+    }
+    if (infos[result]) setInfo(infos[result])
+    else setError(errors[result] ?? 'Could not connect Google. Please try again.')
+    params.delete('google')
+    const rest = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`)
+  }, [])
 
   // ─── Email verification from settings (for users who skipped signup) ──────
   // Resend the verification email, then poll the status for up to 2 minutes:
@@ -223,6 +256,9 @@ export function SettingsView({
           )
         }
         const acct: Account = account
+        const googleIdentity = acct.identities.find(identity => identity.provider === 'google')
+        const canDisconnectGoogle =
+          acct.hasPassword || acct.identities.some(identity => identity.provider !== 'google')
         return (
       <div>
       {error && <p className="mt-4 rounded-xl border border-error/30 bg-error/10 p-3 text-xs font-bold text-error">{error}</p>}
@@ -326,6 +362,60 @@ export function SettingsView({
         </div>
       </section>
 
+      {/* ---- connected accounts (Google) ---- */}
+      {(acct.googleSsoEnabled || googleIdentity) && (
+        <section id="connected-accounts" className="mt-6 rounded-3xl border border-border bg-surface p-6">
+          <div className="flex items-center gap-2">
+            <Link2 size={16} className="text-brand" />
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
+              Connected accounts
+            </h2>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface-2/40 p-4">
+            <div className="min-w-0">
+              <p className="text-sm font-black">Google</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {googleIdentity
+                  ? `Connected ${fmtDate(googleIdentity.createdAt)}`
+                  : 'Not connected — use Google to sign in to PROD4ME.'}
+              </p>
+            </div>
+            {googleIdentity ? (
+              <button
+                type="button"
+                onClick={() =>
+                  void call('/identities/google', 'DELETE', undefined, 'Google account disconnected.')
+                }
+                disabled={busy !== '' || !canDisconnectGoogle}
+                title={!canDisconnectGoogle ? 'Set a password before disconnecting Google' : undefined}
+                className="min-h-9 shrink-0 rounded-xl border border-error/40 px-4 py-2 text-xs font-black text-error hover:bg-error/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy === '/identities/google' ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  'Disconnect'
+                )}
+              </button>
+            ) : acct.googleSsoEnabled ? (
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.assign('/api/account/link/google/start')
+                }}
+                className="min-h-9 shrink-0 rounded-xl bg-brand px-4 py-2 text-xs font-black text-brand-foreground"
+              >
+                Connect
+              </button>
+            ) : null}
+          </div>
+          {googleIdentity && !canDisconnectGoogle && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Set a password below before disconnecting Google — it&apos;s your only sign-in method.
+            </p>
+          )}
+        </section>
+      )}
+
       {/* ---- payouts (producers only): Stripe Connect setup from settings ---- */}
       {acct.role === 'PRODUCER' && <PayoutsCard />}
 
@@ -335,97 +425,158 @@ export function SettingsView({
           <Mail size={16} className="text-brand" />
           <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Change email</h2>
         </div>
-        {acct.pendingEmail && (
-          <p className="mt-2 text-xs font-semibold text-warning">Pending: {acct.pendingEmail}</p>
+        {!acct.hasPassword ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Set a password in the Password section before changing your email.
+          </p>
+        ) : (
+          <>
+            {acct.pendingEmail && (
+              <p className="mt-2 text-xs font-semibold text-warning">Pending: {acct.pendingEmail}</p>
+            )}
+            <input
+              type="email"
+              value={newEmail}
+              onChange={e => {
+                setNewEmail(e.target.value)
+                emailCheck.clear()
+              }}
+              onBlur={() => void emailCheck.check(newEmail)}
+              className="input mt-3"
+              placeholder="New email"
+              aria-label="New email"
+            />
+            <EmailCheckHint
+              hint={emailCheck.hint}
+              className="mt-1.5"
+              onUseSuggestion={suggestion => {
+                setNewEmail(suggestion)
+                emailCheck.clear()
+              }}
+            />
+            <input
+              type="password"
+              value={emailPassword}
+              onChange={e => setEmailPassword(e.target.value)}
+              className="input mt-2"
+              placeholder="Current password"
+              aria-label="Current password for email change"
+            />
+            <button
+              onClick={() => void call('/change-email', 'POST', { newEmail, currentPassword: emailPassword }, 'Confirmation link sent.').then(() => setEmailPassword(''))}
+              disabled={busy !== '' || !newEmail.includes('@') || !emailPassword || emailCheck.hint?.ok === false}
+              className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
+            >
+              {busy === '/change-email' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Send confirmation to new email'}
+            </button>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              The email switches only after the link in the new inbox is clicked.
+            </p>
+          </>
         )}
-        <input
-          type="email"
-          value={newEmail}
-          onChange={e => {
-            setNewEmail(e.target.value)
-            emailCheck.clear()
-          }}
-          onBlur={() => void emailCheck.check(newEmail)}
-          className="input mt-3"
-          placeholder="New email"
-          aria-label="New email"
-        />
-        <EmailCheckHint
-          hint={emailCheck.hint}
-          className="mt-1.5"
-          onUseSuggestion={suggestion => {
-            setNewEmail(suggestion)
-            emailCheck.clear()
-          }}
-        />
-        <input
-          type="password"
-          value={emailPassword}
-          onChange={e => setEmailPassword(e.target.value)}
-          className="input mt-2"
-          placeholder="Current password"
-          aria-label="Current password for email change"
-        />
-        <button
-          onClick={() => void call('/change-email', 'POST', { newEmail, currentPassword: emailPassword }, 'Confirmation link sent.').then(() => setEmailPassword(''))}
-          disabled={busy !== '' || !newEmail.includes('@') || !emailPassword || emailCheck.hint?.ok === false}
-          className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
-        >
-          {busy === '/change-email' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Send confirmation to new email'}
-        </button>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          The email switches only after the link in the new inbox is clicked.
-        </p>
       </section>
 
       {/* ---- password ---- */}
-      <section className="mt-6 rounded-3xl border border-border bg-surface p-6">
+      <section id="password" className="mt-6 rounded-3xl border border-border bg-surface p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Password</h2>
+          <div className="flex items-center gap-2">
+            <KeyRound size={16} className="text-brand" />
+            <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Password</h2>
+          </div>
           <span className="text-xs text-muted-foreground">
-            •••••••• · Last changed {fmtDate(acct.passwordChangedAt)}
+            {acct.hasPassword ? `•••••••• · Last changed ${fmtDate(acct.passwordChangedAt)}` : 'Not set'}
           </span>
         </div>
-        <input
-          type="password"
-          value={currentPassword}
-          onChange={e => setCurrentPassword(e.target.value)}
-          className="input mt-3"
-          placeholder="Current password"
-          aria-label="Current password"
-        />
-        <input
-          type="password"
-          value={newPassword}
-          onChange={e => setNewPassword(e.target.value)}
-          className="input mt-2"
-          placeholder="New password (8+ characters)"
-          aria-label="New password"
-        />
-        <input
-          type="password"
-          value={confirmPassword}
-          onChange={e => setConfirmPassword(e.target.value)}
-          className="input mt-2"
-          placeholder="Confirm new password"
-          aria-label="Confirm new password"
-        />
-        {newPassword && confirmPassword && newPassword !== confirmPassword && (
-          <p className="mt-2 text-xs font-semibold text-error">Passwords do not match</p>
+
+        {!acct.hasPassword ? (
+          <>
+            <p className="mt-3 text-xs text-muted-foreground">
+              You sign in with Google. Set a password to also sign in with email, username, or phone
+              and to change your email or phone number.
+            </p>
+            <input
+              type="password"
+              value={firstPassword}
+              onChange={e => setFirstPassword(e.target.value)}
+              className="input mt-3"
+              placeholder="New password (8+ characters)"
+              aria-label="New password"
+            />
+            <input
+              type="password"
+              value={firstConfirmPassword}
+              onChange={e => setFirstConfirmPassword(e.target.value)}
+              className="input mt-2"
+              placeholder="Confirm new password"
+              aria-label="Confirm new password"
+            />
+            {firstPassword && firstConfirmPassword && firstPassword !== firstConfirmPassword && (
+              <p className="mt-2 text-xs font-semibold text-error">Passwords do not match</p>
+            )}
+            <button
+              onClick={() =>
+                void call(
+                  '/set-password',
+                  'POST',
+                  { newPassword: firstPassword },
+                  'Password set. You can now log in with it and change your email or phone.',
+                ).then(data => {
+                  if (data) {
+                    setFirstPassword('')
+                    setFirstConfirmPassword('')
+                  }
+                })
+              }
+              disabled={busy !== '' || firstPassword.length < 8 || firstPassword !== firstConfirmPassword}
+              className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
+            >
+              {busy === '/set-password' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Set password'}
+            </button>
+          </>
+        ) : (
+          <>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={e => setCurrentPassword(e.target.value)}
+              className="input mt-3"
+              placeholder="Current password"
+              aria-label="Current password"
+            />
+            <input
+              type="password"
+              value={newPassword}
+              onChange={e => setNewPassword(e.target.value)}
+              className="input mt-2"
+              placeholder="New password (8+ characters)"
+              aria-label="New password"
+            />
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              className="input mt-2"
+              placeholder="Confirm new password"
+              aria-label="Confirm new password"
+            />
+            {newPassword && confirmPassword && newPassword !== confirmPassword && (
+              <p className="mt-2 text-xs font-semibold text-error">Passwords do not match</p>
+            )}
+            <button
+              onClick={() =>
+                void call('/change-password', 'POST', { currentPassword, newPassword }, 'Password changed.').then(() => {
+                  setCurrentPassword('')
+                  setNewPassword('')
+                  setConfirmPassword('')
+                })
+              }
+              disabled={busy !== '' || !currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}
+              className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
+            >
+              {busy === '/change-password' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Change password'}
+            </button>
+          </>
         )}
-        <button
-          onClick={() =>
-            void call('/change-password', 'POST', { currentPassword, newPassword }, 'Password changed.').then(() => {
-              setCurrentPassword('')
-              setNewPassword('')
-              setConfirmPassword('')
-            })
-          }
-          disabled={busy !== '' || !currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}
-          className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
-        >
-          {busy === '/change-password' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Change password'}
-        </button>
       </section>
 
       {/* ---- phone ---- */}
@@ -436,7 +587,11 @@ export function SettingsView({
             <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Phone</h2>
           </div>
 
-          {phoneStage === 'code' ? (
+          {!acct.hasPassword ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Set a password in the Password section before changing your phone number.
+            </p>
+          ) : phoneStage === 'code' ? (
             <>
               <input
                 value={phoneCode}
@@ -496,7 +651,7 @@ export function SettingsView({
               </button>
             </>
           )}
-          {acct.phone && (
+          {acct.hasPassword && acct.phone && (
             <div className="mt-3 flex items-center gap-2">
               <input
                 type="password"
@@ -520,6 +675,14 @@ export function SettingsView({
             </div>
           )}
         </section>
+      )}
+
+      {/* ---- artist genres ---- */}
+      {acct.role === 'ARTIST' && (
+        <GenresSection
+          genres={acct.genres}
+          onSaved={genres => setAccount(current => (current ? { ...current, genres } : current))}
+        />
       )}
 
       {/* ---- email notifications + receipts / sales (Prompt 15) ---- */}

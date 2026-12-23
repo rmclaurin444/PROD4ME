@@ -92,7 +92,7 @@ enum EngagementEventType {
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
-  password  String
+  password  String?
   name      String
   role      Role
   bio       String?
@@ -119,6 +119,7 @@ model User {
   payoutSchedule     PayoutSchedule @default(WEEKLY)
 
   verificationTokens VerificationToken[]
+  identities AuthIdentity[]
   interests  Tag[] @relation("UserInterests")
   events     EngagementEvent[]
 
@@ -238,6 +239,21 @@ model LeaderboardSnapshot {
 
   @@unique([weekStart, kind, rank])
   @@index([weekStart, kind])
+}
+
+/// External sign-in identities (currently Google OAuth). The provider subject
+/// is the stable key; email is never used to match once a link exists.
+model AuthIdentity {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String
+  providerAccountId String
+  createdAt         DateTime @default(now())
+  lastUsedAt        DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model VerificationToken {

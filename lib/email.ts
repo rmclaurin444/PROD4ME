@@ -336,6 +336,22 @@ export const EMAIL_TEMPLATES = {
     heading: 'Password changed',
     lines: ['Your PROD4ME password was just changed. If this wasn’t you, reset your password immediately.'],
   }),
+  passwordSet: () => ({
+    subject: 'A password was added to your PROD4ME account',
+    heading: 'Password set',
+    lines: [
+      'A password was added to your PROD4ME account. You can now sign in with email, username, or phone and change sensitive account settings.',
+      'If this wasn’t you, contact support immediately.',
+    ],
+  }),
+  googleDisconnected: () => ({
+    subject: 'Google sign-in was disconnected from PROD4ME',
+    heading: 'Google sign-in disconnected',
+    lines: [
+      'The Google account was disconnected from your PROD4ME account. You can reconnect it anytime from Settings → Connected accounts.',
+      'If this wasn’t you, change your password immediately.',
+    ],
+  }),
   emailChanged: (oldEmail: string) => ({
     subject: 'Your PROD4ME email was changed',
     heading: 'Email changed',

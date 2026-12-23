@@ -159,6 +159,12 @@ PLATFORM_FEE_PERCENT=12
 # TWILIO_AUTH_TOKEN=...
 # TWILIO_VERIFY_SERVICE_SID=VA...
 
+# optional: Google sign-in (leave both unset to hide the Google button)
+# Create an OAuth 2.0 Web application client in Google Cloud and register the
+# redirect URIs from section 3c-2 below.
+# AUTH_GOOGLE_ID=...apps.googleusercontent.com
+# AUTH_GOOGLE_SECRET=GOCSPX-...
+
 # optional feature flags
 # DEV_PANEL=1
 # NEXT_PUBLIC_STUDIO_ENABLED=1
@@ -175,6 +181,24 @@ Notes:
     - APP_URL (or RAILWAY_PUBLIC_DOMAIN)
   ```
 - `NEXT_PUBLIC_STUDIO_ENABLED` and `APP_URL` are also read during the build. Railway passes service variables to the build, and changing a variable triggers a redeploy, so this happens automatically.
+
+### 3c-2. Google sign-in (optional)
+
+Google sign-in (SSO) is off until both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set on the `prod4me` web service. Password login keeps working either way.
+
+1. In Google Cloud, create (or open) a project and configure **Google Auth Platform**:
+   - User type: **External**; publishing status: **In production** (Testing limits sign-in to 100 listed test users).
+   - Branding: app name `PROD4ME`, support email, homepage `https://prod4me.com`, privacy policy `https://prod4me.com/privacy`, terms `https://prod4me.com/terms`; add authorized domain `prod4me.com`.
+   - Data access: only basic `openid email profile` scopes (no sensitive/restricted scopes).
+2. Create an OAuth 2.0 **Web application** client (use separate clients for dev and production if you like) and add these **Authorized redirect URIs**:
+   - Production: `https://prod4me.com/api/auth/callback/google` and `https://prod4me.com/api/account/link/google/callback`
+   - Local dev: `http://localhost:3000/api/auth/callback/google` and `http://localhost:3000/api/account/link/google/callback`
+   - Optional JavaScript origins: `https://prod4me.com`, `http://localhost:3000`.
+3. Copy the client ID/secret:
+   - Local: `.env.local` (gitignored) as `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+   - Production: Railway → `prod4me` → **Variables** → `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`. Saving variables triggers a redeploy; `/login` then shows **Continue with Google**.
+4. The migration `add_google_sso` (`prisma/migrations/20261223182407_add_google_sso`) makes `User.password` nullable and creates `AuthIdentity`. Railway's pre-deploy `pnpm db:deploy` applies it automatically before traffic moves. It is backward compatible with the previous app version.
+5. Verify: log in with Google as a new user → onboarding creates the account; log in with Google using the verified email of an existing password account → it auto-links; use Settings → Connected accounts to connect/disconnect Google and Settings → Password to set a first password.
 
 ### 3d. Domain
 

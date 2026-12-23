@@ -23,7 +23,7 @@ A TikTok-style vertical feed for discovering and selling beats. Producers upload
 | UI | React 19, Tailwind CSS 4, [shadcn/ui](https://ui.shadcn.com) |
 | Icons | lucide-react |
 | Database | PostgreSQL via [Prisma ORM](https://www.prisma.io) 6 |
-| Auth | [Auth.js v5](https://authjs.dev) (`next-auth`), Credentials provider, JWT sessions |
+| Auth | [Auth.js v5](https://authjs.dev) (`next-auth`), Credentials + optional Google OAuth, JWT sessions |
 | Object storage | [Cloudflare R2](https://developers.cloudflare.com/r2/) (S3-compatible) |
 | Password hashing | bcryptjs |
 | Package manager | pnpm |
@@ -32,10 +32,25 @@ A TikTok-style vertical feed for discovering and selling beats. Producers upload
 
 ### Authentication
 
-- `lib/auth.config.ts` — edge-safe config (no Prisma/bcrypt) consumed by `proxy.ts`, which replaces Next.js middleware in this version and gates every route except `/login`, `/signup`, and `/api/auth`.
-- `lib/auth.ts` — full Auth.js config: Credentials provider that checks a bcrypt hash against `User.password`.
+- `lib/auth.config.ts` — edge-safe config (no Prisma/bcrypt) consumed by `proxy.ts`, which replaces Next.js middleware in this version and gates every route except `/login`, `/signup`, `/onboarding`, and `/api/auth`.
+- `lib/auth.ts` — full Auth.js config: Credentials provider that checks a bcrypt hash against `User.password`, plus the optional Google provider.
 - Sessions are JWT-based (required for a Credentials provider) and carry `id` + `role`, typed via `types/next-auth.d.ts`.
 - `app/(auth)/login` and `app/(auth)/signup` are the client-facing forms; `app/api/auth/register` validates and creates new users; `app/api/auth/[...nextauth]` is the Auth.js route handler.
+
+#### Google sign-in (optional)
+
+Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` (in `.env.local` locally, Railway Variables in production) to show **Continue with Google** on `/login` and `/signup`. Without both values the button is hidden and password login is unchanged.
+
+- Create a Google Cloud OAuth 2.0 **Web application** client and register:
+  - `http://localhost:3000/api/auth/callback/google`
+  - `http://localhost:3000/api/account/link/google/callback`
+  - Production equivalents on `https://prod4me.com` (see `DEPLOY.md`).
+- **New Google users** complete `/onboarding` (role, username, optional phone/genres) before a `User` row exists. `User.password` is nullable; these accounts start passwordless.
+- **Existing password accounts** are auto-linked only when Google marks the email verified (`email_verified: true`). Unverified emails are rejected; there is no dangerous email account linking.
+- **Identities** live in `AuthIdentity` keyed by `(provider, providerAccountId)` — Google’s stable `sub`, never the mutable email.
+- **Settings → Connected accounts** can link/unlink Google. Explicit linking accepts any verified Google account not already linked elsewhere; the account email does not change.
+- Passwordless users can set a first password in Settings, which also unlocks email/phone changes (those flows still require the current password). Disconnecting Google is blocked while it is the only sign-in method.
+- Artist genre interests are editable in Settings for all Artist accounts.
 
 ### Data model (`prisma/schema.prisma`)
 

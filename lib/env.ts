@@ -27,6 +27,8 @@
  *     (FreeResend rejects a From it can't read as a bare address)
  */
 export const OPTIONAL_ENV = [
+  'AUTH_GOOGLE_ID',
+  'AUTH_GOOGLE_SECRET',
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
   'STRIPE_CONNECT_WEBHOOK_SECRET',

@@ -25,6 +25,12 @@ export async function POST(request: Request) {
     select: { id: true, password: true },
   })
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user.password) {
+    return NextResponse.json(
+      { error: 'Set a password before changing your phone number.', code: 'PASSWORD_REQUIRED' },
+      { status: 409 },
+    )
+  }
 
   let body: { phone?: unknown; currentPassword?: unknown }
   try {
@@ -93,6 +99,12 @@ export async function DELETE(request: Request) {
     select: { id: true, password: true, phone: true },
   })
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user.password) {
+    return NextResponse.json(
+      { error: 'Set a password before changing your phone number.', code: 'PASSWORD_REQUIRED' },
+      { status: 409 },
+    )
+  }
   if (!user.phone) {
     return NextResponse.json({ error: 'No phone number on the account' }, { status: 400 })
   }

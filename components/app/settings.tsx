@@ -727,6 +727,9 @@ export function SettingsView({
           <Link href="/privacy" className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2">
             Privacy Policy
           </Link>
+          <Link href="/support" className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2">
+            Support
+          </Link>
         </div>
       </section>
 

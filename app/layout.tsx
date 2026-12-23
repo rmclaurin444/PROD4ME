@@ -59,6 +59,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const nonce = (await headers()).get('x-nonce') ?? undefined
+  const stripeTestMode = isStripeTestMode()
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
@@ -70,8 +71,8 @@ export default async function RootLayout({
           strategy="afterInteractive"
           nonce={nonce}
         />
-        <Providers stripeTestMode={isStripeTestMode()} nonce={nonce}>
-          <TestModeBanner />
+        <Providers stripeTestMode={stripeTestMode} nonce={nonce}>
+          {stripeTestMode && <TestModeBanner />}
           {children}
         </Providers>
       </body>

@@ -7,11 +7,7 @@ export type LegalSection = {
   body: string[]
 }
 
-/**
- * Shared layout for /terms and /privacy. The text is PLACEHOLDER content —
- * every section carries a visible "TODO: review" marker until the owner
- * replaces it with reviewed legal text.
- */
+/** Shared layout for /terms and /privacy. */
 export function LegalPage({
   title,
   updated,
@@ -59,9 +55,6 @@ export function LegalPage({
               <h2 className="text-lg font-black">
                 {index + 1}. {section.title}
               </h2>
-              <p className="mt-1 inline-block rounded-md border border-border bg-surface px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                TODO: review
-              </p>
               {section.body.map((paragraph, i) => (
                 <p key={i} className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {paragraph}
@@ -77,6 +70,9 @@ export function LegalPage({
           </Link>
           <Link href="/privacy" className="hover:text-foreground">
             Privacy
+          </Link>
+          <Link href="/support" className="hover:text-foreground">
+            Support
           </Link>
           <Link href="/" className="hover:text-foreground">
             Back to PROD4ME

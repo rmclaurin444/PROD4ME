@@ -6,7 +6,7 @@ import type { AppJwtClaims } from '@/lib/auth-types'
  * proxy matcher (proxy.ts) and guard themselves, but the public ones are
  * listed here too so the allowlist is in one place.
  */
-const PUBLIC_PATHS = ['/', '/terms', '/privacy', '/explore', '/beats/', '/api/health', '/api/media/', '/robots.txt', '/opengraph-image', '/icon.png']
+const PUBLIC_PATHS = ['/', '/terms', '/privacy', '/support', '/explore', '/beats/', '/api/health', '/api/media/', '/robots.txt', '/opengraph-image', '/icon.png']
 
 export const authConfig = {
   // Railway (like any reverse proxy) forwards the public host in
@@ -96,7 +96,7 @@ export const authConfig = {
       // remembers the original destination.
       const pending = auth?.pendingOnboarding
       if (pending) {
-        if (isAuthRoute || pathname === '/terms' || pathname === '/privacy') return true
+        if (isAuthRoute || pathname === '/terms' || pathname === '/privacy' || pathname === '/support') return true
         const onboarding = new URL('/onboarding', request.nextUrl)
         const callback = `${pathname}${search}`
         if (callback && callback !== '/') onboarding.searchParams.set('callbackUrl', callback)

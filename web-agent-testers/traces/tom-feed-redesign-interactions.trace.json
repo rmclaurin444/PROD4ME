@@ -1,0 +1,514 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-feed-redesign-interactions",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_TARGET_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account target_tom"
+    },
+    {
+      "name": "WAT_TARGET_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account target_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\061.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\062.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_TARGET_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\063.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_TARGET_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\064.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Refresh feed"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\067.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\092.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Like beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "intent": "Like this beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\093.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Like beat, 1"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Unlike it again",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\095.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Comment on beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Wild Anthem #3",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s9-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "No comments yet — be the first."
+            }
+          }
+        }
+      ],
+      "intent": "Open comments",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\096.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close comments"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "No comments yet — be the first."
+            }
+          }
+        }
+      ],
+      "intent": "Close comments without posting",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\097.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Share beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Copy link"
+            }
+          }
+        }
+      ],
+      "intent": "Open share menu",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\098.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Refresh feed"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Wild Circuit #323"
+            }
+          }
+        }
+      ],
+      "intent": "Refresh the feed to get a fresh set of beats",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\101.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\102.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\103.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\104.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\105.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\106.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\107.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\108.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\109.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\110.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\111.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s23-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Unmute beat",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\112.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "#ambient",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s24-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Back to all beats"
+            }
+          }
+        }
+      ],
+      "intent": "Tap the ambient tag to filter the feed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\113.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Back to all beats"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s25-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "heading",
+              "name": "Wild Circuit #323"
+            }
+          }
+        }
+      ],
+      "intent": "Go back to the full feed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\114.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Like beat, 0",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s26-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 1"
+            }
+          }
+        }
+      ],
+      "intent": "Like this beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\115.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Like beat, 1"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s27-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 0",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Unlike it again",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\116.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T06:21:45.736Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

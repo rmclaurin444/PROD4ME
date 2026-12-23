@@ -9,7 +9,8 @@ export function TestModeBanner() {
   return (
     <div
       role="note"
-      className="relative z-40 flex w-full items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-400 px-4 py-1.5 text-center text-[13px] font-semibold text-black"
+      className="relative z-40 flex w-full items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-400 px-3 py-1 text-center text-[11px] font-semibold leading-tight text-black md:px-4 md:text-[13px]"
+      data-test-mode-banner
     >
       <FlaskConical size={14} className="shrink-0" aria-hidden />
       <p>Test mode — no real money is charged. Purchases use Stripe test cards.</p>

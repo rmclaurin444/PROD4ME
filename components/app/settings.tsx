@@ -35,10 +35,13 @@ function fmtDate(iso: string | null): string {
 export function SettingsView({
   onClose,
   focusSection,
+  isAdmin = false,
 }: {
   onClose: () => void
   /** section id to scroll to once loaded (email deep link: email-notifications) */
   focusSection?: string | null
+  /** Admin-only: expose the Dev panel link that used to sit in mobile nav. */
+  isAdmin?: boolean
 }) {
   const [account, setAccount] = useState<Account | null>(null)
   const router = useRouter()
@@ -176,6 +179,25 @@ export function SettingsView({
         </button>
       </div>
       <h1 className="mt-2 text-4xl font-black">Settings</h1>
+
+      {/* Compact shortcuts so mobile keeps Studio / Dev reachable after the
+          bottom nav shrank to the five primary destinations. */}
+      <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+        <Link
+          href="/studio"
+          className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
+        >
+          Open Studio
+        </Link>
+        {isAdmin && (
+          <Link
+            href="/dev"
+            className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
+          >
+            Dev panel
+          </Link>
+        )}
+      </div>
 
       {(() => {
         // the account fetch resolves in an effect below — never dereference

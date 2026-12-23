@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma.ts'
-import { BUCKET_ARTWORK, BUCKET_AUDIO, publicUrl, presignDownload } from './storage.ts'
+import { BUCKET_ARTWORK, BUCKET_AUDIO, isMediaKey, publicUrl, presignDownload } from './storage.ts'
 import { acceptsPayments } from './payouts.ts'
 
 export const beatInclude = {
@@ -14,7 +14,10 @@ export type ShapedBeat = {
   title: string
   producer: string
   producerId: string
+  /** Fallback initials shown when the producer has no profile photo. */
   avatar: string
+  /** Resolved profile photo URL (R2 key → public/media-proxy URL), or null. */
+  avatarUrl: string | null
   tags: string[]
   bpm: number | null
   musicalKey: string | null
@@ -46,12 +49,34 @@ export type BeatWithRelations = Prisma.BeatGetPayload<{ include: typeof beatIncl
  *  server-rendered loader and the recommendation feed so playback behavior,
  *  presigned audio, artwork URLs, and counters stay identical everywhere. */
 export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
+  const rawAvatar = beat.producer.avatar?.trim() ?? ''
+  // DB avatar is normally an R2 object key ("avatars/<userId>/<id>.<ext>"),
+  // but seeded accounts store plain initials ("MK"). Resolve keys server-side
+  // through publicUrl (so MEDIA_PROXY stays transparent) and never feed the
+  // raw key into the initials fallback.
+  const avatarUrl =
+    rawAvatar && isMediaKey(rawAvatar)
+      ? publicUrl(BUCKET_ARTWORK, rawAvatar)
+      : /^https?:\/\//i.test(rawAvatar)
+        ? rawAvatar
+        : null
+  const initials = beat.producer.name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  const initialsText =
+    initials.length > 1
+      ? (initials[0][0] + initials[initials.length - 1][0]).toUpperCase()
+      : beat.producer.name.trim().slice(0, 2).toUpperCase()
+  const avatar = avatarUrl ? initialsText : rawAvatar || initialsText
+
   return {
     id: beat.id,
     title: beat.title,
     producer: beat.producer.username,
     producerId: beat.producer.id,
-    avatar: beat.producer.avatar ?? beat.producer.name.slice(0, 2).toUpperCase(),
+    avatar,
+    avatarUrl,
     tags: beat.tags.map(t => t.name),
     bpm: beat.bpm,
     musicalKey: beat.musicalKey,

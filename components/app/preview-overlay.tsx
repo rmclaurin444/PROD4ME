@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Feed } from './feed'
+import { FeedScroller } from './feed-scroller'
 import { InsightsPanel } from './insights-panel'
 import type { ShapedBeat } from '@/lib/beats'
 
@@ -28,7 +29,6 @@ export function PreviewOverlay({
 }) {
   const [index, setIndex] = useState(startIndex)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const touchStartY = useRef<number | null>(null)
 
   const beat = beats[index] ?? null
 
@@ -50,33 +50,46 @@ export function PreviewOverlay({
     return () => window.removeEventListener('keydown', onKey)
   }, [next, prev, onClose])
 
-  // vertical swipe navigation (touch)
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0]?.clientY ?? null
-  }
-  const onTouchEnd = (e: React.TouchEvent) => {
-    const startY = touchStartY.current
-    touchStartY.current = null
-    if (startY === null) return
-    const delta = (e.changedTouches[0]?.clientY ?? 0) - startY
-    if (delta < -60) next()
-    else if (delta > 60) prev()
-  }
-
   // reload insights when moving between beats: InsightsPanel keys off beatId
   const noOp = () => {}
+
+  const slides = beats.map((b, i) => (
+    <Feed
+      key={b.id}
+      beat={b}
+      active={i === index}
+      onTag={noOp}
+      saved={false}
+      onSave={noOp}
+      saveCount={b.saves}
+      liked={false}
+      onLike={noOp}
+      likeCount={b.likes}
+      commentCount={b.comments}
+      onComment={noOp}
+      shareCount={b.shares}
+      onShare={noOp}
+      onShareMessage={undefined}
+      onOffer={noOp}
+      onBuy={noOp}
+      owned={[]}
+      onNext={next}
+      onPrev={prev}
+      isArtist={false}
+      onPoster={noOp}
+      previewMode
+    />
+  ))
 
   if (!beat) return null
 
   return (
     <div
       className="fixed inset-0 z-40 flex flex-col bg-background md:flex-row"
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
       role="dialog"
       aria-label="Beat preview"
     >
-      <div className="flex items-center justify-between px-4 py-3 md:absolute md:inset-x-0 md:top-0 md:z-30">
+      <div className="flex shrink-0 items-center justify-between px-4 py-3 md:absolute md:inset-x-0 md:top-0 md:z-30">
         <span className="rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-black text-white backdrop-blur">
           Preview
         </span>
@@ -90,30 +103,11 @@ export function PreviewOverlay({
       </div>
 
       <div className="relative min-h-0 min-w-0 flex-1">
-        <Feed
-          beat={beat}
-          tag={null}
-          onTag={noOp}
-          onClear={noOp}
-          saved={false}
-          onSave={noOp}
-          saveCount={beat.saves}
-          liked={false}
-          onLike={noOp}
-          likeCount={beat.likes}
-          commentCount={beat.comments}
-          onComment={noOp}
-          shareCount={beat.shares}
-          onShare={noOp}
-          onShareMessage={undefined}
-          onOffer={noOp}
-          onBuy={noOp}
-          owned={[]}
-          onNext={next}
-          onPrev={prev}
-          isArtist={false}
-          onPoster={noOp}
-          previewMode
+        <FeedScroller
+          items={slides}
+          index={index}
+          onIndexChange={setIndex}
+          ariaLabel="Owner beat preview"
         />
       </div>
 

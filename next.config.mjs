@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Keep dev-only tooling badges out of the feed UI (they covered controls on
+  // small phones and the desktop sidebar / waveform).
+  devIndicators: false,
   images: {
     unoptimized: true,
   },

@@ -47,6 +47,7 @@ export async function getProducerPlaylists(producerId: string): Promise<ShapedPl
         producer: beat.producer.name,
         producerId: playlist.producerId,
         avatar: playlist.producerId.slice(0, 2).toUpperCase(),
+        avatarUrl: null,
         tags: beat.tags.map(tag => tag.name),
         bpm: beat.bpm,
         musicalKey: beat.musicalKey,

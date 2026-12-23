@@ -1,11 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/app/ui'
 import type { ShapedBeat } from '@/lib/beats'
 export function Comments({ beat, comments, draft, setDraft, error, onPost, onClose }: any) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current?.()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-5 md:items-center">
       <div className="w-full max-w-lg rounded-3xl border border-border bg-surface p-6">
@@ -14,7 +28,7 @@ export function Comments({ beat, comments, draft, setDraft, error, onPost, onClo
             <p className="text-xs font-bold uppercase tracking-widest text-brand">Beat comments</p>
             <h2 className="mt-1 text-2xl font-black">{beat.title}</h2>
           </div>
-          <button onClick={onClose} aria-label="Close comments">
+          <button ref={closeRef} onClick={onClose} aria-label="Close comments">
             <X />
           </button>
         </div>

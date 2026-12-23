@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
-import { Feed } from '@/components/app/feed'
+import { Feed, FeedChrome } from '@/components/app/feed'
+import { FeedScroller } from '@/components/app/feed-scroller'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { FeedbackButton } from '@/components/app/feedback'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
@@ -44,8 +45,28 @@ export function GuestExplore({
   const [loadedBeats, setLoadedBeats] = useState(beats)
   const [total, setTotal] = useState(totalBeats)
   const [index, setIndex] = useState(0)
+  const [bannerHeight, setBannerHeight] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const loadingMoreRef = useRef(false)
+
+  // Test-mode banner sits in document flow above this page; subtract its
+  // height so the guest feed fills the real remaining viewport exactly.
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('[data-test-mode-banner]')
+    if (!el) {
+      setBannerHeight(0)
+      return
+    }
+    const measure = () => setBannerHeight(el.getBoundingClientRect().height)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
 
   const filtered = tag ? loadedBeats.filter(beat => beat.tags.includes(tag)) : loadedBeats
   const safeIndex = Math.min(index, Math.max(filtered.length - 1, 0))
@@ -107,9 +128,52 @@ export function GuestExplore({
     window.location.href = `/login?callbackUrl=${encodeURIComponent(destination)}`
   }
 
+  const isFeedTab = tab === 'feed'
+  const guestSlides = filtered.map((b, i) => (
+    <Feed
+      key={b.id}
+      beat={b}
+      active={i === safeIndex}
+      onTag={tagName => setTag(tagName)}
+      saved={false}
+      onSave={signup}
+      saveCount={b.saves ?? 0}
+      liked={false}
+      onLike={signup}
+      likeCount={b.likes ?? 0}
+      commentCount={b.comments ?? 0}
+      onComment={signup}
+      shareCount={b.shares ?? 0}
+      onShare={signup}
+      onOffer={signup}
+      onBuy={signup}
+      owned={[]}
+      onNext={goNext}
+      onPrev={goPrev}
+      currentIndex={i}
+      totalCount={displayTotal}
+      hasNext={i < filtered.length - 1 || loadedBeats.length < total}
+      detailHref={`/beats/${b.id}`}
+      trackEngagement={false}
+      isArtist={false}
+      onPoster={() => loginTo(`/?user=${encodeURIComponent(b.producer)}`)}
+    />
+  ))
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur md:gap-3 md:px-12 md:py-4">
+    <div
+      className={
+        isFeedTab
+          ? 'flex flex-col overflow-hidden bg-background'
+          : 'min-h-screen bg-background'
+      }
+      style={
+        isFeedTab
+          ? { height: bannerHeight > 0 ? `calc(100dvh - ${bannerHeight}px)` : '100dvh' }
+          : undefined
+      }
+    >
+      <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur md:gap-3 md:px-12 md:py-4">
         <Link href="/explore" tabIndex={0} className="flex shrink-0 items-center gap-1.5" aria-label="PROD4ME Explore home">
           <div className="grid size-7 shrink-0 place-items-center rounded-md bg-brand text-brand-foreground">
             <Zap size={16} fill="currentColor" />
@@ -146,7 +210,7 @@ export function GuestExplore({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-md items-center justify-center gap-6 pb-2 md:max-w-none">
+      <div className="mx-auto flex max-w-md shrink-0 items-center justify-center gap-6 py-1.5 md:max-w-none">
         <button
           onClick={() => setTab('feed')}
           aria-pressed={tab === 'feed'}
@@ -165,32 +229,17 @@ export function GuestExplore({
 
       {tab === 'feed' ? (
         beat ? (
-          <Feed
-            beat={beat}
-            tag={tag}
-            onTag={tagName => setTag(tagName)}
-            onClear={() => setTag(null)}
-            saved={false}
-            onSave={signup}
-            saveCount={beat.saves ?? 0}
-            liked={false}
-            onLike={signup}
-            likeCount={beat.likes ?? 0}
-            commentCount={beat.comments ?? 0}
-            onComment={signup}
-            shareCount={beat.shares ?? 0}
-            onShare={signup}
-            onOffer={signup}
-            onBuy={signup}
-            owned={[]}
-            onNext={goNext}
-            onPrev={goPrev}
-            currentIndex={safeIndex}
-            totalCount={displayTotal}
-            detailHref={`/beats/${beat.id}`}
-            trackEngagement={false}
-            isArtist={false}
-            onPoster={() => loginTo(`/?user=${encodeURIComponent(beat.producer)}`)}
+          <FeedScroller
+            items={guestSlides}
+            index={safeIndex}
+            onIndexChange={next => setIndex(next)}
+            chrome={
+              <FeedChrome
+                tag={tag}
+                onClear={tag ? () => setTag(null) : undefined}
+              />
+            }
+            className="min-h-0 flex-1"
           />
         ) : (
           <div className="mx-auto max-w-md px-5 py-24 text-center">

@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { Sidebar, MobileNav } from '@/components/app/sidebar'
 import { Header } from '@/components/app/header'
-import { Feed } from '@/components/app/feed'
+import { Feed, FeedChrome } from '@/components/app/feed'
+import { FeedScroller } from '@/components/app/feed-scroller'
 import { UploadView } from '@/components/app/upload'
 import { Dashboard } from '@/components/app/dashboard'
 import { ProducerProfile, ArtistProfile } from '@/components/app/profiles'
@@ -128,12 +129,30 @@ export function AppShell({
   const toastTimer = useRef<number | null>(null)
   /** saved return-tab session while a tag feed is active (Prompt 12 B.4) */
   const returnFeedRef = useRef<{ beats: ShapedBeat[]; index: number; cursor: string | null } | null>(null)
-  const navLockRef = useRef(0)
   // one guard per shell mount; a ref survives the Strict Mode effect re-run
   const mountGuardRef = useRef<FeedMountGuard | null>(null)
   if (mountGuardRef.current === null) mountGuardRef.current = createFeedMountGuard(null)
   // Prompt 13: feed tabs
   const [feedMode, setFeedMode] = useState<'foryou' | 'following'>('foryou')
+  /** Test-mode banner sits in document flow above the app; the feed viewport
+   *  subtracts its measured height so the page itself never scrolls. */
+  const [bannerHeight, setBannerHeight] = useState(0)
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('[data-test-mode-banner]')
+    if (!el) {
+      setBannerHeight(0)
+      return
+    }
+    const measure = () => setBannerHeight(el.getBoundingClientRect().height)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
   const [followedIds, setFollowedIds] = useState<string[]>([])
   const [hasNewFollowing, setHasNewFollowing] = useState(false)
   const [followingSuggestions, setFollowingSuggestions] = useState<
@@ -722,6 +741,8 @@ export function AppShell({
 
   // ---- Prompt 12/13: session persistence (sessionStorage, per user+mode,
   //  30 min). Each tab keeps its own session under its own key. --------------
+  // Bump when ShapedBeat payload shape changes (v2 added resolved avatarUrl).
+  const FEED_SESSION_VERSION = 2
   const sessionKeyFor = (mode: 'foryou' | 'following') => `prod4me-feed:${user.id}:${mode}`
 
   // restore once on mount (client only — no SSR access to sessionStorage):
@@ -736,13 +757,19 @@ export function AppShell({
         const raw = sessionStorage.getItem(sessionKeyFor(mode))
         if (!raw) return null
         const parsed = JSON.parse(raw) as {
+          version?: number
           beats?: ShapedBeat[]
           index?: number
           cursor?: string | null
           tag?: string | null
           savedAt?: number
         }
-        if (parsed.beats?.length && parsed.savedAt && Date.now() - parsed.savedAt < 30 * 60 * 1000) {
+        if (
+          parsed.version === FEED_SESSION_VERSION &&
+          parsed.beats?.length &&
+          parsed.savedAt &&
+          Date.now() - parsed.savedAt < 30 * 60 * 1000
+        ) {
           sessionsRef.current[mode] = {
             beats: parsed.beats,
             index: parsed.index ?? 0,
@@ -802,6 +829,7 @@ export function AppShell({
       sessionStorage.setItem(
         sessionKeyFor(feedMode),
         JSON.stringify({
+          version: FEED_SESSION_VERSION,
           beatIds: feedBeats.map(b => b.id),
           beats: feedBeats,
           index,
@@ -932,44 +960,49 @@ export function AppShell({
     [beats, user.id]
   )
 
-  const toggleSave = () => {
-    if (!beatId) return
-    const isSaved = saved.includes(beatId)
-    setSaved(v => (isSaved ? v.filter(i => i !== beatId) : [...v, beatId]))
-    setSaveCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + (isSaved ? -1 : 1) }))
+  const toggleSave = (targetBeatId: string, isOwn: boolean) => {
+    if (!targetBeatId) return
+    const isSaved = saved.includes(targetBeatId)
+    setSaved(v => (isSaved ? v.filter(i => i !== targetBeatId) : [...v, targetBeatId]))
+    setSaveCounts(c => ({
+      ...c,
+      [targetBeatId]: Math.max(0, (c[targetBeatId] ?? 0) + (isSaved ? -1 : 1)),
+    }))
     // engagement: track only the positive action (saving), not un-saving
-    if (!isSaved && !currentBeatIsOwn) trackEvent(beatId, 'SAVE', { feed: feedMode })
+    if (!isSaved && !isOwn) trackEvent(targetBeatId, 'SAVE', { feed: feedMode })
   }
 
-  const toggleLike = () => {
-    if (!beatId) return
-    const isLiked = liked.includes(beatId)
-    setLiked(v => (isLiked ? v.filter(i => i !== beatId) : [...v, beatId]))
-    setLikeCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + (isLiked ? -1 : 1) }))
+  const toggleLike = (targetBeatId: string, isOwn: boolean) => {
+    if (!targetBeatId) return
+    const isLiked = liked.includes(targetBeatId)
+    setLiked(v => (isLiked ? v.filter(i => i !== targetBeatId) : [...v, targetBeatId]))
+    setLikeCounts(c => ({
+      ...c,
+      [targetBeatId]: Math.max(0, (c[targetBeatId] ?? 0) + (isLiked ? -1 : 1)),
+    }))
     if (!isLiked) {
-      if (!currentBeatIsOwn) trackEvent(beatId, 'LIKE', { feed: feedMode })
-    } else if (!currentBeatIsOwn) {
+      if (!isOwn) trackEvent(targetBeatId, 'LIKE', { feed: feedMode })
+    } else if (!isOwn) {
       // unlike: remove the LIKE event so the taste vector stops favoring it
       void fetch('/api/events', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ beatId, type: 'LIKE' }),
+        body: JSON.stringify({ beatId: targetBeatId, type: 'LIKE' }),
       }).catch(() => {})
     }
   }
 
-  const handleShare = () => {
-    if (!beatId) return
-    setShareCounts(c => ({ ...c, [beatId]: (c[beatId] ?? 0) + 1 }))
+  const handleShare = (targetBeatId: string, isOwn: boolean) => {
+    if (!targetBeatId) return
+    setShareCounts(c => ({ ...c, [targetBeatId]: (c[targetBeatId] ?? 0) + 1 }))
     // engagement: a share is a real signal — weight 3 (navigator share,
     // clipboard copy, and message shares all route through here)
-    if (!currentBeatIsOwn) trackEvent(beatId, 'SHARE', { feed: feedMode })
+    if (!isOwn) trackEvent(targetBeatId, 'SHARE', { feed: feedMode })
   }
 
   // Real comments only — no demo data. The list comes from
   // GET /api/comments/[beatId] when the modal opens.
   const currentComments = comments[beatId] ?? []
-  const commentCount = comments[beatId]?.length ?? (beat?.comments ?? 0)
 
   useEffect(() => {
     if (!commentsOpen || !beatId) return
@@ -1121,28 +1154,40 @@ export function AppShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // ---- Prompt 12: navigation with a 600ms lock so one gesture (a single
-  //  trackpad swipe fires many wheel events) moves exactly one beat --------
+  // ---- navigation: scroll the snap scroller via the controlled index ------
+  // Native touch/wheel already scrolls the container; the Next/Previous
+  // controls, keyboard and preview overlay still move by one card.
+  const endCardAvailable =
+    feedBeats.length > 0 && !feedCursor && !feedLoading && !deepLinkLoading
   const go = useCallback(
     (direction: 'next' | 'prev') => {
-      const now = Date.now()
-      if (now - navLockRef.current < 600) return
-      navLockRef.current = now
-
       if (direction === 'next') {
-        const next = index + 1
-        // prefetch when crossing into the second-to-last loaded beat
-        if (next >= feedBeats.length - 1 && feedCursor && !feedLoadingRef.current) {
-          void loadFeed(feedTag, 'append', feedCursor, feedMode)
+        if (index < feedBeats.length - 1) {
+          setIndex(index + 1)
+        } else if (index === feedBeats.length - 1) {
+          // one past the end → the "all caught up" card (only once there is
+          // no next page; otherwise the prefetch effect appends more cards)
+          if (endCardAvailable) setIndex(feedBeats.length)
+          else if (feedCursor && !feedLoadingRef.current) {
+            void loadFeed(feedTag, 'append', feedCursor, feedMode)
+          }
         }
-        // index may run one past the end → the "all caught up" card
-        setIndex(next)
       } else {
         setIndex(current => Math.max(current - 1, 0))
       }
     },
-    [index, feedBeats.length, feedCursor, feedTag, feedMode]
+    [index, feedBeats.length, endCardAvailable, feedCursor, feedLoading, feedTag, feedMode]
   )
+
+  // Pagination prefetch: settle near the end of the loaded list so the next
+  // swipe already has real cards (same feel as the old onNext prefetch).
+  useEffect(() => {
+    if (view !== 'feed' || preview || !feedInitialized) return
+    if (!feedCursor || feedLoadingRef.current || feedBeats.length === 0) return
+    if (index >= feedBeats.length - 2) {
+      void loadFeed(feedTag, 'append', feedCursor, feedMode)
+    }
+  }, [view, preview, feedInitialized, index, feedBeats.length, feedCursor, feedTag, feedMode])
 
   // keyboard: ArrowDown / j next, ArrowUp / k prev — only while actually
   // viewing the feed, never while typing
@@ -1203,22 +1248,25 @@ export function AppShell({
   /** Explicit "Not interested": record strong negative signal, remove the beat
    *  from the current session immediately (server excludes it permanently), and
    *  suppress the incidental SKIP if the view is changing under 3s. */
-  const markNotInterested = useCallback(() => {
-    if (!beatId || preview || currentBeatIsOwn) return
-    const currentView = viewRef.current
-    if (currentView && currentView.beatId === beatId) {
-      currentView.streamStarted = true
-      clearStreamTimer()
-    }
-    trackEvent(beatId, 'NOT_INTERESTED', { feed: feedMode })
-    sessionsRef.current.foryou.beats = sessionsRef.current.foryou.beats.filter(
-      b => b.id !== beatId
-    )
-    sessionsRef.current.following.beats = sessionsRef.current.following.beats.filter(
-      b => b.id !== beatId
-    )
-    setFeedBeats(current => current.filter(b => b.id !== beatId))
-  }, [beatId, currentBeatIsOwn, feedMode, preview])
+  const markNotInterested = useCallback(
+    (targetBeatId: string, isOwn: boolean) => {
+      if (!targetBeatId || preview || isOwn) return
+      const currentView = viewRef.current
+      if (currentView && currentView.beatId === targetBeatId) {
+        currentView.streamStarted = true
+        clearStreamTimer()
+      }
+      trackEvent(targetBeatId, 'NOT_INTERESTED', { feed: feedMode })
+      sessionsRef.current.foryou.beats = sessionsRef.current.foryou.beats.filter(
+        b => b.id !== targetBeatId
+      )
+      sessionsRef.current.following.beats = sessionsRef.current.following.beats.filter(
+        b => b.id !== targetBeatId
+      )
+      setFeedBeats(current => current.filter(b => b.id !== targetBeatId))
+    },
+    [feedMode, preview]
+  )
 
   const refreshFeed = useCallback(async () => {
     if (refreshing) return
@@ -1302,18 +1350,147 @@ export function AppShell({
     </div>
   )
 
+  const isFeedView = view === 'feed'
+
+  // ---- feed carousel: every loaded beat is a snap card ---------------------
+  const feedChrome = (
+    <FeedChrome
+      feedMode={feedMode}
+      onModeChange={mode => switchFeedMode(mode)}
+      hasNewFollowing={hasNewFollowing}
+      tag={feedTag}
+      onClear={clearFeedTag}
+      onRefresh={() => void refreshFeed()}
+      refreshing={refreshing}
+    />
+  )
+
+  const feedSlides: React.ReactNode[] = feedBeats.map((b, i) => {
+    const bId = b.id
+    const bOwn = b.producerId === user.id
+    const ownedForCard = libraryState
+      .filter(l => l.beat.id === bId)
+      .map(l => l.licenseType as 'NON_EXCLUSIVE' | 'EXCLUSIVE')
+    return (
+      <Feed
+        key={bId}
+        beat={b}
+        active={i === index}
+        onTag={handleFeedTagTap}
+        saved={saved.includes(bId)}
+        onSave={() => toggleSave(bId, bOwn)}
+        saveCount={saveCounts[bId] ?? 0}
+        liked={liked.includes(bId)}
+        onLike={() => toggleLike(bId, bOwn)}
+        likeCount={likeCounts[bId] ?? 0}
+        commentCount={comments[bId]?.length ?? b.comments ?? 0}
+        onComment={() => {
+          setIndex(i)
+          setCommentsOpen(true)
+        }}
+        shareCount={shareCounts[bId] ?? 0}
+        onShare={() => handleShare(bId, bOwn)}
+        onShareMessage={() => setShareBeat(b)}
+        onOffer={() => {
+          if (requireVerificationToPurchase()) return
+          setIndex(i)
+          setPurchase({ mode: 'offer' })
+        }}
+        onBuy={() => {
+          if (requireVerificationToPurchase()) return
+          setIndex(i)
+          setPurchase({ mode: 'buy' })
+        }}
+        isArtist={isArtist}
+        isProducer={isProducer}
+        emailUnverified={user.emailVerified === false}
+        onResendVerification={() => void resendVerificationEmail()}
+        resendingVerification={resendingVerification}
+        currentIndex={i}
+        hasNext={
+          i < feedBeats.length - 1 || Boolean(feedCursor) || feedLoading || endCardAvailable
+        }
+        owned={ownedForCard}
+        onPoster={posterUser => {
+          // resolve the real producer row so the profile shows true
+          // data from the API — fall back to nothing if unknown
+          const real = producers.find(p => p.id === posterUser.producerId)
+          if (real) void openProfile(real.username)
+        }}
+        onNext={() => go('next')}
+        onPrev={() => go('prev')}
+        feedMode={feedMode}
+        followedProducerIds={followedIds}
+        onFollowProducer={producerId => void toggleFollow(producerId)}
+        onNotInterested={bOwn ? undefined : () => markNotInterested(bId, bOwn)}
+        isOwnBeat={bOwn}
+        isNewBeat={Boolean(b.isNew)}
+      />
+    )
+  })
+
+  if (endCardAvailable) {
+    feedSlides.push(
+      // Prompt 12: end of the session — no wrapping, just the card
+      <div
+        key="feed-end"
+        className="grid h-full w-full place-items-center overflow-y-auto bg-background px-5 pb-10 pt-24 text-center text-foreground"
+      >
+        <div className="mx-auto w-full max-w-md">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface-2 text-brand">
+            <CheckCircle2 size={26} />
+          </div>
+          <h2 className="mt-5 text-2xl font-black">You&apos;re all caught up</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {feedMode === 'following'
+              ? 'You have seen every new beat from the people you follow.'
+              : 'You have seen every beat in this feed session.'}
+          </p>
+          {feedMode === 'following' ? (
+            <button
+              onClick={() => switchFeedMode('foryou')}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-black text-brand-foreground"
+            >
+              Go to For You
+            </button>
+          ) : (
+            <button
+              onClick={() => void refreshFeed()}
+              disabled={refreshing}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-60"
+            >
+              <RotateCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              {refreshing ? 'Refreshing…' : 'Refresh feed'}
+            </button>
+          )}
+        </div>
+      </div>,
+    )
+  }
+
+  const feedShellHeight = bannerHeight > 0 ? `calc(100dvh - ${bannerHeight}px)` : '100dvh'
+
   return (
     <main
-      className="min-h-screen bg-background text-foreground"
+      className={`bg-background text-foreground ${
+        isFeedView
+          ? 'relative flex flex-col overflow-hidden'
+          : 'min-h-screen'
+      }`}
       style={
         {
+          ...(isFeedView ? { height: feedShellHeight } : {}),
           '--profile-accent': theme.accent,
           '--profile-bg': theme.bg,
           '--profile-text': theme.text,
         } as React.CSSProperties
       }
     >
-      <div className="mx-auto flex min-h-screen max-w-[1500px]">
+      <div
+        className={`mx-auto flex w-full max-w-[1500px] ${
+          isFeedView ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-screen'
+        }`}
+      >
         <Sidebar
           view={view}
           setView={handleNav}
@@ -1335,7 +1512,13 @@ export function AppShell({
           unread={inboxBadge}
         />
 
-        <section className="relative flex min-h-screen min-w-0 flex-1 flex-col">
+        <section
+          className={
+            isFeedView
+              ? 'relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+              : 'relative flex min-h-screen min-w-0 flex-1 flex-col'
+          }
+        >
           <Header
             onSelectUser={(u: SearchedUser) => {
               void openProfile(u.username)
@@ -1508,7 +1691,7 @@ export function AppShell({
               }}
             />
           ) : view === 'settings' ? (
-            <SettingsView onClose={() => setView('feed')} focusSection={settingsFocus} />
+            <SettingsView onClose={() => setView('feed')} focusSection={settingsFocus} isAdmin={isAdmin} />
           ) : view === 'dashboard' ? (
             isProducer ? (
               <div className="min-w-0 flex-1">
@@ -1582,91 +1765,16 @@ export function AppShell({
                     Opening the shared beat.
                   </p>
                 </div>
-              ) : beat ? (
-                <Feed
-                  beat={beat}
-                  tag={feedTag}
-                  onTag={handleFeedTagTap}
-                  onClear={clearFeedTag}
-                  saved={saved.includes(beatId)}
-                  onSave={toggleSave}
-                  saveCount={saveCounts[beatId] ?? 0}
-                  liked={liked.includes(beatId)}
-                  onLike={toggleLike}
-                  likeCount={likeCounts[beatId] ?? 0}
-                  commentCount={commentCount}
-                  onComment={() => setCommentsOpen(true)}
-                  shareCount={shareCounts[beatId] ?? 0}
-                  onShare={handleShare}
-                  onShareMessage={() => setShareBeat(beat)}
-                  onOffer={() => {
-                    if (requireVerificationToPurchase()) return
-                    setPurchase({ mode: 'offer' })
-                  }}
-                  onBuy={() => {
-                    if (requireVerificationToPurchase()) return
-                    setPurchase({ mode: 'buy' })
-                  }}
-                  isArtist={isArtist}
-                  isProducer={isProducer}
-                  emailUnverified={user.emailVerified === false}
-                  onResendVerification={() => void resendVerificationEmail()}
-                  resendingVerification={resendingVerification}
-                  currentIndex={index}
-                  hasNext={index < feedBeats.length - 1 || Boolean(feedCursor) || feedLoading}
-                  owned={[...ownedForBeat]}
-                  onPoster={posterUser => {
-                    // resolve the real producer row so the profile shows true
-                    // data from the API — fall back to nothing if unknown
-                    const real = producers.find(p => p.id === posterUser.producerId)
-                    if (real) void openProfile(real.username)
-                  }}
-                  onNext={() => go('next')}
-                  onPrev={() => go('prev')}
+              ) : feedBeats.length > 0 ? (
+                <FeedScroller
+                  items={feedSlides}
+                  index={index}
+                  onIndexChange={setIndex}
+                  chrome={feedChrome}
                   onRefresh={() => void refreshFeed()}
-                  refreshing={refreshing}
                   canPullToRefresh={index === 0 && !feedTag}
-                  feedMode={feedMode}
-                  onModeChange={mode => switchFeedMode(mode)}
-                  hasNewFollowing={hasNewFollowing}
-                  followedProducerIds={followedIds}
-                  onFollowProducer={producerId => void toggleFollow(producerId)}
-                  onNotInterested={markNotInterested}
-                  isOwnBeat={currentBeatIsOwn}
-                  isNewBeat={Boolean(beat.isNew)}
+                  className="min-h-0 flex-1"
                 />
-              ) : feedBeats.length > 0 && index >= feedBeats.length ? (
-                // Prompt 12: end of the session — no wrapping, just the card
-                <div className="mx-auto w-full max-w-md flex-1 px-5 pb-28 pt-24 text-center">
-                  <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-surface-2 text-brand">
-                    <CheckCircle2 size={26} />
-                  </div>
-                  <h2 className="mt-5 text-2xl font-black">You&apos;re all caught up</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {feedLoading
-                      ? 'Loading more beats…'
-                      : feedMode === 'following'
-                        ? 'You have seen every new beat from the people you follow.'
-                        : 'You have seen every beat in this feed session.'}
-                  </p>
-                  {feedMode === 'following' ? (
-                    <button
-                      onClick={() => switchFeedMode('foryou')}
-                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-black text-brand-foreground"
-                    >
-                      Go to For You
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => void refreshFeed()}
-                      disabled={refreshing}
-                      className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-60"
-                    >
-                      <RotateCw size={13} className={refreshing ? 'animate-spin' : ''} />
-                      {refreshing ? 'Refreshing…' : 'Refresh feed'}
-                    </button>
-                  )}
-                </div>
               ) : feedMode === 'following' && !feedTag ? (
                 // Prompt 13: Following tab empty states
                 followedIds.length === 0 ? (
@@ -1884,7 +1992,7 @@ export function AppShell({
             <ShareBeatModal
               beat={shareBeat}
               onClose={() => setShareBeat(null)}
-              onSent={() => handleShare()}
+              onSent={() => handleShare(shareBeat.id, shareBeat.producerId === user.id)}
             />
           )}
 
@@ -1911,7 +2019,14 @@ export function AppShell({
         </section>
       </div>
 
-      <MobileNav view={view} setView={handleNav} isArtist={isArtist} unread={inboxBadge} isAdmin={isAdmin} />
+      <MobileNav
+        view={view}
+        setView={handleNav}
+        isArtist={isArtist}
+        unread={inboxBadge}
+        isAdmin={isAdmin}
+        inline={isFeedView}
+      />
 
       {/* Prompt 12: feed toast (refresh failure / caught-up notice) */}
       {feedToast && (

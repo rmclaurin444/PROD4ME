@@ -1,0 +1,233 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-feed-redesign-tap-contrast",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_TARGET_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account target_arjun"
+    },
+    {
+      "name": "WAT_TARGET_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account target_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\106.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\107.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_TARGET_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\108.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_TARGET_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\109.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\111.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\242.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "For You"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Unmute beat",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Like beat, 0",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-3",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Share beat, 0",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-4",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Beat menu",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-5",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Discover"
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-6",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Upload beat"
+            }
+          }
+        },
+        {
+          "id": "s7-textContrast-7",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "textbox",
+              "name": "Search people"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s7-textContrast-8",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Only artist accounts can buy licenses",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s7-textContrast-9",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "button",
+              "name": "Discover"
+            }
+          }
+        }
+      ],
+      "intent": "open For You feed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\244.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T06:25:49.554Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

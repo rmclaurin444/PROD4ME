@@ -420,6 +420,7 @@ export function Workspace({
       producer: beat.producer,
       producerId: '',
       avatar: '',
+      avatarUrl: null,
       tags: [],
       bpm: beat.bpm,
       musicalKey: beat.musicalKey,

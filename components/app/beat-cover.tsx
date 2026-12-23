@@ -42,12 +42,15 @@ export function BeatCover({
   artPreset,
   title,
   variant = 'tile',
+  active = true,
   className = '',
 }: {
   artUrl: string | null | undefined
   artPreset: string | null | undefined
   title: string
   variant?: 'feed' | 'tile'
+  /** Feed carousel: only the visible card autoplays its video. */
+  active?: boolean
   className?: string
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -59,7 +62,10 @@ export function BeatCover({
   const isVideo = isVideoCover(artUrl)
   const tileWantsMotion = inView || hovered
   const shouldPlay = Boolean(
-    isVideo && artUrl && !reducedMotion && (variant === 'feed' || tileWantsMotion)
+    isVideo &&
+      artUrl &&
+      !reducedMotion &&
+      (variant === 'feed' ? active : tileWantsMotion)
   )
 
   // tiles: play only while visible on screen
@@ -118,7 +124,7 @@ export function BeatCover({
           loop
           playsInline
           autoPlay={shouldPlay}
-          preload="metadata"
+          preload={variant === 'feed' && !active ? 'none' : 'metadata'}
           aria-label={`${title} cover video`}
           className="absolute inset-0 size-full object-cover"
         />
@@ -131,7 +137,7 @@ export function BeatCover({
       <img
         src={artUrl}
         alt={`${title} cover`}
-        loading={variant === 'tile' ? 'lazy' : 'eager'}
+        loading={variant === 'tile' || !active ? 'lazy' : 'eager'}
         className="absolute inset-0 size-full object-cover"
       />
     </div>

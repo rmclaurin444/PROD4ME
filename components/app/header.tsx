@@ -54,20 +54,20 @@ export function Header({
   return (
     // The header floats over beat artwork in the feed, so its chrome keeps the
     // dark scrim + white treatment in BOTH modes (artwork-overlay exception).
-    <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 py-4 md:gap-4 md:px-8 md:py-5">
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 px-3 py-3 md:gap-4 md:px-8 md:py-5 [&>*]:pointer-events-auto">
       <div className="relative min-w-0 max-w-xs flex-1">
-        <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-2 backdrop-blur">
-          <Search size={16} className="shrink-0 text-muted-foreground" />
+        <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-2 backdrop-blur">
+          <Search size={16} className="shrink-0 text-white/75" />
           <input
             aria-label="Search people"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search people"
-            className="min-h-6 w-full min-w-0 bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-h-6 w-full min-w-0 bg-transparent py-0.5 text-sm text-white outline-none placeholder:text-white/75"
           />
         </div>
         {query.trim().length >= 2 && results !== null && (
-          <div className="absolute left-0 right-0 top-12 max-h-96 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-2xl">
+          <div className="absolute left-0 top-12 z-40 w-[min(22rem,calc(100vw-1.5rem))] max-h-96 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-2xl">
             {results.length === 0 ? (
               <p className="p-3 text-sm text-muted-foreground">
                 {loading ? 'Searching…' : 'No people found.'}
@@ -117,7 +117,7 @@ export function Header({
           <Settings size={16} />
         </button>
         {/* scrim chip: header sits over artwork in the feed */}
-        <span className="hidden rounded-full border border-white/15 bg-black/30 px-3 py-2 text-xs font-black text-white backdrop-blur min-[240px]:inline-block">
+        <span className="hidden rounded-full border border-white/15 bg-black/30 px-3 py-2 text-xs font-black text-white backdrop-blur md:inline-block">
           {roleLabel}
         </span>
       </div>

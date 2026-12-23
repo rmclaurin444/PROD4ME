@@ -64,7 +64,7 @@ export function Waveform({
   }
 
   return (
-    <div className="mt-4 flex items-center gap-3">
+    <div data-waveform className="mt-3 flex items-center gap-3 md:mt-4">
       {/* artwork overlay: stays white over the scrim in both modes */}
       <span className="shrink-0 text-[11px] font-bold tabular-nums text-white/60">
         {fmt(currentTime)}
@@ -81,7 +81,7 @@ export function Waveform({
         aria-valuenow={Math.round(progress * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
-        className={`relative flex h-10 min-w-6 flex-1 items-center gap-[2px] ${
+        className={`relative flex h-9 min-w-6 flex-1 items-center gap-px md:h-10 md:gap-0.5 ${
           disabled ? '' : 'cursor-pointer touch-none'
         }`}
       >
@@ -90,7 +90,7 @@ export function Waveform({
           return (
             <span
               key={i}
-              className={`min-w-[2px] flex-1 rounded-full ${
+              className={`min-w-0 flex-1 rounded-full ${
                 played ? 'bg-white' : 'bg-white/25'
               } ${disabled ? 'opacity-40' : ''}`}
               style={{ height: `${Math.max(8, v * 100)}%` }}

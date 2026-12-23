@@ -105,24 +105,31 @@ export function MobileNav({
   setView,
   isArtist,
   unread = 0,
-  isAdmin = false,
+  inline = false,
 }: {
   view: View
   setView: (v: View) => void
   isArtist: boolean
   unread?: number
-  /** Admin-only: renders the /dev panel link (same as the desktop sidebar). */
+  /** Admin-only: kept for call-site compatibility (desktop sidebar owns link). */
   isAdmin?: boolean
+  /** Feed view: sit in flex flow above the scroller instead of overlaying it. */
+  inline?: boolean
 }) {
   const nav = getNav(isArtist)
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-border bg-background/85 p-2 backdrop-blur sm:p-3 lg:hidden">
+    <div
+      className={`z-30 flex justify-around gap-0.5 border-t border-border bg-background/95 px-1 pt-1.5 backdrop-blur sm:px-3 lg:hidden ${
+        inline ? 'shrink-0' : 'fixed inset-x-0 bottom-0'
+      }`}
+      style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+    >
       {nav.map(([id, Icon, label]) => (
         <button
           key={id}
           onClick={() => setView(id)}
-          className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold"
+          className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0 text-[9px] font-bold tracking-tight min-[360px]:text-[10px]"
         >
           <span className="relative shrink-0">
             <Icon size={19} />
@@ -132,19 +139,11 @@ export function MobileNav({
               </span>
             )}
           </span>
-          <span className="max-w-full break-words text-center leading-[1.05]">{label}</span>
+          <span className="max-w-full whitespace-nowrap text-center leading-none">
+            {label}
+          </span>
         </button>
       ))}
-      <Link href="/studio" className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold">
-        <AudioLines size={19} className="shrink-0" />
-        <span className="max-w-full break-words text-center leading-[1.05]">Studio</span>
-      </Link>
-      {isAdmin && (
-        <Link href="/dev" className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold">
-          <FlaskConical size={19} className="shrink-0" />
-          <span className="max-w-full break-words text-center leading-[1.05]">Dev</span>
-        </Link>
-      )}
     </div>
   )
 }

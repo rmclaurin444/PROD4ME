@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { isAdmin } from '@/lib/admin'
-import { getBeats } from '@/lib/beats'
+import { getBeats, getOwnBeats } from '@/lib/beats'
 import { getProducerPlaylists } from '@/lib/playlists'
 import { getArtistLibrary } from '@/lib/licenses'
 import { publicUrl, BUCKET_ARTWORK, isMediaKey } from '@/lib/storage'
@@ -70,6 +70,7 @@ export default async function Page() {
       : 0
 
   const playlists = user.role === 'PRODUCER' ? await getProducerPlaylists(user.id) : []
+  const myBeats = user.role === 'PRODUCER' ? await getOwnBeats(user.id) : []
 
   // Prompt 13: own profile follow counts (producer profile header)
   const [followerCount, followingCount] = await Promise.all([
@@ -94,6 +95,7 @@ export default async function Page() {
         followingCount,
       }}
       beats={beats}
+      myBeats={myBeats}
       library={library}
       initialLiked={likedEvents.map(event => event.beatId)}
       initialSaved={savedEvents.map(event => event.beatId)}

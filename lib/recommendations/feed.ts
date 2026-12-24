@@ -62,6 +62,7 @@ function decodeCursor(cursor: string | null | undefined): string[] {
 function exclusionsWhere(userId: string, excludedIds: string[], since: Date) {
   return {
     producerId: { not: userId },
+    visibility: 'PUBLIC' as const,
     exclusiveSold: false,
     id: { notIn: excludedIds },
     events: {
@@ -131,6 +132,7 @@ async function similarityToVector(
     SELECT b.id, 1 - (b."tagVector" <=> ${vector}::vector) AS sim
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
+      AND b."visibility" = 'PUBLIC'
       AND b.id IN (${sqlIdList(ids)})`
   const map = new Map<string, number>()
   for (const row of rows) {
@@ -198,7 +200,10 @@ async function producerEventCounts(producerIds: string[]): Promise<Record<string
 
 async function fetchBeatRows(ids: string[]) {
   const rows = await prisma.beat.findMany({
-    where: { id: { in: ids } },
+    where: {
+      id: { in: ids },
+      visibility: 'PUBLIC',
+    },
     include: beatInclude,
   })
   return new Map(rows.map(row => [row.id, row]))
@@ -259,6 +264,7 @@ async function exploreBeats(
     SELECT b.id, b."producerId" AS "producerId"
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
+      AND b."visibility" = 'PUBLIC'
       AND b."producerId" <> ${userId}
       AND NOT b."exclusiveSold"
       AND b.id NOT IN (
@@ -338,6 +344,7 @@ export async function getFollowingPage(
   const rows = await prisma.beat.findMany({
     where: {
       producerId: { in: followedIds },
+      visibility: 'PUBLIC',
       exclusiveSold: false,
       ...(keyset
         ? {
@@ -455,6 +462,7 @@ export async function getFeedPage(
         SELECT b.id, 1 - (b."tagVector" <=> u."tasteVector") AS sim
         FROM "Beat" b CROSS JOIN "User" u
         WHERE u.id = ${userId} AND u."tasteVector" IS NOT NULL
+          AND b."visibility" = 'PUBLIC'
           AND b.id IN (${sqlIdList(ids)})`
       const simMap = new Map(simRows.map(row => [row.id, Number(row.sim)]))
 
@@ -667,6 +675,7 @@ export async function getFeedPage(
 function fallbackWhere(userId: string, excludedIds: string[]) {
   return {
     producerId: { not: userId },
+    visibility: 'PUBLIC' as const,
     exclusiveSold: false,
     id: { notIn: excludedIds },
     events: { none: { userId, type: 'NOT_INTERESTED' as const } },

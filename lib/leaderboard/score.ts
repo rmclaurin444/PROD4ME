@@ -71,6 +71,7 @@ function sharedCtes(weekStart: Date, weekEnd: Date, excludeDev: boolean) {
         AND u."createdAt" <= e."createdAt" - interval '24 hours'
         AND (NOT p.exclude_dev OR u."email" NOT LIKE 'dev-%')
         AND b."producerId" <> e."userId"
+        AND b."visibility" = 'PUBLIC'
     ),
     like_eligible AS (
       -- likes are NOT week-scoped: every LIKE event that still exists and was
@@ -85,6 +86,7 @@ function sharedCtes(weekStart: Date, weekEnd: Date, excludeDev: boolean) {
         AND u."createdAt" <= e."createdAt" - interval '24 hours'
         AND (NOT p.exclude_dev OR u."email" NOT LIKE 'dev-%')
         AND b."producerId" <> e."userId"
+        AND b."visibility" = 'PUBLIC'
     ),
     streams AS (
       -- one stream per user per beat per day (events themselves are capped
@@ -121,6 +123,7 @@ function sharedCtes(weekStart: Date, weekEnd: Date, excludeDev: boolean) {
         AND u."createdAt" <= l."createdAt" - interval '24 hours'
         AND (NOT p.exclude_dev OR u."email" NOT LIKE 'dev-%')
         AND l."artistId" <> (SELECT "producerId" FROM "Beat" WHERE "id" = l."beatId")
+        AND EXISTS (SELECT 1 FROM "Beat" b WHERE b."id" = l."beatId" AND b."visibility" = 'PUBLIC')
       GROUP BY l."beatId"
     ),
     scored_beats AS (
@@ -142,6 +145,7 @@ function sharedCtes(weekStart: Date, weekEnd: Date, excludeDev: boolean) {
       LEFT JOIN comments cm ON cm.beat_id = b.id
       LEFT JOIN shares sh ON sh.beat_id = b.id
       LEFT JOIN week_licenses wl ON wl.beat_id = b.id
+      WHERE b."visibility" = 'PUBLIC'
     )`
 }
 

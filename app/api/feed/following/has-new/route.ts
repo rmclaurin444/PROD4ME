@@ -28,6 +28,7 @@ export async function GET() {
   const newer = await prisma.beat.count({
     where: {
       producerId: { in: followed.map(row => row.followingId) },
+      visibility: 'PUBLIC',
       ...(seenAt ? { createdAt: { gt: seenAt } } : {}),
     },
   })

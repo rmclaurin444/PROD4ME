@@ -36,7 +36,7 @@ export async function followUser(followerId: string, followingId: string): Promi
   // recommendation signal: one FOLLOW_PRODUCER event on the producer's most
   // recent live beat (the event needs a beatId). No beat → no event.
   const latestBeat = await prisma.beat.findFirst({
-    where: { producerId: followingId, exclusiveSold: false },
+    where: { producerId: followingId, visibility: 'PUBLIC', exclusiveSold: false },
     orderBy: { createdAt: 'desc' },
     select: { id: true },
   })

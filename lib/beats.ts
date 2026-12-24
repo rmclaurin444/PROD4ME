@@ -6,6 +6,7 @@ import { acceptsPayments } from './payouts.ts'
 export const beatInclude = {
   producer: { select: { id: true, name: true, username: true, avatar: true, stripeAccountId: true, payoutsStatus: true } },
   tags: { select: { id: true, name: true, slug: true } },
+  playlist: { select: { id: true, visibility: true, artKey: true, artPreset: true } },
   _count: { select: { licenses: true } },
 }
 
@@ -33,6 +34,10 @@ export type ShapedBeat = {
   durationSec: number | null
   artUrl: string | null
   artPreset: string | null
+  /** Where the cover comes from: beat's own upload/preset, playlist fallback, or none. */
+  artSource: 'beat' | 'playlist' | 'none'
+  /** Owner-only PRIVATE beats stay out of discovery and public profiles. */
+  visibility: 'PUBLIC' | 'PRIVATE'
   peaks: number[] | null
   audioUrl: string
   /** Prompt 13: Following feed only — posted after the user's last visit */
@@ -70,6 +75,19 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
       : beat.producer.name.trim().slice(0, 2).toUpperCase()
   const avatar = avatarUrl ? initialsText : rawAvatar || initialsText
 
+  const inheritedCover = !beat.artKey && !beat.artPreset && !beat.artUrl
+  const fallbackPlaylistArt = inheritedCover ? beat.playlist?.artKey ?? null : null
+  const hasOwnArt = Boolean(beat.artKey || beat.artPreset || beat.artUrl)
+  const artUrl = beat.artKey
+    ? publicUrl(BUCKET_ARTWORK, beat.artKey)
+    : beat.artUrl ?? (fallbackPlaylistArt ? publicUrl(BUCKET_ARTWORK, fallbackPlaylistArt) : null)
+  const artPreset = beat.artPreset ?? (inheritedCover ? beat.playlist?.artPreset ?? null : null)
+  const artSource: ShapedBeat['artSource'] = hasOwnArt
+    ? 'beat'
+    : artUrl || artPreset
+      ? 'playlist'
+      : 'none'
+
   return {
     id: beat.id,
     title: beat.title,
@@ -90,8 +108,10 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
     shares: beat.shares,
     comments: beat.comments,
     durationSec: beat.durationSec,
-    artUrl: beat.artKey ? publicUrl(BUCKET_ARTWORK, beat.artKey) : beat.artUrl,
-    artPreset: beat.artPreset,
+    artUrl,
+    artPreset,
+    artSource,
+    visibility: beat.visibility,
     peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
     audioUrl: await presignDownload(BUCKET_AUDIO, beat.audioKey, 3600),
     producerAcceptsPayments: acceptsPayments(beat.producer),
@@ -103,24 +123,36 @@ export async function getBeat(id: string): Promise<ShapedBeat | null> {
   return beat ? shapeBeat(beat) : null
 }
 
+/** All of a producer's own beats, including PRIVATE ones (dashboard/profile). */
+export async function getOwnBeats(producerId: string): Promise<ShapedBeat[]> {
+  const beats = await prisma.beat.findMany({
+    where: { producerId },
+    include: beatInclude,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  })
+  return Promise.all(beats.map(beat => shapeBeat(beat)))
+}
+
 export async function getBeatsPage(
   offset = 0,
   limit = 10,
 ): Promise<{ beats: ShapedBeat[]; total: number }> {
   const [rows, total] = await Promise.all([
     prisma.beat.findMany({
+      where: { visibility: 'PUBLIC' },
       include: beatInclude,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: Math.max(0, offset),
       take: Math.max(1, limit),
     }),
-    prisma.beat.count(),
+    prisma.beat.count({ where: { visibility: 'PUBLIC' } }),
   ])
   return { beats: await Promise.all(rows.map(beat => shapeBeat(beat))), total }
 }
 
 export async function getBeats(take = 50, interestNames: string[] = []): Promise<ShapedBeat[]> {
   const beats = await prisma.beat.findMany({
+    where: { visibility: 'PUBLIC' },
     include: beatInclude,
     orderBy: { createdAt: 'desc' },
     take,

@@ -52,20 +52,27 @@ export async function GET() {
       const producer = byId.get(id)
       if (!producer) continue
       const latestBeat = await prisma.beat.findFirst({
-        where: { producerId: id },
+        where: { producerId: id, visibility: 'PUBLIC' },
         orderBy: { createdAt: 'desc' },
-        select: { artKey: true, artUrl: true, artPreset: true },
+        select: {
+          artKey: true,
+          artUrl: true,
+          artPreset: true,
+          playlist: { select: { artKey: true, artPreset: true } },
+        },
       })
+      const inheritedCover = latestBeat && !latestBeat.artKey && !latestBeat.artPreset && !latestBeat.artUrl
+      const coverKey = latestBeat
+        ? latestBeat.artKey ?? (inheritedCover ? latestBeat.playlist?.artKey ?? null : null)
+        : null
       out.push({
         id: producer.id,
         name: producer.name,
         username: producer.username,
         avatarUrl: avatarUrl(producer.avatar),
-        coverUrl: latestBeat
-          ? latestBeat.artKey
-            ? publicUrl(BUCKET_ARTWORK, latestBeat.artKey)
-            : latestBeat.artUrl
-          : null,
+        coverUrl: coverKey
+          ? publicUrl(BUCKET_ARTWORK, coverKey)
+          : latestBeat?.artUrl ?? null,
         isFollowing: followedSet.has(id),
       })
     }

@@ -60,7 +60,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     include: {
       sender: { select: { id: true } },
       beat: {
-        include: { producer: { select: { name: true } } },
+        include: {
+          producer: { select: { name: true } },
+          playlist: { select: { artKey: true, artPreset: true } },
+        },
       },
     },
   })
@@ -95,16 +98,23 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
       senderId: message.senderId,
       createdAt: message.createdAt.toISOString(),
       beat: message.beat
-        ? {
-            id: message.beat.id,
-            title: message.beat.title,
-            producer: message.beat.producer.name,
-            price: message.beat.price,
-            artUrl: message.beat.artKey
-              ? publicUrl(BUCKET_ARTWORK, message.beat.artKey)
-              : message.beat.artUrl,
-            artPreset: message.beat.artPreset,
-          }
+        ? (() => {
+            const inheritedCover =
+              !message.beat!.artKey && !message.beat!.artPreset && !message.beat!.artUrl
+            const fallback = inheritedCover ? message.beat!.playlist?.artKey ?? null : null
+            return {
+              id: message.beat!.id,
+              title: message.beat!.title,
+              producer: message.beat!.producer.name,
+              price: message.beat!.price,
+              artUrl: message.beat!.artKey
+                ? publicUrl(BUCKET_ARTWORK, message.beat!.artKey)
+                : message.beat!.artUrl ?? (fallback ? publicUrl(BUCKET_ARTWORK, fallback) : null),
+              artPreset:
+                message.beat!.artPreset ??
+                (inheritedCover ? message.beat!.playlist?.artPreset ?? null : null),
+            }
+          })()
         : null,
     })),
     hasMore,
@@ -148,10 +158,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     return bad('You are sending messages too quickly. Try again in a moment.', 429)
   }
 
-  let beat: { id: string } | null = null
+  let beat: { id: string; visibility: string } | null = null
   if (beatId) {
-    beat = await prisma.beat.findUnique({ where: { id: beatId }, select: { id: true } })
-    if (!beat) return bad('Beat not found', 404)
+    beat = await prisma.beat.findUnique({
+      where: { id: beatId },
+      select: { id: true, visibility: true },
+    })
+    if (!beat || beat.visibility === 'PRIVATE') return bad('Beat not found', 404)
   }
 
   const otherParticipant = await prisma.conversationParticipant.findFirst({

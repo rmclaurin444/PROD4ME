@@ -88,7 +88,6 @@ export function BulkUploadView() {
   // Prompt 19: live fee + minimum paid price for the earnings previews
   const fees = useProducerFees()
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const rowArtworkInputRef = useRef<HTMLInputElement>(null)
   const rowArtworkTargetRef = useRef<string | null>(null)
 
@@ -403,16 +402,27 @@ export function BulkUploadView() {
           )}
         </div>
         <div
-          onClick={() => !busy && fileInputRef.current?.click()}
           onDragOver={e => e.preventDefault()}
           onDrop={e => {
             e.preventDefault()
             if (!busy && e.dataTransfer.files?.length) addFiles(e.dataTransfer.files)
           }}
-          className={`mt-2 grid cursor-pointer place-items-center rounded-2xl border border-dashed p-8 transition ${
+          className={`relative mt-2 grid place-items-center rounded-2xl border border-dashed p-8 transition focus-within:ring-2 focus-within:ring-brand ${
             'border-border bg-surface hover:border-brand/50'
           }`}
         >
+          <input
+            type="file"
+            multiple
+            accept="audio/mpeg,audio/wav,audio/x-wav"
+            aria-label={`Upload audio files (up to ${MAX_FILES})`}
+            disabled={busy}
+            className="absolute inset-0 z-[1] size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            onChange={e => {
+              if (e.target.files?.length) addFiles(e.target.files)
+              e.target.value = ''
+            }}
+          />
           <div className="pointer-events-none text-center">
             <Upload className="mx-auto mb-2 text-brand" size={24} />
             <p className="text-sm font-bold">Drop audio files here</p>
@@ -420,17 +430,6 @@ export function BulkUploadView() {
               MP3, WAV, AIFF or FLAC · max 250MB each · up to {MAX_FILES} files
             </p>
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="audio/mpeg,audio/wav,audio/x-wav"
-            className="hidden"
-            onChange={e => {
-              if (e.target.files?.length) addFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
         </div>
         {fileErrors.length > 0 && (
           <div className="mt-2 rounded-xl border border-error/30 bg-error/10 p-3 text-xs font-semibold text-error">
@@ -480,7 +479,13 @@ export function BulkUploadView() {
                     max={MAX_PRICE_DOLLARS}
                     step="5"
                     value={sharedPrice}
-                    onChange={e => setSharedPrice(Number(e.target.value))}
+                    onChange={e => {
+                      const next = Number(e.target.value)
+                      setSharedPrice(next)
+                      setRows(prev =>
+                        prev.map(row => (row.status === 'done' ? row : { ...row, price: next }))
+                      )
+                    }}
                     className="mt-3 w-full accent-brand"
                     disabled={busy}
                   />
@@ -498,7 +503,13 @@ export function BulkUploadView() {
                     max={MAX_PRICE_DOLLARS}
                     step="0.01"
                     value={sharedExclusive}
-                    onChange={e => setSharedExclusive(e.target.value)}
+                    onChange={e => {
+                      const value = e.target.value
+                      setSharedExclusive(value)
+                      setRows(prev =>
+                        prev.map(row => (row.status === 'done' ? row : { ...row, exclusivePrice: value }))
+                      )
+                    }}
                     className="input mt-2"
                     placeholder="Optional — e.g. 299"
                     inputMode="decimal"
@@ -711,11 +722,15 @@ export function BulkUploadView() {
                 <button
                   onClick={applyPlaylistArtworkToAll}
                   disabled={busy}
+                  title="Clear every beat's custom artwork so they use the playlist cover"
                   className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
                 >
                   USE PLAYLIST ARTWORK
                 </button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Beats without their own artwork automatically use the playlist cover.
+              </p>
             </div>
             <Button
               onClick={() => void publish(false)}

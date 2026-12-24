@@ -17,6 +17,10 @@ export async function generateMetadata({ params }: BeatPageProps) {
   const { id } = await params
   const beat = await getBeat(id)
   if (!beat) return { title: 'Beat not found' }
+  if (beat.visibility === 'PRIVATE') {
+    const session = await auth()
+    if (session?.user?.id !== beat.producerId) return { title: 'Beat not found' }
+  }
   return {
     title: beat.title,
     description: `${beat.title} by @${beat.producer} — license options and preview.`,
@@ -29,6 +33,7 @@ export default async function BeatPage({ params }: BeatPageProps) {
   if (!beat) notFound()
 
   const session = await auth()
+  if (beat.visibility === 'PRIVATE' && session?.user?.id !== beat.producerId) notFound()
   const loggedIn = Boolean(session?.user?.id)
   const role = (session?.user as { role?: string } | undefined)?.role
   const isProducer = role === 'PRODUCER'

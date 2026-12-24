@@ -29,6 +29,8 @@ export function ProducerProfile({
   onOpenBeat,
   onUpload,
   onDeleteBeat,
+  onEditBeat,
+  onEditPlaylist,
   /** visitor mode (viewing someone else's profile): Follow/Message instead of Edit */
   isOwner = true,
   following = false,
@@ -56,6 +58,10 @@ export function ProducerProfile({
   onUpload?: () => void
   /** owner-only beat deletion (sold beats are refused server-side) */
   onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
+  /** owner-only beat details/artwork/audio/pricing/visibility editor */
+  onEditBeat?: (beat: ShapedBeat) => void
+  /** owner-only playlist editor */
+  onEditPlaylist?: (playlist: ShapedPlaylist) => void
   /** visitor mode flags */
   isOwner?: boolean
   following?: boolean
@@ -161,6 +167,7 @@ export function ProducerProfile({
               onOpenBeat={beatId => onOpenBeat?.(beatId)}
               inPlaylistIds={inPlaylistIds}
               onDeleteBeat={onDeleteBeat}
+              onEditBeat={onEditBeat}
               emptyState={
                 isOwner ? (
                   <div className="rounded-3xl border border-dashed border-border py-16 text-center">
@@ -204,7 +211,7 @@ export function ProducerProfile({
                     aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 text-left"
                   >
-                    {playlist.artUrl ? (
+                    {playlist.artUrl || playlist.artPreset ? (
                       <BeatCover
                         artUrl={playlist.artUrl}
                         artPreset={playlist.artPreset}
@@ -217,7 +224,14 @@ export function ProducerProfile({
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-black">{playlist.title}</p>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="truncate font-black">{playlist.title}</p>
+                        {playlist.visibility === 'PRIVATE' && (
+                          <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">
+                            Private
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         {playlist.beats.length} beat{playlist.beats.length === 1 ? '' : 's'}
                         {playlist.description ? ` · ${playlist.description}` : ''}
@@ -227,6 +241,15 @@ export function ProducerProfile({
                       {isOpen ? 'HIDE' : 'OPEN'}
                     </span>
                   </button>
+                  {isOwner && onEditPlaylist && (
+                    <button
+                      onClick={() => onEditPlaylist(playlist)}
+                      aria-label={`Edit playlist ${playlist.title}`}
+                      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2 text-[10px] font-black hover:bg-surface-2"
+                    >
+                      <Pencil size={12} /> EDIT PLAYLIST
+                    </button>
+                  )}
 
                   {isOpen && (
                     <div className="mt-3 flex flex-col gap-2">
@@ -257,6 +280,7 @@ export function ProducerProfile({
                               {beat.exclusivePriceCents !== null && !beat.exclusiveSold && (
                                 <> · Exclusive {formatMoney(beat.exclusivePriceCents)}</>
                               )}
+                              {beat.visibility === 'PRIVATE' && ' · Private'}
                             </p>
                           </div>
                           <button

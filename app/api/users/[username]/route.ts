@@ -34,18 +34,19 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
     return NextResponse.json({ error: 'User not found' }, { status: 404 })
   }
 
+  const isSelf = verified.userId === user.id
   const [isFollowing, beats, playlists] = await Promise.all([
     prisma.follow.findUnique({
       where: { followerId_followingId: { followerId: verified.userId, followingId: user.id } },
       select: { followerId: true },
     }),
     prisma.beat.findMany({
-      where: { producerId: user.id },
+      where: { producerId: user.id, ...(isSelf ? {} : { visibility: 'PUBLIC' }) },
       include: beatInclude,
       orderBy: { createdAt: 'desc' },
       take: 50,
     }),
-    user.role === 'PRODUCER' ? getProducerPlaylists(user.id) : Promise.resolve([]),
+    user.role === 'PRODUCER' ? getProducerPlaylists(user.id, isSelf) : Promise.resolve([]),
   ])
 
   return NextResponse.json({

@@ -28,7 +28,7 @@ export default async function ExplorePage() {
     const top = score.beats.slice(0, 10)
     const rows = top.length
       ? await prisma.beat.findMany({
-          where: { id: { in: top.map(entry => entry.beatId) } },
+          where: { id: { in: top.map(entry => entry.beatId) }, visibility: 'PUBLIC' },
           select: { id: true, title: true, producer: { select: { username: true } } },
         })
       : []

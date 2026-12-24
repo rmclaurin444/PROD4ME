@@ -143,7 +143,10 @@ export async function GET(request: Request) {
     if (kind === 'BEAT') {
       const beatIds = rows.map(row => row.beatId).filter((id): id is string => id !== null)
       const beatRows = beatIds.length
-        ? await prisma.beat.findMany({ where: { id: { in: beatIds } }, include: beatInclude })
+        ? await prisma.beat.findMany({
+            where: { id: { in: beatIds }, visibility: 'PUBLIC' },
+            include: beatInclude,
+          })
         : []
       const shaped = new Map<string, ShapedBeat>()
       for (const row of beatRows) shaped.set(row.id, await shapeBeat(row))

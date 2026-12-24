@@ -77,10 +77,10 @@ export async function POST(request: Request) {
 
   const beat = await prisma.beat.findUnique({
     where: { id: beatId },
-    select: { id: true, producerId: true },
+    select: { id: true, producerId: true, visibility: true },
   })
 
-  if (!beat) {
+  if (!beat || beat.visibility === 'PRIVATE') {
     return NextResponse.json({ error: 'Beat not found' }, { status: 400 })
   }
 

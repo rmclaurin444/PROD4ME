@@ -72,7 +72,7 @@ export async function POST(request: Request) {
   }
 
   const beat = await prisma.beat.findUnique({ include: beatInclude, where: { id: beatId } })
-  if (!beat) return bad('Beat not found', 404)
+  if (!beat || beat.visibility === 'PRIVATE') return bad('Beat not found', 404)
   if (beat.producerId === session.user.id) {
     return bad('You cannot make offers on your own beat', 403)
   }

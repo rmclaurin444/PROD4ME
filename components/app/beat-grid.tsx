@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ListMusic, Play } from 'lucide-react'
+import { ListMusic, Pencil, Play, Trash2 } from 'lucide-react'
 import { formatCount } from '@/components/app/data'
 import type { ShapedBeat } from '@/lib/beats'
 import { BeatCover } from './beat-cover'
@@ -23,12 +23,14 @@ export function BeatGrid({
   inPlaylistIds,
   emptyState,
   onDeleteBeat,
+  onEditBeat,
 }: {
   beats: ShapedBeat[]
   onOpenBeat: (beatId: string) => void
   inPlaylistIds?: Set<string>
   emptyState?: React.ReactNode
   onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
+  onEditBeat?: (beat: ShapedBeat) => void
 }) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -74,6 +76,11 @@ export function BeatGrid({
                 Exclusive sold
               </span>
             )}
+            {beat.visibility === 'PRIVATE' && (
+              <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] font-black text-white backdrop-blur">
+                Private
+              </span>
+            )}
             {inPlaylistIds?.has(beat.id) && (
               <span
                 title="In a playlist"
@@ -84,25 +91,47 @@ export function BeatGrid({
             )}
           </div>
 
-          {/* owner delete — persistent, always visible */}
-          {onDeleteBeat && (
-            <button
-              onClick={async e => {
-                e.stopPropagation()
-                if (!window.confirm(`Delete "${beat.title}" permanently? This also removes its audio and artwork from storage.`)) return
-                setDeletingId(beat.id)
-                try {
-                  await onDeleteBeat(beat)
-                } finally {
-                  setDeletingId(null)
-                }
-              }}
-              disabled={deletingId === beat.id}
-              aria-label={`Delete ${beat.title}`}
-              className="absolute left-1 top-1 z-10 inline-flex min-h-6 min-w-6 max-w-[calc(100%-0.5rem)] items-center justify-center truncate rounded-md bg-black/60 px-1 py-0.5 text-[8px] font-black text-white backdrop-blur transition hover:text-error disabled:opacity-50 sm:px-2 sm:py-1 sm:text-[9px]"
-            >
-              {deletingId === beat.id ? 'deleting…' : 'delete'}
-            </button>
+          {/* owner edit/delete — persistent, always visible */}
+          {(onEditBeat || onDeleteBeat) && (
+            <div className="absolute left-1 top-1 z-10 flex max-w-[calc(100%-0.5rem)] flex-wrap gap-1">
+              {onEditBeat && (
+                <button
+                  onClick={e => {
+                    e.stopPropagation()
+                    onEditBeat(beat)
+                  }}
+                  aria-label={`Edit ${beat.title}`}
+                  title="Edit beat"
+                  className="inline-flex size-6 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur transition hover:text-brand disabled:opacity-50"
+                >
+                  <Pencil size={11} />
+                </button>
+              )}
+              {onDeleteBeat && (
+                <button
+                  onClick={async e => {
+                    e.stopPropagation()
+                    if (!window.confirm(`Delete "${beat.title}" permanently? This also removes its audio and artwork from storage.`)) return
+                    setDeletingId(beat.id)
+                    try {
+                      await onDeleteBeat(beat)
+                    } finally {
+                      setDeletingId(null)
+                    }
+                  }}
+                  disabled={deletingId === beat.id}
+                  aria-label={`Delete ${beat.title}`}
+                  title="Delete beat"
+                  className="inline-flex size-6 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur transition hover:text-error disabled:opacity-50"
+                >
+                  {deletingId === beat.id ? (
+                    <span className="text-[8px] font-black">…</span>
+                  ) : (
+                    <Trash2 size={11} />
+                  )}
+                </button>
+              )}
+            </div>
           )}
         </div>
       ))}

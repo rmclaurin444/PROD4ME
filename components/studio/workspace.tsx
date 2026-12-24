@@ -437,6 +437,8 @@ export function Workspace({
       durationSec: beat.durationSec,
       artUrl: null,
       artPreset: null,
+      artSource: 'none',
+      visibility: 'PUBLIC',
       peaks: null,
       audioUrl: beat.previewAudioUrl,
     }

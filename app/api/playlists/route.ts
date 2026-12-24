@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
-import { BUCKET_ARTWORK, publicUrl } from '@/lib/storage'
+import { BUCKET_ARTWORK, keyBelongsTo, objectExists, publicUrl } from '@/lib/storage'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -35,12 +35,14 @@ export async function GET() {
       description: playlist.description,
       artUrl: playlist.artKey ? publicUrl(BUCKET_ARTWORK, playlist.artKey) : null,
       artPreset: playlist.artPreset,
+      visibility: playlist.visibility,
       beats: playlist.beats.map(beat => ({
         id: beat.id,
         title: beat.title,
         price: beat.price,
         exclusivePriceCents: beat.exclusivePriceCents,
         exclusiveSold: beat.exclusiveSold,
+        visibility: beat.visibility,
         playlistPosition: beat.playlistPosition,
       })),
     }))
@@ -55,7 +57,13 @@ export async function POST(request: Request) {
   if (!session?.user?.id) return bad('Unauthorized', 401)
   if (session.user.role !== 'PRODUCER') return bad('Only producers can create playlists', 403)
 
-  let body: { title?: string; description?: string; artKey?: string | null; artPreset?: string | null }
+  let body: {
+    title?: string
+    description?: string
+    artKey?: string | null
+    artPreset?: string | null
+    visibility?: string
+  }
   try {
     body = await request.json()
   } catch {
@@ -66,14 +74,32 @@ export async function POST(request: Request) {
   if (!title) return bad('Playlist title is required')
   if (title.length > 80) return bad('Playlist title is too long (max 80 characters)')
   if ((body.description ?? '').length > 280) return bad('Description is too long (max 280 characters)')
+  const ARTWORK_PRESETS = new Set(['acid', 'ember', 'neon', 'violet', 'mono', 'sunset'])
+  const visibility = body.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'
+  if (body.visibility !== undefined && body.visibility !== 'PUBLIC' && body.visibility !== 'PRIVATE') {
+    return bad('Visibility must be PUBLIC or PRIVATE')
+  }
+  let artKey: string | null = body.artKey ?? null
+  let artPreset: string | null = body.artPreset ?? null
+  if (artKey) {
+    if (!keyBelongsTo(artKey, 'artwork', session.user.id)) return bad('Invalid artwork key')
+    if (!(await objectExists(BUCKET_ARTWORK, artKey))) {
+      return bad('Artwork upload not found — upload the file again')
+    }
+    artPreset = null
+  } else if (artPreset) {
+    if (!ARTWORK_PRESETS.has(artPreset)) return bad('Unknown artwork preset')
+    artKey = null
+  }
 
   const playlist = await prisma.playlist.create({
     data: {
       producerId: session.user.id,
       title,
       description: body.description?.trim() || null,
-      artKey: body.artKey ?? null,
-      artPreset: body.artPreset ?? null,
+      artKey,
+      artPreset,
+      visibility,
     },
   })
 

@@ -96,6 +96,7 @@ export async function getCandidates(
            1 - (b."tagVector" <=> ${taste}::vector) AS sim
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
+      AND b."visibility" = 'PUBLIC'
       AND b."producerId" <> ${userId}
       AND NOT b."exclusiveSold"
       AND b.id NOT IN (
@@ -236,7 +237,7 @@ export async function rankCandidates(
   if (candidates.length === 0) return []
 
   const beats = await prisma.beat.findMany({
-    where: { id: { in: candidates.map(candidate => candidate.beatId) } },
+    where: { id: { in: candidates.map(candidate => candidate.beatId) }, visibility: 'PUBLIC' },
     select: {
       id: true,
       title: true,

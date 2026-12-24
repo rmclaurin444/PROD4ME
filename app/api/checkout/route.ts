@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       return bad('Choose a license type')
     }
     const beat = await prisma.beat.findUnique({ where: { id: body.beatId } })
-    if (!beat) return bad('Beat not found', 404)
+    if (!beat || beat.visibility === 'PRIVATE') return bad('Beat not found', 404)
     if (beat.producerId === session.user.id) return bad('You cannot purchase your own beat', 403)
 
     // double-sale protection at checkout creation

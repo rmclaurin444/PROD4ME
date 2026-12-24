@@ -15,7 +15,8 @@ import { InboxView, UserProfile, type InboxTab } from '@/components/app/inbox'
 import { FollowListModal } from '@/components/app/follow-list-modal'
 import { Comments, PostTrack } from '@/components/app/modals'
 import { PurchaseModal, type PurchaseMode } from '@/components/app/purchase-modal'
-import { PriceEditor } from '@/components/app/price-editor'
+import { BeatEditor } from '@/components/app/beat-editor'
+import { PlaylistEditor } from '@/components/app/playlist-editor'
 import { EditProfile } from '@/components/app/edit-profile'
 import { resolveTheme, getInitials } from '@/components/app/data'
 import type { SearchedUser } from '@/components/app/messages/user-search'
@@ -82,6 +83,7 @@ type ProfileUser = {
 export function AppShell({
   user,
   beats,
+  myBeats: myBeatsProp,
   library,
   initialLiked = [],
   initialSaved = [],
@@ -94,6 +96,8 @@ export function AppShell({
 }: {
   user: SessionUser
   beats: ShapedBeat[]
+  /** All of the producer's own beats, including PRIVATE ones (dashboard/profile). */
+  myBeats?: ShapedBeat[]
   library: ShapedLicense[]
   /** Persisted LIKE/SAVE beat ids for this user (rehydrated from events). */
   initialLiked?: string[]
@@ -212,6 +216,7 @@ export function AppShell({
   const [purchase, setPurchase] = useState<{ mode: PurchaseMode } | null>(null)
   const [libraryState, setLibraryState] = useState<ShapedLicense[]>(library)
   const [editPriceBeat, setEditPriceBeat] = useState<ShapedBeat | null>(null)
+  const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentError, setCommentError] = useState('')
@@ -989,8 +994,8 @@ export function AppShell({
   )
 
   const myBeats = useMemo(
-    () => beats.filter(b => b.producerId === user.id),
-    [beats, user.id]
+    () => myBeatsProp ?? beats.filter(b => b.producerId === user.id),
+    [myBeatsProp, beats, user.id]
   )
 
   const handleShare = (targetBeatId: string, isOwn: boolean) => {
@@ -1724,6 +1729,7 @@ export function AppShell({
                     onOffersFilterChange={setOffersFilter}
                     playlists={playlists}
                     onEditPrice={b => setEditPriceBeat(b)}
+                    onEditPlaylist={p => setEditingPlaylist(p)}
                     onDeleteBeat={async b => {
                       const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
                       const data = await res.json().catch(() => ({}))
@@ -1897,6 +1903,8 @@ export function AppShell({
                   // beats come from the server component — refresh re-syncs
                   router.refresh()
                 }}
+                onEditBeat={b => setEditPriceBeat(b)}
+                onEditPlaylist={p => setEditingPlaylist(p)}
                 playlists={playlists}
                 followerCount={user.followerCount ?? 0}
                 followingCount={user.followingCount ?? 0}
@@ -1941,13 +1949,22 @@ export function AppShell({
           )}
 
           {editPriceBeat && (
-            <PriceEditor
+            <BeatEditor
               beat={editPriceBeat}
               onClose={() => setEditPriceBeat(null)}
               onSaved={() => {
                 setEditPriceBeat(null)
                 router.refresh()
               }}
+            />
+          )}
+
+          {editingPlaylist && (
+            <PlaylistEditor
+              playlist={editingPlaylist}
+              allBeats={myBeats}
+              onClose={() => setEditingPlaylist(null)}
+              onChanged={() => router.refresh()}
             />
           )}
 

@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const title = params.get('title')
   if (title) {
-    const beat = await prisma.beat.findFirst({ where: { title }, include: beatInclude })
+    const beat = await prisma.beat.findFirst({ where: { title, visibility: 'PUBLIC' }, include: beatInclude })
     return NextResponse.json({ beats: beat ? [await shapeBeat(beat)] : [] })
   }
   if (params.has('offset') || params.has('limit')) {
@@ -73,6 +73,7 @@ export async function POST(request: Request) {
     durationSec?: number | null
     playlistId?: string | null
     playlistPosition?: number | null
+    visibility?: string
   }
 
   try {
@@ -82,6 +83,11 @@ export async function POST(request: Request) {
   }
 
   const { title, bpm, musicalKey, price, tags, audioKey, artKey, artPreset, peaks, durationSec } = body
+
+  const visibility = body.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'
+  if (body.visibility !== undefined && body.visibility !== 'PUBLIC' && body.visibility !== 'PRIVATE') {
+    return NextResponse.json({ error: 'Visibility must be PUBLIC or PRIVATE' }, { status: 400 })
+  }
 
   if (!title || title.trim().length === 0) {
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })
@@ -213,6 +219,7 @@ export async function POST(request: Request) {
         artKey: artKey ?? null,
         artUrl: null,
         artPreset: artPreset ?? null,
+        visibility,
         peaks: isValidPeaks(peaks) ? peaks : Prisma.JsonNull,
         durationSec: typeof durationSec === 'number' ? durationSec : null,
         playlistId,

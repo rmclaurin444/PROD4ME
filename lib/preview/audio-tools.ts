@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PREVIEW_FADE_SECONDS, PREVIEW_MAX_SECONDS, PREVIEW_SAMPLE_RATE } from './config.ts'
+import { PREVIEW_AAC_BITRATE, PREVIEW_SAMPLE_RATE } from './config.ts'
 
 /**
  * Small server-only media helpers. Preview builds and per-session marking run
@@ -86,37 +86,19 @@ export async function probeDurationSec(file: string): Promise<number> {
   return value
 }
 
-/**
- * Trim a master to at most 60s starting at `startSec`, decode to 16-bit WAV,
- * and apply a short fade-out at the cut so the loop point does not click.
- */
-export async function trimToPreviewWav(options: {
+/** Decode the full master to canonical 16-bit stereo PCM WAV (no trim/fade). */
+export async function decodeFullPreviewWav(options: {
   input: string
   outputWav: string
-  startSec: number
-}): Promise<{ clipSec: number; sourceDurationSec: number }> {
+}): Promise<{ sourceDurationSec: number }> {
   const sourceDurationSec = await probeDurationSec(options.input)
-  const startSec = Math.max(0, Math.min(options.startSec, sourceDurationSec - 0.1))
-  if (sourceDurationSec - startSec < 0.5) {
-    throw new Error(
-      `Preview start ${options.startSec}s is past the audio duration (${sourceDurationSec.toFixed(1)}s)`
-    )
-  }
-  const clipSec = Math.min(PREVIEW_MAX_SECONDS, sourceDurationSec - startSec)
-  const fadeSec = Math.min(PREVIEW_FADE_SECONDS, clipSec / 4)
-  const fadeStart = Math.max(0, clipSec - fadeSec)
-
   await runBinary(FFMPEG, [
     '-y',
     '-hide_banner',
     '-loglevel',
     'error',
-    '-ss',
-    String(startSec),
     '-i',
     options.input,
-    '-t',
-    String(clipSec),
     '-vn',
     '-map_metadata',
     '-1',
@@ -126,11 +108,9 @@ export async function trimToPreviewWav(options: {
     String(PREVIEW_SAMPLE_RATE),
     '-c:a',
     'pcm_s16le',
-    '-af',
-    `afade=t=out:st=${fadeStart.toFixed(3)}:d=${fadeSec.toFixed(3)}`,
     options.outputWav,
   ])
-  return { clipSec, sourceDurationSec }
+  return { sourceDurationSec }
 }
 
 /** Lossless compressed base preview (private R2 object, never served directly). */
@@ -174,7 +154,7 @@ export async function decodeToWav(input: string, outputWav: string): Promise<voi
   ])
 }
 
-/** Encode a watermarked WAV as 128 kbps AAC-LC stereo M4A, metadata stripped. */
+/** Encode a watermarked WAV as full-length AAC-LC stereo M4A, metadata stripped. */
 export async function encodePreviewM4a(inputWav: string, outputM4a: string): Promise<void> {
   await runBinary(FFMPEG, [
     '-y',
@@ -193,7 +173,7 @@ export async function encodePreviewM4a(inputWav: string, outputM4a: string): Pro
     '-c:a',
     'aac',
     '-b:a',
-    '128k',
+    PREVIEW_AAC_BITRATE,
     '-movflags',
     '+faststart',
     '-f',
@@ -202,26 +182,9 @@ export async function encodePreviewM4a(inputWav: string, outputM4a: string): Pro
   ])
 }
 
-export async function decodeMonoPcm16(input: string): Promise<Buffer> {
-  const { stdout } = await runBinary(FFMPEG, [
-    '-v',
-    'error',
-    '-i',
-    input,
-    '-f',
-    's16le',
-    '-ac',
-    '1',
-    '-ar',
-    String(PREVIEW_SAMPLE_RATE),
-    'pipe:1',
-  ])
-  return stdout
-}
-
 /**
  * Compute the 128 waveform bars directly from the canonical 16-bit PCM WAV
- * produced by trimToPreviewWav — avoids a second ffmpeg decode process.
+ * produced by decodeFullPreviewWav — avoids a second ffmpeg decode process.
  */
 export function computePeaksFromWavBuffer(wav: Buffer, bars = 128): number[] {
   if (

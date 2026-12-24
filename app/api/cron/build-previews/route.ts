@@ -5,8 +5,8 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 /**
- * Cron: build 60s preview derivatives for uploaded beats. Protected with
- * `Authorization: Bearer ${CRON_SECRET}`. Run every few minutes (Railway cron).
+ * Cron: build full-length preview derivatives + pinned slot 0 for uploaded beats.
+ * Protected with `Authorization: Bearer ${CRON_SECRET}`. Run every few minutes.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET

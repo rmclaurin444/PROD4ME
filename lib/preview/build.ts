@@ -1,18 +1,20 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { prisma } from '../prisma.ts'
-import { BUCKET_AUDIO, getObjectBytes, putObject } from '../storage.ts'
+import { BUCKET_AUDIO, deleteObject, getObjectBytes, putObject } from '../storage.ts'
 import {
   computePeaksFromWavBuffer,
-  trimToPreviewWav,
+  decodeFullPreviewWav,
   wavToFlac,
   withMediaTempDir,
 } from './audio-tools.ts'
 import { clearBeatPlaybackArtifacts } from './artifacts.ts'
 import { PREVIEW_PREFIX } from './config.ts'
+import { ensurePreviewVariant } from './variants.ts'
 
 export function previewBaseKey(producerId: string, beatId: string): string {
-  return `${PREVIEW_PREFIX}/${producerId}/${beatId}/base.flac`
+  // Versioned `full/` namespace keeps pre-staged renders separate from old 60s keys.
+  return `${PREVIEW_PREFIX}/${producerId}/${beatId}/full/base.flac`
 }
 
 function audioExt(key: string): string {
@@ -23,22 +25,23 @@ function audioExt(key: string): string {
 export type BuildPreviewResult = {
   beatId: string
   previewKey: string
-  clipSec: number
   sourceDurationSec: number
   peaks: number[]
 }
 
 /**
- * Build the private 60s FLAC preview from the master in R2. The master is only
- * read server-side; it is never exposed by a feed URL. On any failure the beat
- * is marked FAILED and previewKey is cleared (no master fallback).
+ * Build the private full-length FLAC base from the master in R2, then render
+ * the pinned slot 0 watermarked variant BEFORE marking the beat READY. A beat
+ * is only playable once slot 0 exists, so listeners never wait for audiowmark.
+ * On any failure the beat is marked FAILED and previewKey is cleared.
  */
 export async function buildPreviewForBeat(beatId: string): Promise<BuildPreviewResult> {
   const beat = await prisma.beat.findUnique({
     where: { id: beatId },
-    select: { id: true, producerId: true, audioKey: true, previewStartSec: true },
+    select: { id: true, producerId: true, audioKey: true, previewKey: true },
   })
   if (!beat) throw new Error(`Beat ${beatId} not found`)
+  const oldPreviewKey = beat.previewKey
 
   try {
     const master = await getObjectBytes(BUCKET_AUDIO, beat.audioKey)
@@ -50,20 +53,30 @@ export async function buildPreviewForBeat(beatId: string): Promise<BuildPreviewR
       const flac = join(dir, 'preview.flac')
       await writeFile(input, master)
 
-      const { clipSec, sourceDurationSec } = await trimToPreviewWav({
+      const { sourceDurationSec } = await decodeFullPreviewWav({
         input,
         outputWav: wav,
-        startSec: beat.previewStartSec,
       })
       await wavToFlac(wav, flac)
       const peaks = computePeaksFromWavBuffer(await readFile(wav))
       const flacBytes = await readFile(flac)
       await putObject(BUCKET_AUDIO, key, flacBytes, 'audio/flac')
-      return { clipSec, sourceDurationSec, peaks }
+      return { sourceDurationSec, peaks }
     })
 
-    // Old session renders contain stale audio and must not be served again.
+    // Old session renders/variants contain stale audio and must not be served.
     await clearBeatPlaybackArtifacts(beat.id)
+
+    // Pre-render pinned slot 0 before publishing READY — zero listener wait.
+    await ensurePreviewVariant({
+      beat: {
+        id: beat.id,
+        producerId: beat.producerId,
+        previewKey: key,
+        previewStatus: 'READY',
+      },
+      slot: 0,
+    })
 
     await prisma.beat.update({
       where: { id: beat.id },
@@ -75,6 +88,12 @@ export async function buildPreviewForBeat(beatId: string): Promise<BuildPreviewR
         peaks: result.peaks,
       },
     })
+
+    if (oldPreviewKey && oldPreviewKey !== key) {
+      await deleteObject({ bucket: BUCKET_AUDIO, key: oldPreviewKey }).catch(error =>
+        console.warn(`Could not delete old preview ${oldPreviewKey}:`, error)
+      )
+    }
 
     return { beatId: beat.id, previewKey: key, ...result }
   } catch (error) {

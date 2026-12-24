@@ -41,10 +41,9 @@ export type ShapedBeat = {
   /** Owner-only PRIVATE beats stay out of discovery and public profiles. */
   visibility: 'PUBLIC' | 'PRIVATE'
   peaks: number[] | null
-  /** Only a watermarked preview URL; empty until the 60s derivative is ready. */
+  /** Only a watermarked full-length feed URL; empty until the derivative is ready. */
   audioUrl: string
   previewStatus: PreviewStatusValue
-  previewStartSec: number
   /** Prompt 13: Following feed only — posted after the user's last visit */
   isNew?: boolean
   /** Prompt 17: false when the producer's payouts aren't active yet, so paid
@@ -120,7 +119,6 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
     peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
     audioUrl: previewAudioUrl(beat.id, beat.previewStatus as PreviewStatusValue, beat.previewKey),
     previewStatus: beat.previewStatus as PreviewStatusValue,
-    previewStartSec: beat.previewStartSec,
     producerAcceptsPayments: acceptsPayments(beat.producer),
   }
 }

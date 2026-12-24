@@ -11,7 +11,8 @@ This guide takes PROD4ME from a GitHub repo to a running site on Railway. It ass
 | Audio bucket, Artwork bucket | Private S3-compatible storage (Railway Buckets) |
 | `cron-expire-offers` | Hourly job: expires offers, cleans up rate limits + expired playback data |
 | `cron-leaderboard` | Weekly job: saves last week's leaderboard |
-| `cron-build-previews` | Every few minutes: builds 60s watermarked feed previews (see `docs/preview-protection.md`) |
+| `cron-build-previews` | Every few minutes: builds full-length watermarked feed previews + pinned slot 0 (see `docs/preview-protection.md`) |
+| `cron-warm-variants` | Every minute: warms cold watermark variant slots at concurrency 2 |
 | `email-validator` | Private email-address checker used at signup (no public URL) |
 | `freeresend`, `freeresend-db` | Optional: self-hosted email through Amazon SES (step 5c, private) |
 

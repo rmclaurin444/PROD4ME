@@ -1,5 +1,5 @@
 /**
- * Backfill / rebuild 60s previews for existing beats.
+ * Backfill / rebuild full-length watermarked previews + slot 0 for existing beats.
  *
  *   node --env-file=.env scripts/build-previews.ts --all --concurrency 4
  *   node --env-file=.env scripts/build-previews.ts --all --retry-failed --limit 50
@@ -63,7 +63,7 @@ async function main() {
         const result = await buildPreviewForBeat(id)
         built++
         console.log(
-          `ok ${id} clip=${result.clipSec.toFixed(1)}s source=${result.sourceDurationSec.toFixed(1)}s key=${result.previewKey}`
+          `ok ${id} duration=${result.sourceDurationSec.toFixed(1)}s key=${result.previewKey}`
         )
       } catch (error) {
         failed++

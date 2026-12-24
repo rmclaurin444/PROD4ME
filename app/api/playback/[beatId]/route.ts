@@ -35,7 +35,8 @@ function attachCookie(response: NextResponse, token: string | null) {
  *
  * The only feed audio endpoint. Resolves/creates a signed playback session
  * (HttpOnly cookie), records access, then redirects to a short-lived URL for
- * that session's inaudibly watermarked 60s render. The master audio key is
+ * that session's cached full-length inaudibly watermarked render. The master
+ * audio key is
  * never exposed. Guaranteed no fallback to the master when preview is missing.
  */
 export async function GET(request: NextRequest, ctx: { params: Promise<{ beatId: string }> }) {

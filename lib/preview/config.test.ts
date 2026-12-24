@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isValidPreviewStart,
-  normalizePreviewStart,
   previewAudioUrl,
-  PREVIEW_MAX_SECONDS,
-  PREVIEW_START_MAX_SECONDS,
+  PREVIEW_AAC_BITRATE,
 } from './config.ts'
 import { computePeaksFromPcm16, computePeaksFromWavBuffer } from './audio-tools.ts'
 import { isValidWatermarkPayload } from './watermark.ts'
@@ -24,20 +21,8 @@ describe('preview config', () => {
     expect(previewAudioUrl('b1', 'READY', null)).toBe('')
   })
 
-  it('validates and bounds preview start seconds', () => {
-    expect(isValidPreviewStart(0)).toBe(true)
-    expect(isValidPreviewStart(42)).toBe(true)
-    expect(isValidPreviewStart(PREVIEW_START_MAX_SECONDS)).toBe(true)
-    expect(isValidPreviewStart(PREVIEW_START_MAX_SECONDS + 1)).toBe(false)
-    expect(isValidPreviewStart(-1)).toBe(false)
-    expect(isValidPreviewStart(1.5)).toBe(false)
-    expect(isValidPreviewStart('12')).toBe(false)
-
-    expect(normalizePreviewStart(-5)).toBe(0)
-    expect(normalizePreviewStart(12.9)).toBe(12)
-    expect(normalizePreviewStart(999999)).toBe(PREVIEW_START_MAX_SECONDS)
-    expect(normalizePreviewStart('nope')).toBe(0)
-    expect(PREVIEW_MAX_SECONDS).toBe(60)
+  it('uses full-length 160 kbps AAC', () => {
+    expect(PREVIEW_AAC_BITRATE).toBe('160k')
   })
 
   it('marks only a 32-hex 128-bit payload as valid', () => {
@@ -111,7 +96,7 @@ describe('preview variant cache keys', () => {
     expect(previewVariantPayload('beat-1', 3)).toBe(payload)
     expect(previewVariantPayload('beat-1', 4)).not.toBe(payload)
     expect(previewVariantObjectKey('user-1', 'beat-1', 3)).toContain(
-      '/beat-1/variants/3.m4a'
+      '/beat-1/full/variants/3.m4a'
     )
   })
 })

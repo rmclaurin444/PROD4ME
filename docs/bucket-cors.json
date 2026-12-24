@@ -1,7 +1,13 @@
 {
   "CORSRules": [
     {
-      "AllowedOrigins": ["https://prod4me.com", "http://localhost:3000"],
+      "AllowedOrigins": [
+        "https://prod4me.studio",
+        "https://www.prod4me.studio",
+        "https://prod4me.com",
+        "http://localhost:3000",
+        "http://localhost:3100"
+      ],
       "AllowedMethods": ["PUT", "GET", "HEAD"],
       "AllowedHeaders": ["*"],
       "ExposeHeaders": ["ETag"],

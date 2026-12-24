@@ -277,10 +277,12 @@ export function Feed({
     const attempt = ++playbackAttemptRef.current
     const isCurrent = (cancelled = false) => !cancelled && attempt === playbackAttemptRef.current
     setAudioPlaying(false)
+    const knownDuration =
+      a && Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 0
     setAudioFailed(!beat.audioUrl || Boolean(a?.error))
     setBeatMenuOpen(false)
     setCurrentTime(0)
-    setDuration(0)
+    setDuration(knownDuration)
     firedListen.current = false
     firedPlay50.current = false
     firedPlayComplete.current = false
@@ -297,32 +299,15 @@ export function Feed({
 
     let cancelled = false
 
-    // Try sound-on autoplay first; browsers block unmuted autoplay until the
-    // user has interacted with the page, so fall back to muted TikTok-style
-    // autoplay when rejected. A manual sound toggle bumps playbackAttemptRef so
-    // stale autoplay promises can never undo the user's tap.
-    a.muted = false
+    // Always start a newly active beat muted (TikTok-style). Browsers may
+    // allow unmuted autoplay after a prior gesture, but starting loud when a
+    // user swipes is surprising; one tap on the sound control unmutes.
+    a.muted = true
     a.currentTime = 0
-    setSoundOn(true)
-    a
-      .play()
-      .then(() => {
-        if (isCurrent(cancelled)) setSoundOn(true)
-      })
-      .catch(() => {
-        if (!isCurrent(cancelled)) return
-        if (a.error) setAudioFailed(true)
-        a.muted = true
-        a
-          .play()
-          .then(() => {
-            if (isCurrent(cancelled)) setSoundOn(false)
-          })
-          .catch(() => {
-            if (isCurrent(cancelled) && a.error) setAudioFailed(true)
-          })
-        if (isCurrent(cancelled)) setSoundOn(false)
-      })
+    setSoundOn(false)
+    a.play().catch(() => {
+      if (isCurrent(cancelled) && a.error) setAudioFailed(true)
+    })
 
     return () => {
       cancelled = true
@@ -354,8 +339,8 @@ export function Feed({
       setSoundOn(false)
     } else {
       a.muted = false
-      // Update the control immediately; loading the short preview can take a
-      // moment on first play and a second tap must pause, not retry.
+      // Update the control immediately; preview network/metadata can take a
+      // moment and a second tap must mute, not retry.
       setSoundOn(true)
       a
         .play()
@@ -564,6 +549,7 @@ export function Feed({
         onTimeUpdate={handleAudioTimeUpdate}
         onLoadedMetadata={() => setDuration(audioRef.current?.duration ?? 0)}
         onDurationChange={() => setDuration(audioRef.current?.duration ?? 0)}
+        onCanPlay={() => setDuration(audioRef.current?.duration ?? 0)}
       />
 
       <BeatCover
@@ -637,7 +623,10 @@ export function Feed({
 
             <h1 className="line-clamp-2 break-words pr-1 text-3xl font-black leading-[1.05] tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(0,0,0,.55)] sm:text-4xl md:text-6xl lg:text-7xl">
               {detailHref ? (
-                <Link href={detailHref} className="underline-offset-4 hover:underline">
+                <Link
+                  href={detailHref}
+                  className="box-decoration-clone rounded-sm px-0.5 underline-offset-4 hover:underline focus-visible:bg-white focus-visible:text-black focus-visible:outline-none"
+                >
                   {beat.title}
                 </Link>
               ) : (

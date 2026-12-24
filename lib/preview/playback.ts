@@ -10,26 +10,26 @@ import {
   PLAYBACK_URL_TTL_SECONDS,
 } from './config.ts'
 import {
-  ensurePreviewVariant,
+  getCachedPreviewVariant,
   PreviewUnavailableError,
   type VariantBeat,
 } from './variants.ts'
+import { enqueuePreviewWarmJob } from './warm.ts'
 import { getPreviewVariantCount, previewVariantSlot } from './variant-keys.ts'
 
 export { PreviewUnavailableError }
 export type PlaybackBeat = VariantBeat
 
 /**
- * How many slow audiowmark renders exist for one beat. Sessions map
- * deterministically to a slot, so the first session in a slot renders once
- * and every later session in that cohort reuses the cached R2 object.
+ * How many watermark variant cohorts exist for one beat. Slot 0 is always
+ * pre-rendered before READY; cold slots fall back to slot 0 immediately and
+ * queue a background warm so playback never waits for audiowmark/ffmpeg.
  */
 const previewVariantCount = getPreviewVariantCount()
 
 /**
  * Return a short-lived URL for this session's watermarked copy of the beat.
- * The render is shared by the session's variant cohort instead of being
- * rebuilt per session. Access still logs the individual session + beat.
+ * Access still logs the individual session + beat.
  */
 export async function getOrCreateWatermarkedUrl(options: {
   session: PlaybackSession
@@ -50,8 +50,20 @@ export async function getOrCreateWatermarkedUrl(options: {
     return { url, reused: true }
   }
 
-  const slot = previewVariantSlot(session.id, beat.id, previewVariantCount)
-  const variant = await ensurePreviewVariant({ beat, slot, now })
+  const desiredSlot = previewVariantSlot(session.id, beat.id, previewVariantCount)
+  let variant = await getCachedPreviewVariant({ beatId: beat.id, slot: desiredSlot, now })
+  if (!variant) {
+    variant = await getCachedPreviewVariant({ beatId: beat.id, slot: 0, now })
+    if (!variant) {
+      throw new PreviewUnavailableError('Preview is unavailable', 503)
+    }
+    if (desiredSlot !== 0) {
+      // Background queue only — never render/encode in the playback request.
+      void enqueuePreviewWarmJob({ beatId: beat.id, slot: desiredSlot }).catch(error =>
+        console.warn('Preview warm enqueue failed:', error)
+      )
+    }
+  }
 
   const expiresAt = new Date(now.getTime() + PLAYBACK_ARTIFACT_DAYS * 24 * 60 * 60 * 1000)
   await prisma.playbackArtifact.upsert({

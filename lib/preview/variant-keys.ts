@@ -40,5 +40,5 @@ export function previewVariantObjectKey(
   beatId: string,
   slot: number
 ): string {
-  return `${PREVIEW_PREFIX}/${producerId}/${beatId}/variants/${slot}.m4a`
+  return `${PREVIEW_PREFIX}/${producerId}/${beatId}/full/variants/${slot}.m4a`
 }

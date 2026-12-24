@@ -36,10 +36,26 @@ export type VariantBeat = {
   previewStatus: 'PENDING' | 'READY' | 'FAILED'
 }
 
+/** Return a cached variant only if its row is valid and its R2 object exists. */
+export async function getCachedPreviewVariant(options: {
+  beatId: string
+  slot: number
+  now?: Date
+}): Promise<PreviewVariant | null> {
+  const now = options.now ?? new Date()
+  const row = await prisma.previewVariant.findUnique({
+    where: { beatId_slot: { beatId: options.beatId, slot: options.slot } },
+  })
+  if (!row) return null
+  if (row.expiresAt !== null && row.expiresAt <= now) return null
+  if (!(await objectExists(BUCKET_AUDIO, row.objectKey))) return null
+  return row
+}
+
 /**
  * Return the cached watermarked render for this beat + variant slot, creating
- * it once if needed. All sessions mapped to the same slot share the R2 object;
- * a leak decodes to the slot payload and narrows to that cohort of sessions.
+ * it once if needed. Slot 0 is pinned (expiresAt = null) because it is
+ * pre-rendered before READY and is the zero-wait fallback for cold slots.
  */
 export async function ensurePreviewVariant(options: {
   beat: VariantBeat
@@ -58,14 +74,19 @@ export async function ensurePreviewVariant(options: {
   const payload = existing?.watermarkId ?? previewVariantPayload(beat.id, slot)
   const objectKey =
     existing?.objectKey ?? previewVariantObjectKey(beat.producerId, beat.id, slot)
-  const expiresAt = new Date(now.getTime() + PLAYBACK_VARIANT_DAYS * 24 * 60 * 60 * 1000)
+  const expiresAt =
+    slot === 0
+      ? null
+      : new Date(now.getTime() + PLAYBACK_VARIANT_DAYS * 24 * 60 * 60 * 1000)
 
-  if (existing && existing.expiresAt > now && (await objectExists(BUCKET_AUDIO, existing.objectKey))) {
+  if (
+    existing &&
+    (existing.expiresAt === null || existing.expiresAt > now) &&
+    (await objectExists(BUCKET_AUDIO, existing.objectKey))
+  ) {
     return existing
   }
 
-  // Object already exists (e.g. row expired or was lost, or a concurrent
-  // request just uploaded it): reuse it without another audiowmark render.
   if (await objectExists(BUCKET_AUDIO, objectKey)) {
     return prisma.previewVariant.upsert({
       where: { beatId_slot: { beatId: beat.id, slot } },

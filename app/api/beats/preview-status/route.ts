@@ -4,8 +4,8 @@ import { previewAudioUrl } from '@/lib/preview/config'
 
 /**
  * Lightweight preview-status refresh for feed cards that loaded while the
- * 60s watermarked derivative was still processing. Only public beats are
- * returned; statuses are safe to cache-free poll (private beats stay private).
+ * full-length watermarked derivative was still processing. Only public beats
+ * are returned; statuses are safe to cache-free poll (private beats stay private).
  */
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get('ids') ?? ''

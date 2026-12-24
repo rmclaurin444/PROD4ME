@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { isAudioUnavailable } from '@/lib/audio-state'
-
 import type { PreviewStatusValue } from '@/lib/preview/config'
 
 export function BeatPreviewAudio({
@@ -16,6 +16,7 @@ export function BeatPreviewAudio({
 }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const playable = Boolean(src)
 
   // The <audio> is server-rendered and starts loading before hydration, so an
@@ -34,8 +35,29 @@ export function BeatPreviewAudio({
     )
   }
 
+  const toggle = () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (audio.paused) {
+      void audio.play().catch(() => setFailed(true))
+    } else {
+      audio.pause()
+    }
+  }
+
   return (
     <div>
+      <div className="mb-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={playing ? `Pause preview ${title}` : `Play preview ${title}`}
+          className="inline-flex min-h-9 items-center gap-2 rounded-full bg-brand px-4 py-2 text-xs font-black text-brand-foreground hover:opacity-90"
+        >
+          {playing ? <Pause size={15} /> : <Play size={15} />}
+          {playing ? 'Pause preview' : 'Play preview'}
+        </button>
+      </div>
       <audio
         ref={audioRef}
         controls
@@ -44,6 +66,9 @@ export function BeatPreviewAudio({
         aria-label={`Preview ${title}`}
         onError={() => setFailed(true)}
         onCanPlay={() => setFailed(false)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
         className="w-full"
       />
       {failed && (

@@ -11,7 +11,7 @@ async function deleteObjects(keys: Iterable<string>): Promise<void> {
   )
 }
 
-/** Delete cached per-session markers and shared watermark variants for a beat. */
+/** Delete cached per-session markers, shared variants, and warm jobs for a beat. */
 export async function clearBeatPlaybackArtifacts(beatId: string): Promise<void> {
   const [artifacts, variants] = await Promise.all([
     prisma.playbackArtifact.findMany({
@@ -30,12 +30,9 @@ export async function clearBeatPlaybackArtifacts(beatId: string): Promise<void> 
     .filter(key => !variantKeys.has(key))
 
   await deleteObjects([...variantKeys, ...legacyKeys])
-  if (artifacts.length > 0) {
-    await prisma.playbackArtifact.deleteMany({ where: { beatId } })
-  }
-  if (variants.length > 0) {
-    await prisma.previewVariant.deleteMany({ where: { beatId } })
-  }
+  await prisma.playbackArtifact.deleteMany({ where: { beatId } })
+  await prisma.previewVariant.deleteMany({ where: { beatId } })
+  await prisma.previewWarmJob.deleteMany({ where: { beatId } })
 }
 
 /**
@@ -82,10 +79,10 @@ export async function cleanupPlaybackData(now = new Date()): Promise<{
     where: { expiresAt: { lte: now } },
   })
 
-  // Variant objects are deleted only when expired AND no artifact references
-  // the shared object, so active sessions sharing a variant never lose audio.
+  // Slot 0 is pinned (expiresAt null) and never cleaned here. Other variants
+  // are deleted only when expired AND no artifact references the shared object.
   const expiredVariants = await prisma.previewVariant.findMany({
-    where: { expiresAt: { lte: now } },
+    where: { slot: { not: 0 }, expiresAt: { lte: now } },
     select: { id: true, objectKey: true },
   })
   const expiredKeys = Array.from(new Set(expiredVariants.map(v => v.objectKey)))

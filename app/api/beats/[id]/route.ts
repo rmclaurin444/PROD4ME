@@ -15,7 +15,6 @@ import {
   objectExists,
 } from '@/lib/storage'
 import { beatInclude, getBeat, shapeBeat } from '@/lib/beats'
-import { isValidPreviewStart } from '@/lib/preview/config'
 import { queuePreviewBuild } from '@/lib/preview/build'
 import { clearBeatPlaybackArtifacts } from '@/lib/preview/artifacts'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
@@ -74,7 +73,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     audioKey?: unknown
     durationSec?: unknown
     peaks?: unknown
-    previewStartSec?: unknown
   }
   try {
     body = await request.json()
@@ -166,14 +164,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     data.peaks = isValidPeaks(body.peaks) ? body.peaks : Prisma.JsonNull
   }
 
-  if (body.previewStartSec !== undefined && !isValidPreviewStart(body.previewStartSec)) {
-    return bad('Preview start must be a whole number of seconds between 0 and 3600')
-  }
   const audioChanged = body.audioKey !== undefined && nextAudioKey !== beat.audioKey
-  const previewStartChanged =
-    body.previewStartSec !== undefined && body.previewStartSec !== beat.previewStartSec
-  if (previewStartChanged) data.previewStartSec = body.previewStartSec
-  const previewNeedsRebuild = audioChanged || previewStartChanged
+  const previewNeedsRebuild = audioChanged
   if (previewNeedsRebuild) {
     data.previewKey = null
     data.previewStatus = 'PENDING'

@@ -839,8 +839,8 @@ export function AppShell({
       return next
     })
   }, [])
-  /** Patch pending 60s previews in the active feed and cached tab sessions
-   *  when the lightweight status poll reports READY/FAILED. */
+  /** Patch pending full-length watermarked previews in the active feed and cached
+   *  tab sessions when the lightweight status poll reports READY/FAILED. */
   const patchPreviewStatuses = useCallback((updates: Record<string, PreviewPatch>) => {
     const apply = (list: ShapedBeat[]) => {
       let changed = false

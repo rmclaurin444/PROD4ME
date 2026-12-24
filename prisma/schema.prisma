@@ -17,7 +17,7 @@ enum Visibility {
   PRIVATE
 }
 
-/** Feed audio is always a watermarked 60s derivative, never the master. */
+/** Feed audio is always a full-length watermarked derivative, never the master. */
 enum PreviewStatus {
   PENDING
   READY
@@ -172,9 +172,8 @@ model Beat {
   musicalKey  String?
   price       Int      @default(0)
   audioKey    String
-  /** Feed-only 60s AAC derivative. Master audioKey never leaves the license/download path. */
+  /** Feed-only full-length FLAC base. Master audioKey never leaves the license/download path. */
   previewKey       String?
-  previewStartSec  Int          @default(0)
   previewStatus    PreviewStatus @default(PENDING)
   previewError     String?
   previewUpdatedAt DateTime?
@@ -208,6 +207,7 @@ model Beat {
   playbackArtifacts PlaybackArtifact[]
   playbackAccesses  PlaybackAccess[]
   previewVariants   PreviewVariant[]
+  previewWarmJobs   PreviewWarmJob[]
 
   tagVector  Unsupported("vector(512)")?
 
@@ -273,11 +273,35 @@ model PreviewVariant {
   watermarkId String   @unique
   objectKey   String
   createdAt   DateTime @default(now())
-  expiresAt   DateTime
+  /** Null = pinned slot 0; non-null slots expire 90 days after last use. */
+  expiresAt   DateTime?
 
   @@unique([beatId, slot])
   @@index([beatId])
   @@index([expiresAt])
+}
+
+enum PreviewWarmStatus {
+  PENDING
+  PROCESSING
+  FAILED
+}
+
+/// Background queue for cold variant slots. Playback serves slot 0 and queues
+/// the missing slot here; a separate cron/worker renders it at concurrency 2.
+model PreviewWarmJob {
+  id        String            @id @default(cuid())
+  beatId    String
+  beat      Beat              @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  slot      Int
+  status    PreviewWarmStatus @default(PENDING)
+  attempts  Int               @default(0)
+  error     String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([beatId, slot])
+  @@index([status, updatedAt])
 }
 
 /// Leak investigation log: which session was issued which beat preview, when.

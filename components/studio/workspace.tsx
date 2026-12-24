@@ -442,7 +442,6 @@ export function Workspace({
       peaks: null,
       audioUrl: beat.previewAudioUrl,
       previewStatus: 'READY',
-      previewStartSec: 0,
     }
   }, [beat])
 

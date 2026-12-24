@@ -93,7 +93,6 @@ export async function getProducerPlaylists(
             // playlist views never autoplay — the presigned preview URL is not needed
             audioUrl: '',
             previewStatus: beat.previewStatus,
-            previewStartSec: beat.previewStartSec,
             producerAcceptsPayments: acceptsPayments(beat.producer),
           }
         }),

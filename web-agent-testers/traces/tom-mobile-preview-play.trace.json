@@ -1,0 +1,112 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-mobile-preview-play",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\987.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 4
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Mute beat"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "turn sound on to preview the first beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\988.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Unmute beat",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Mute beat"
+            }
+          }
+        },
+        {
+          "id": "s3-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Preview unavailable"
+            }
+          }
+        },
+        {
+          "id": "s3-notVisible-3",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Preview processing"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "tap again to actually turn sound on",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\990.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-24T07:47:34.943Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

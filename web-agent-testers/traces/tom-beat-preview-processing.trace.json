@@ -1,0 +1,211 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-beat-preview-processing",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_tom"
+    },
+    {
+      "name": "WAT_PROFILE_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\905.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\907.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\908.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\909.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Open PROD4ME"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\911.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/explore"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\940.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "button",
+          "name": "watp_ines beat · 0 streams",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\941.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "IO",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\942.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "WP",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\944.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Window Own Art Beat"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "50 streams"
+            }
+          }
+        },
+        {
+          "id": "s10-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Preview is processing…"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\946.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-24T06:58:35.053Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

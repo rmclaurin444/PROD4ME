@@ -11,6 +11,7 @@ import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { TagInput } from '@/components/app/tag-input'
 import { computePeaks, readAudioDuration, uploadWithProgress } from '@/lib/upload-client'
+import { PREVIEW_MAX_SECONDS, PREVIEW_START_MAX_SECONDS } from '@/lib/preview/config'
 
 const AUDIO_MAX = 250 * 1024 * 1024
 const ARTWORK_MAX = 20 * 1024 * 1024
@@ -45,6 +46,7 @@ export function BeatEditor({
     beat.exclusivePriceCents !== null ? String(beat.exclusivePriceCents / 100) : ''
   )
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(beat.visibility ?? 'PUBLIC')
+  const [previewStart, setPreviewStart] = useState(String(beat.previewStartSec ?? 0))
 
   // Artwork: keep (own or inherited), clear (inherit playlist/none), preset, or uploaded file.
   const ownArt = beat.artSource === 'beat'
@@ -178,6 +180,15 @@ export function BeatEditor({
         audioKey = key
       }
 
+      const nextPreviewStart =
+        previewStart.trim() === '' ? 0 : Number(previewStart)
+      if (
+        !Number.isInteger(nextPreviewStart) ||
+        nextPreviewStart < 0 ||
+        nextPreviewStart > PREVIEW_START_MAX_SECONDS
+      ) {
+        throw new Error('Preview start must be a whole number of seconds from 0 to 3600')
+      }
 
       const payload: Record<string, unknown> = {
         title: title.trim(),
@@ -187,6 +198,7 @@ export function BeatEditor({
         price: priceNum,
         exclusivePrice: exclusive.trim() === '' ? null : Number(exclusive),
         visibility,
+        previewStartSec: nextPreviewStart,
       }
       if (artKey !== undefined) payload.artKey = artKey
       if (artPresetValue !== undefined) payload.artPreset = artPresetValue
@@ -322,6 +334,24 @@ export function BeatEditor({
                     <Loader2 size={13} className="animate-spin" /> Reading audio…
                   </p>
                 )}
+                <label className="mt-3 block text-xs font-bold text-muted-foreground">
+                  Feed preview starts at (seconds)
+                  <input
+                    type="number"
+                    min="0"
+                    max={PREVIEW_START_MAX_SECONDS}
+                    step="1"
+                    value={previewStart}
+                    onChange={e => setPreviewStart(e.target.value)}
+                    className="input mt-2"
+                    inputMode="numeric"
+                    disabled={busy}
+                  />
+                  <span className="mt-1 block text-[11px] font-normal text-muted-foreground">
+                    Feed plays up to {PREVIEW_MAX_SECONDS}s from here with an inaudible watermark. No
+                    audible tag. Changing this rebuilds the preview.
+                  </span>
+                </label>
               </div>
             </div>
 

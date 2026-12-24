@@ -33,6 +33,7 @@ function sections(feePercent: string): LegalSection[] {
       body: [
         'You keep ownership of the beats, artwork, profile images, messages, and other content you upload. You give PROD4ME a license to host, store, display, stream, and distribute that content as needed to run the service.',
         'Producers confirm they own or have the rights to everything they upload, and that it does not infringe anyone else’s rights. Producers are responsible for obtaining any necessary clearances for samples, artwork, and other material.',
+        'Feed playback is a watermarked preview (normally a 60-second clip), not the clean master. The clean master is delivered only through a license download or a free-beat download. Producers confirm they have the rights to upload their audio and artwork.',
         'When an artist obtains a license (paid or free), the license type shown at checkout (non-exclusive or exclusive) defines what the artist may do with the beat. Exclusive licenses remove the beat from further exclusive sale.',
         'Do not upload content that is illegal, infringing, hateful, or harassing. We may remove content that breaks these rules. If you believe content infringes your rights, contact support@prod4me.com with details so we can review it.',
       ],

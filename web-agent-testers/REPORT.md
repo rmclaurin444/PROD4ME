@@ -1,48 +1,59 @@
-# Web-agent test report — Inbox + Producer Dashboard
+# PROD4ME web-agent test report — feed preview protection
 
-Site: `http://localhost:3100` (local dev) — 23 December 2026  
-Personas: **nadia** (Desktop Chrome, en-GB, producer), **ines** (Desktop Firefox, es-ES, producer), **amelie** (Pixel 7, Chromium dark, fr-FR, producer), **arjun** (Galaxy S24, Chromium high contrast, producer), **paul** (Desktop Safari/WebKit, dark, keyboard only, artist), **tom** (iPhone SE, WebKit, artist).
+Site: `http://localhost:3100` · Date: 2026-12-24
+Personas: **nadia** (Desktop Chrome, en-GB), **tom** (iPhone SE, WebKit, en-GB), **arjun** (Galaxy S24, Chromium, en-IN)
+Scope: guest feed preview playback, 60s inaudible-watermarked preview delivery, sound control, beat detail player, and producer upload with preview start offset.
 
-Scope: producer Dashboard (payouts card/onboarding start, stats, Offers inbox, My Beats pricing/delete, playlist editor, workspace toggle), producer/artist Inbox (Notifications + Messages), artist Offers, share-a-beat into a message. No payments made; Stripe onboarding stopped before personal data.
+## Problems found (most serious first)
 
-Fixtures: `diagnostics/inbox-dashboard-setup.mjs` seeds local-only offers, notifications, conversations, payouts, pricing, playlists. `diagnostics/inbox-dashboard-verify.mjs` = 25/25 post-fix checks.
+1. **First tap on “Unmute beat” sometimes left playback muted (sure; nadia/tom/arjun).**
+   - After scrolling to the next beat, or while the preview was still loading on iPhone, the first tap stayed as “Unmute beat”; a second tap was needed.
+   - Cause: autoplay/load promise races with the explicit tap, and the tap was ignored while the active-slide prop settled.
+   - Fix applied: optimistic sound state in the feed audio effect + tap handler, attempt generation token so stale play promises cannot undo a tap, and no `active` guard on a visible sound button.
+   - Retest: Chromium Galaxy S24 and WebKit iPhone SE — first tap becomes “Mute beat”.
 
-## Problems (most serious first)
+2. **Pending preview beat showed a disabled sound button with no visible explanation (sure; tom).**
+   - “Window Loose Beat” had `previewStatus=PENDING` and was disabled; only screen-reader text existed.
+   - Fix applied: visible status pill (“Preview processing…” / “Preview unavailable”) beside the waveform and matching accessible button label. Top 10 pending catalog entries were backfilled in local R2; the beat now reaches `READY`.
+   - Retest: no disabled READY beat; pending status is visible and fail-closed.
 
-1. **Sold-exclusive beat could be deleted instead of refused** — seen by nadia, ines, arjun. Delete + confirm removed a beat labelled `Exclusive: sold` (`My Beats · 5 → 4`). Fixed: server now refuses when `exclusiveSold` is true as well as license/payment rows. Post-fix verify: PASS.
-2. **Follow notification opened the Dashboard / own Offers instead of the follower profile** — nadia, tom, paul. Fixed: `profile` notification actions call `openProfile(username)`. Post-fix verify: PASS.
-3. **Payout notification landed at stale scroll position (Offers/My Beats), not Payouts** — nadia, ines, paul. Fixed: `#payouts-card` target + scroll effect on producer panel changes. Post-fix verify: PASS.
-4. **Offer notifications opened wrong Offers tab** — ines, paul. Paid landed on Waiting; declined/expired landed on Waiting; direct license opened empty Offers. Fixed: notifications carry offers filter (`waiting` / `completed` / `closed`) and OffersInbox accepts controlled filter; direct license opens its beat. Post-fix verify: paid → Completed PASS; filter routing covered by code + trace.
-5. **Counter validation contradicted itself and failed silently** — nadia, arjun, ines. Under-$5 showed `Minimum $0.50` then `Counters must be at least $5`; values above listing showed misleading earnings preview, server 400 had no visible message. Fixed: one consistent minimum, max-listing validation, inline error, earnings hidden when invalid. Post-fix verify: PASS.
-6. **Accepted counter displayed the old offer as the bold price** — tom, paul. AWAITING_PAYMENT showed `$50` bold and `Agreed at $75` small. Fixed: AWAITING_PAYMENT/PAID headline and earnings preview use agreed amount. Post-fix verify: PASS.
-7. **Message composer hidden under fixed bottom nav / new conversation had no composer** — tom, arjun. Required scrolling before input existed. Fixed: Inbox is a fixed-height flex column, messages scroll internally, composer stays above mobile nav; compact mobile header. Post-fix verify on iPhone SE: composer bottom 483, nav top 507 — PASS.
-8. **Delete conversation deleted immediately with no confirm and lost focus** — all six. Fixed: confirm panel, focus trap/Escape, focus back to options on cancel and to list after delete. Post-fix verify: PASS.
-9. **Blocked conversation had no Unblock** — ines. Fixed: API returns `blockedByMe`, menu offers Unblock, composer returns. Post-fix verify: PASS.
-10. **Search fields were placeholder-only; focus lost on thread/new message/confirm** — amelie, arjun, paul, ines, tom. Fixed: `aria-label`, autofocus new-message search, focus Back on thread open, focus list on back/delete, Cancel button on new-message search. Post-fix verify: PASS.
-11. **Selected Messages tab hid its unread count as a black dot** — ines, arjun. Fixed: explicit foreground text color on badge. Post-fix verify: PASS.
-12. **Playlist editor controls too small and Delete cut off** — amelie, arjun, ines, nadia. Fixed: 36px Close, 32px move/remove buttons, sticky visible Delete footer, modal max-height above mobile nav, dialog focus trap/Escape. Post-fix verify: 36×36, 32×32, Delete visible, Escape closes — PASS.
-13. **My Beats cards collapsed on 412px mobile** — amelie. Fixed: stacked mobile layout / row from `sm`. Post-fix verify: text column 346px — PASS.
-14. **Guest `/explore` “Send in a message” did nothing** — paul. Fixed: menu item hidden without handler; guest explore routes to sign-up. Code fix only.
-15. **Back from Stripe payout onboarding returned to Discover** — amelie, ines. Fixed: replace history entry with `/?view=dashboard` before external Stripe redirects. Code fix only; Stripe external round trip not automated.
-16. **Payout gate blocks paid prices only at Save** — arjun, ines. Existing product rule kept; server message is shown. Not changed.
-17. **Browser Back from beat/profile loses open conversation** — ines, paul. Deferred: needs URL-backed inbox/thread state.
-18. **Playlist section buried ~2,700px down; editor lacks add-beat/cover** — arjun, amelie. Deferred product/UX enhancement.
-19. **Price editor fixture $2500 vs max $600** — amelie. Test data artefact; local setup normalised prices to $25/$40/etc. Not an app defect in the seeded state.
-20. **Looking someone up showed their real name prominently instead of their chosen username** — user report. Header search and follower/following rows led with the real name and buried `@username`; new-message search now uses the same username-first layout. Fixed across header search, follower lists and new-message search (`@username` bold, real name secondary, username-based avatar initials).
+3. **Share count clipped on iPhone SE (320×568) (sure; tom).**
+   - Bottom “0” under Share was cut by the viewport edge.
+   - Fix applied: compact action-rail spacing and extra bottom padding.
+   - Retest: share count bottom is 552px in a 568px viewport (16px margin).
+
+4. **Preview start offset validation only discovered on submit (friction; nadia).**
+   - `0.5` and `1` failed only after pressing Publish; the hint did not say whole seconds/less than beat length.
+   - Fix applied: inline validation under the field, clearer helper copy, and error text for 1-second beats (“use 0”). Also enlarged the range-slider hit area to 24px.
+   - Retest: inline errors appear for `0.5` and `1`; slider measured 24px high.
+
+5. **Preview-processing check false-positive (test artifact; nadia/tom).**
+   - Old local seeded beats were still PENDING and exposed screen-reader status text; not a playback failure. New uploads and backfilled beats reach `READY`.
+
+6. **CSP console warnings on every screen (preexisting; tom).**
+   - Browser reports a report-only style-src CSP warning; not introduced by preview protection and not blocking playback. Left as-is.
 
 ## What worked well
 
-Sign in, Dashboard/Inbox workspace toggle, stats, payout card display and Stripe handoff, offers filters, valid accept/counter/decline flows, message send (Enter + button + Shift+Enter), unread counts/polling, shared-beat card, block confirmation, playlist rename/reorder, owner-only pricing and FREE save, and sold/licensed delete protection all functioned. Accessibility basics (labels, focus order, dark contrast) mostly held up after fixes.
+- Guest Explore download/playback worked on Chromium and WebKit: no “Preview unavailable”, waveform/timer/seek active, playback service issues `/api/playback/<beatId>` redirects.
+- Upload with `tone-a.wav`, title, FREE price and preview start worked; “Beat published” confirmed, new beat reached `previewStatus=READY`.
+- Beat detail preview played with keyboard Space; no stuck preview states on READY beats.
 
-## Tests saved this round
+## Saved paths / tests
 
-Plain Playwright specs in `web-agent-testers/tests/`, traces in `web-agent-testers/traces/`:
+- `web-agent-testers/tests/nadia-preview-guest-audio.spec.ts` — guest Explore preview + mute toggle.
+- `web-agent-testers/tests/nadia-upload-free-preview.spec.ts` — producer sign-in, upload free beat with preview offset.
+- `web-agent-testers/tests/tom-mobile-preview-{play,next,stuck}.spec.ts` — iPhone SE feed playback and pending beat.
+- `web-agent-testers/tests/tom-beat-preview-processing.spec.ts` — pending preview status.
+- `web-agent-testers/tests/arjun-{explore-guest-preview,android-home-preview,beat-detail-preview}.spec.ts` — Android guest feed/detail playback.
 
-- **nadia:** `nadia-dashboard-overview`, `nadia-offers-respond`, `nadia-my-beats-playlists`, `nadia-inbox-notifications`, `nadia-inbox-messages` (plus `nadia-sign-in`)
-- **ines:** `ines-ines-producer-dashboard-offers`, `ines-ines-producer-notifications`, `ines-ines-producer-messages`, `ines-ines-producer-beats-playlists` (plus `ines-ines-producer-signin`)
-- **amelie:** `amelie-producer-dashboard`, `amelie-beat-pricing-delete`, `amelie-playlist-edit`, `amelie-inbox-messages`, `amelie-share-beat-message`
-- **arjun:** `arjun-dashboard-pricing-delete`, `arjun-dashboard-offers`, `arjun-dashboard-playlist-edit`, `arjun-inbox-notifications`, `arjun-inbox-messages`, `arjun-payouts-stripe-redirect`, `arjun-share-beat-message` (plus `arjun-sign-in`)
-- **paul:** `paul-inbox-to-offers-states`, `paul-messages-thread-block-cancel`, `paul-messages-new-message-search` (plus `paul-sign-in`)
-- **tom:** `tom-inbox-offers`, `tom-messages`, `tom-share-beat`, `tom-follow-notification` (plus `tom-sign-in`)
+Persona reports: `web-agent-testers/runs/nadia/report.md`, `tom/report.md`, `arjun/report.md`.
 
-Post-fix targeted verification: `node --env-file=.env --env-file=web-agent-testers/accounts.env web-agent-testers/diagnostics/inbox-dashboard-verify.mjs` → **25/25 passed**. Full report and plan: `web-agent-testers/INBOX-DASHBOARD-BUGFIX-PLAN.md`.
+## Verification after fixes
+
+- `pnpm exec tsc --noEmit` passed.
+- `pnpm test` — 73 passed.
+- `pnpm exec eslint components/app/feed.tsx components/app/upload.tsx lib/preview/audio-tools.ts lib/preview/watermark.ts` passed.
+- Playwright Chromium Galaxy S24 + WebKit iPhone SE: first-tap fix passed, share count margin 16px.
+- Upload inline errors and 24px price slider verified in browser.
+- `pnpm next build` passed before final fixes; rerun after fixes: see deployment notes.

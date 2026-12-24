@@ -5,6 +5,10 @@
 .env
 .env*.local
 
+# Local media tool binaries and watermark key material
+.tools/
+.secrets/
+
 # Common ignores
 node_modules
 .next/

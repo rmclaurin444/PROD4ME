@@ -10,9 +10,26 @@ import { BulkUploadView } from '@/components/app/bulk-upload'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { EarningsPreview, useProducerFees, priceTooLowMessage, earningsCents } from '@/components/app/fees'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
+import { PREVIEW_MAX_SECONDS, PREVIEW_START_MAX_SECONDS } from '@/lib/preview/config'
 
 const AUDIO_MAX = 250 * 1024 * 1024
 const ARTWORK_MAX = 20 * 1024 * 1024
+
+/** Inline validation for the 60s preview start offset. */
+export function previewStartError(value: string, durationSec: number | null): string {
+  const trimmed = value.trim()
+  if (trimmed === '') return ''
+  const seconds = Number(trimmed)
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > PREVIEW_START_MAX_SECONDS) {
+    return 'Use a whole number of seconds from 0 to 3600'
+  }
+  if (durationSec !== null && durationSec > 0 && seconds >= durationSec) {
+    return durationSec <= 1
+      ? 'This beat is only 1 second long — use 0 as the preview start'
+      : `Preview start must be before the beat ends (${durationSec}s)`
+  }
+  return ''
+}
 
 /** Exclusive price as whole cents for the earnings preview. */
 function earningsPreviewExclusive(value: string): number {
@@ -52,6 +69,7 @@ export function UploadView() {
   const [musicalKey, setMusicalKey] = useState('')
   const [price, setPrice] = useState(35)
   const [exclusivePrice, setExclusivePrice] = useState('')
+  const [previewStart, setPreviewStart] = useState('0')
   const [tags, setTags] = useState<string[]>([])
 
   const [audioFile, setAudioFile] = useState<File | null>(null)
@@ -106,6 +124,7 @@ export function UploadView() {
     setMusicalKey('')
     setPrice(35)
     setExclusivePrice('')
+    setPreviewStart('0')
     setTags([])
     setAudioFile(null)
     setAudioDuration(null)
@@ -128,6 +147,12 @@ export function UploadView() {
       setError('Add an audio file')
       return
     }
+    const startError = previewStartError(previewStart, audioDuration)
+    if (startError) {
+      setError(startError)
+      return
+    }
+    const previewStartSec = previewStart.trim() === '' ? 0 : Number(previewStart)
 
     const exclusiveError = validateExclusivePrice(exclusivePrice, price, fees.minPaidPriceCents)
     if (exclusiveError) {
@@ -167,6 +192,7 @@ export function UploadView() {
           artPreset: artKey ? null : artworkPreset,
           peaks: audioPeaks,
           durationSec: audioDuration,
+          previewStartSec,
         }),
       })
 
@@ -206,7 +232,14 @@ export function UploadView() {
     <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto px-5 pb-28 pt-24 md:px-12">
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Creator studio</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl font-black">Upload a new beat</h1>
+        <div>
+          <h1 className="text-4xl font-black">Upload a new beat</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            The feed plays a {PREVIEW_MAX_SECONDS}-second preview with an inaudible watermark — no
+            audible tag. Your clean master stays private and is only delivered through a license or
+            free download.
+          </p>
+        </div>
         {/* single vs bulk */}
         <div className="flex rounded-lg border border-border bg-surface p-0.5">
           {(
@@ -245,6 +278,30 @@ export function UploadView() {
             durationSec={audioDuration}
             disabled={busy}
           />
+
+          <label className="text-xs font-bold text-muted-foreground">
+            Feed preview starts at (seconds)
+            <input
+              type="number"
+              min="0"
+              max={audioDuration ? Math.max(0, audioDuration - 1) : PREVIEW_START_MAX_SECONDS}
+              step="1"
+              value={previewStart}
+              onChange={e => setPreviewStart(e.target.value)}
+              className="input mt-2"
+              inputMode="numeric"
+              disabled={busy}
+            />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              Whole seconds only, shorter than the beat. Feed plays up to {PREVIEW_MAX_SECONDS}s from
+              here with an inaudible watermark. Default 0. No audible tag.
+            </span>
+            {previewStartError(previewStart, audioDuration) && (
+              <span className="mt-1 block text-xs font-semibold text-error">
+                {previewStartError(previewStart, audioDuration)}
+              </span>
+            )}
+          </label>
 
           <ArtworkSlot
             file={artworkFile}
@@ -313,7 +370,7 @@ export function UploadView() {
               step="5"
               value={price}
               onChange={e => setPrice(Number(e.target.value))}
-              className="mt-4 w-full accent-brand"
+              className="mt-4 min-h-6 w-full cursor-pointer accent-brand"
               disabled={busy}
             />
             <span className="mt-1 block text-xs text-muted-foreground">

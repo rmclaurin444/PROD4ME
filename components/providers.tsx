@@ -3,6 +3,7 @@
 import { SessionProvider } from 'next-auth/react'
 import { ThemeProvider } from 'next-themes'
 import { StripeTestModeContext } from '@/components/app/stripe-test-notice'
+import { PlaybackGuardProvider } from '@/components/app/playback-guard'
 
 export function Providers({
   children,
@@ -24,7 +25,9 @@ export function Providers({
       nonce={nonce}
     >
       <StripeTestModeContext.Provider value={stripeTestMode}>
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <PlaybackGuardProvider>{children}</PlaybackGuardProvider>
+        </SessionProvider>
       </StripeTestModeContext.Provider>
     </ThemeProvider>
   )

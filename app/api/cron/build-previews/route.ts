@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server'
+import { processPendingPreviews } from '@/lib/preview/build'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+/**
+ * Cron: build 60s preview derivatives for uploaded beats. Protected with
+ * `Authorization: Bearer ${CRON_SECRET}`. Run every few minutes (Railway cron).
+ */
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  try {
+    const result = await processPendingPreviews(5)
+    return NextResponse.json(result)
+  } catch (error) {
+    console.error('Preview build cron error:', error)
+    return NextResponse.json({ error: 'Preview build failed' }, { status: 500 })
+  }
+}

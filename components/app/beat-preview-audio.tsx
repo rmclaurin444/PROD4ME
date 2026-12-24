@@ -3,16 +3,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { isAudioUnavailable } from '@/lib/audio-state'
 
-export function BeatPreviewAudio({ src, title }: { src: string; title: string }) {
+import type { PreviewStatusValue } from '@/lib/preview/config'
+
+export function BeatPreviewAudio({
+  src,
+  title,
+  status = 'READY',
+}: {
+  src: string
+  title: string
+  status?: PreviewStatusValue
+}) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [failed, setFailed] = useState(false)
+  const playable = Boolean(src)
 
   // The <audio> is server-rendered and starts loading before hydration, so an
   // error can fire before onError is attached. After mount (and on src change),
   // read the element's own state to catch an error that was already missed.
   useEffect(() => {
+    if (!playable) return
     if (isAudioUnavailable(audioRef.current)) setFailed(true)
-  }, [src])
+  }, [src, playable])
+
+  if (!playable) {
+    return (
+      <p role="status" className="text-sm font-semibold text-muted-foreground">
+        {status === 'PENDING' ? 'Preview is processing…' : 'Preview unavailable'}
+      </p>
+    )
+  }
 
   return (
     <div>

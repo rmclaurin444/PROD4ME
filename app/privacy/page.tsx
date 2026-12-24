@@ -40,6 +40,7 @@ const SECTIONS: LegalSection[] = [
       'Payment data: payments are handled by Stripe. We receive payment status, amounts, transaction identifiers, and related account information from Stripe, not your full card number. Producers who connect payouts provide identity, bank, and tax information directly to Stripe.',
       'Communications: emails you send to support, transactional email delivery information, and SMS verification status.',
       'Technical data: IP address, device and browser information, server logs, and cookies or local/session storage used to keep you signed in and remember preferences.',
+      'Playback protection data: a random playback-session cookie, hashed IP address and browser user-agent, and a log of which preview clips were issued to that session. We use this only for security, leak tracing, and abuse enforcement; raw IP and user-agent values are not stored in this log.',
     ],
   },
   {
@@ -86,14 +87,14 @@ const SECTIONS: LegalSection[] = [
     id: 'cookies',
     title: 'Cookies and local storage',
     body: [
-      'We use essential cookies to keep you signed in and protect your account. We use browser local/session storage for preferences such as theme choice, feed state, and navigation state. You can clear these through your browser, but some features may stop working.',
+      'We use essential cookies to keep you signed in, protect your account, and maintain a playback-protection session for feed previews. We use browser local/session storage for preferences such as theme choice, feed state, and navigation state. You can clear these through your browser, but some features may stop working.',
     ],
   },
   {
     id: 'retention',
     title: 'Retention and security',
     body: [
-      'We keep account information while your account is active and for a reasonable period afterward. Completed licenses, payment records, payout records, and related transaction data may be kept where needed for legal, tax, accounting, fraud-prevention, and chargeback purposes. Logs and support correspondence are kept only as long as needed for operations and security.',
+      'We keep account information while your account is active and for a reasonable period afterward. Completed licenses, payment records, payout records, and related transaction data may be kept where needed for legal, tax, accounting, fraud-prevention, and chargeback purposes. Logs and support correspondence are kept only as long as needed for operations and security. Playback-protection sessions, rendered previews, and access records expire or are deleted within 90 days.',
       'We use reasonable technical and organizational safeguards, including hashed passwords and encrypted connections. No method of transmission or storage is completely secure.',
     ],
   },

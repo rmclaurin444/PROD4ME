@@ -5,6 +5,7 @@ import { ListMusic, Loader2, Pause, Play, Trophy } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { getInitials } from '@/components/app/data'
 import { BeatCover } from '@/components/app/beat-cover'
+import { useCaptureBlocked } from '@/components/app/playback-guard'
 
 type Breakdown = { streams: number; likes: number; comments: number; shares: number; saves: number; purchases: number }
 
@@ -61,6 +62,7 @@ export function LeaderboardView({
   const [error, setError] = useState<string | null>(null)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const captureBlocked = useCaptureBlocked()
   const [playingId, setPlayingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -82,8 +84,14 @@ export function LeaderboardView({
     void load()
   }, [load])
 
+  useEffect(() => {
+    if (!captureBlocked) return
+    audioRef.current?.pause()
+    setPlayingId(null)
+  }, [captureBlocked])
+
   const togglePreview = (entry: LeaderEntry) => {
-    if (!entry.beat) return
+    if (!entry.beat || captureBlocked) return
     if (playingId === entry.beat.id) {
       audioRef.current?.pause()
       setPlayingId(null)

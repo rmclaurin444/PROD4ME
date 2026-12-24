@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PROD4ME</string>
+    <string name="title_activity_main">PROD4ME</string>
+    <string name="package_name">studio.prod4me.app</string>
+    <string name="custom_url_scheme">studio.prod4me.app</string>
+</resources>

@@ -1,0 +1,361 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-upload-free-preview",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_NADIA_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_nadia"
+    },
+    {
+      "name": "WAT_PROFILE_NADIA_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_nadia"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1038.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in to upload my beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1039.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1040.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_NADIA_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1041.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "link",
+              "name": "Open PROD4ME"
+            }
+          }
+        },
+        {
+          "id": "s5-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Log in"
+            }
+          }
+        }
+      ],
+      "intent": "Log in with my test account",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1043.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1045.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to upload my free beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1046.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Choose audio file"
+        },
+        "files": [
+          "tone-a.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Use the fixture audio to test upload",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1047.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Beat title"
+        },
+        "text": "Nadia Free Preview Test"
+      },
+      "checkpoints": [],
+      "intent": "Give my test beat a title",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1048.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "spinbutton",
+          "name": "Feed preview starts at (seconds) Feed plays up to 60s from here with an inaudible watermark. Default 0. No audible tag."
+        },
+        "text": "0.5"
+      },
+      "checkpoints": [],
+      "intent": "Set a feed preview start offset",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1049.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Add a tag"
+        },
+        "text": "test"
+      },
+      "checkpoints": [],
+      "intent": "Add a tag",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1050.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1052.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "slider",
+          "name": "Beat price"
+        },
+        "text": "0"
+      },
+      "checkpoints": [],
+      "intent": "Make the beat FREE so it can be downloaded at no cost",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1053.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1055.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Publish my free beat with the preview offset",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1056.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "spinbutton",
+          "name": "Feed preview starts at (seconds) Feed plays up to 60s from here with an inaudible watermark. Default 0. No audible tag."
+        },
+        "text": "1"
+      },
+      "checkpoints": [],
+      "intent": "The form asks for whole seconds, so set a 1 second preview start offset",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1057.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Publish the free beat now",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1058.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "spinbutton",
+          "name": "Feed preview starts at (seconds) Feed plays up to 60s from here with an inaudible watermark. Default 0. No audible tag."
+        },
+        "text": "0"
+      },
+      "checkpoints": [],
+      "intent": "tone-a.wav is only 1 second long, so 0 is the only whole-second offset before its end",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1059.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish beat"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s19-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Beat published"
+            }
+          }
+        },
+        {
+          "id": "s19-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Your beat is now discoverable in the feed."
+            }
+          }
+        }
+      ],
+      "intent": "Publish the free beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\1060.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-24T07:46:53.350Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

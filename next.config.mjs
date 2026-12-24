@@ -16,7 +16,7 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
           // Studio may need the microphone later
-          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self)' },
+          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self), display-capture=()' },
         ],
       },
     ]

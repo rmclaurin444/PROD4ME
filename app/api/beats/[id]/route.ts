@@ -15,6 +15,9 @@ import {
   objectExists,
 } from '@/lib/storage'
 import { beatInclude, getBeat, shapeBeat } from '@/lib/beats'
+import { isValidPreviewStart } from '@/lib/preview/config'
+import { queuePreviewBuild } from '@/lib/preview/build'
+import { clearBeatPlaybackArtifacts } from '@/lib/preview/artifacts'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
 
 function bad(error: string, status = 400) {
@@ -71,6 +74,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     audioKey?: unknown
     durationSec?: unknown
     peaks?: unknown
+    previewStartSec?: unknown
   }
   try {
     body = await request.json()
@@ -162,6 +166,20 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     data.peaks = isValidPeaks(body.peaks) ? body.peaks : Prisma.JsonNull
   }
 
+  if (body.previewStartSec !== undefined && !isValidPreviewStart(body.previewStartSec)) {
+    return bad('Preview start must be a whole number of seconds between 0 and 3600')
+  }
+  const audioChanged = body.audioKey !== undefined && nextAudioKey !== beat.audioKey
+  const previewStartChanged =
+    body.previewStartSec !== undefined && body.previewStartSec !== beat.previewStartSec
+  if (previewStartChanged) data.previewStartSec = body.previewStartSec
+  const previewNeedsRebuild = audioChanged || previewStartChanged
+  if (previewNeedsRebuild) {
+    data.previewKey = null
+    data.previewStatus = 'PENDING'
+    data.previewError = null
+    data.previewUpdatedAt = new Date()
+  }
 
   // ── pricing ──────────────────────────────────────────────────────────────
   const price = body.price === undefined ? beat.price : Number(body.price)
@@ -302,6 +320,12 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       console.error(`Could not delete old audio ${beat.audioKey}:`, error)
     )
   }
+  if (previewNeedsRebuild) {
+    await clearBeatPlaybackArtifacts(beat.id).catch(error =>
+      console.error(`Could not clear old preview renders for ${beat.id}:`, error)
+    )
+    queuePreviewBuild(beat.id)
+  }
 
   return NextResponse.json({ beat: await shapeBeat(updated) })
 }
@@ -329,6 +353,7 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
     select: {
       producerId: true,
       audioKey: true,
+      previewKey: true,
       artKey: true,
       exclusiveSold: true,
       _count: { select: { licenses: true, payments: true } },
@@ -343,10 +368,12 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
     )
   }
 
+  await clearBeatPlaybackArtifacts(id)
   await prisma.beat.delete({ where: { id } })
 
   for (const [bucket, key, prefix] of [
     [BUCKET_AUDIO, beat.audioKey, 'audio'],
+    ...(beat.previewKey ? [[BUCKET_AUDIO, beat.previewKey, 'previews'] as const] : []),
     ...(beat.artKey ? [[BUCKET_ARTWORK, beat.artKey, 'artwork'] as const] : []),
   ] as Array<[string, string, string]>) {
     // only keys this producer could have minted — never touch other users' objects

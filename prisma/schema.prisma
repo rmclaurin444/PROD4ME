@@ -17,6 +17,13 @@ enum Visibility {
   PRIVATE
 }
 
+/** Feed audio is always a watermarked 60s derivative, never the master. */
+enum PreviewStatus {
+  PENDING
+  READY
+  FAILED
+}
+
 // Prompt 17: producer payouts through Stripe Connect (Accounts v2)
 enum PayoutsStatus {
   NOT_STARTED
@@ -155,6 +162,7 @@ model User {
   payouts   Payout[]
   comments  Comment[]
   feedback  Feedback[]
+  playbackSessions PlaybackSession[]
 }
 
 model Beat {
@@ -164,6 +172,12 @@ model Beat {
   musicalKey  String?
   price       Int      @default(0)
   audioKey    String
+  /** Feed-only 60s AAC derivative. Master audioKey never leaves the license/download path. */
+  previewKey       String?
+  previewStartSec  Int          @default(0)
+  previewStatus    PreviewStatus @default(PENDING)
+  previewError     String?
+  previewUpdatedAt DateTime?
   artKey      String?
   artUrl      String?
   artPreset   String?
@@ -191,6 +205,8 @@ model Beat {
   messages   Message[]
   commentList   Comment[]
   leaderboardEntries LeaderboardSnapshot[]
+  playbackArtifacts PlaybackArtifact[]
+  playbackAccesses  PlaybackAccess[]
 
   tagVector  Unsupported("vector(512)")?
 
@@ -199,6 +215,76 @@ model Beat {
 
 
   @@index([producerId])
+  @@index([createdAt])
+  @@index([previewStatus])
+}
+
+/// One signed-in or guest playback identity. The browser holds a random
+/// opaque token in an HttpOnly cookie; only its SHA-256 hash is stored here.
+/// `watermarkId` is the 128-bit hex payload embedded in every audio preview
+/// served to this session, so a decoded leak maps back to one session.
+model PlaybackSession {
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  watermarkId   String    @unique
+  userId        String?
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipHash        String?
+  userAgentHash String?
+  createdAt     DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  artifacts     PlaybackArtifact[]
+  accesses      PlaybackAccess[]
+  captureEvents PlaybackCaptureEvent[]
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+/// Cached watermarked derivative for one (session, beat). Expires with the
+/// session or after the shorter artifact TTL; cleanup removes R2 objects.
+model PlaybackArtifact {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   PlaybackSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  beatId    String
+  beat      Beat           @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  objectKey String
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+
+  @@unique([sessionId, beatId])
+  @@index([expiresAt])
+  @@index([beatId])
+}
+
+/// Leak investigation log: which session was issued which beat preview, when.
+model PlaybackAccess {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   PlaybackSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  beatId    String
+  beat      Beat            @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([beatId, createdAt])
+  @@index([createdAt])
+}
+
+/// Native-shell recording detection events (Android 15 callback / iOS
+/// UIScreen.isCaptured). Used only for abuse review; no screen content stored.
+model PlaybackCaptureEvent {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   PlaybackSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  beatId    String?
+  platform  String
+  createdAt DateTime        @default(now())
+
+  @@index([sessionId, createdAt])
   @@index([createdAt])
 }
 

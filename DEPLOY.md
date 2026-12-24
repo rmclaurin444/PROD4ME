@@ -9,8 +9,9 @@ This guide takes PROD4ME from a GitHub repo to a running site on Railway. It ass
 | `prod4me` | The Next.js web app (`next start`) |
 | `pgvector` | Postgres with the `vector` extension |
 | Audio bucket, Artwork bucket | Private S3-compatible storage (Railway Buckets) |
-| `cron-expire-offers` | Hourly job: expires offers, cleans up rate limits |
+| `cron-expire-offers` | Hourly job: expires offers, cleans up rate limits + expired playback data |
 | `cron-leaderboard` | Weekly job: saves last week's leaderboard |
+| `cron-build-previews` | Every few minutes: builds 60s watermarked feed previews (see `docs/preview-protection.md`) |
 | `email-validator` | Private email-address checker used at signup (no public URL) |
 | `freeresend`, `freeresend-db` | Optional: self-hosted email through Amazon SES (step 5c, private) |
 

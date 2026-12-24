@@ -93,7 +93,11 @@ export default async function BeatPage({ params }: BeatPageProps) {
                 <p className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                   Preview
                 </p>
-                <BeatPreviewAudio src={beat.audioUrl} title={beat.title} />
+                <BeatPreviewAudio
+                src={beat.audioUrl}
+                title={beat.title}
+                status={beat.previewStatus}
+              />
               </div>
 
               <p className="mt-6 rounded-2xl border border-border bg-surface-2/60 p-4 text-sm text-muted-foreground">

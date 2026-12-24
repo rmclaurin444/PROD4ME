@@ -31,5 +31,5 @@ export async function POST(request: Request) {
     select: { email: true },
   })
 
-  return NextResponse.json({ verified: true, email: user.email })
+  return NextResponse.json({ verified: true, email: user.email, userId: result.userId })
 }

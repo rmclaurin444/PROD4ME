@@ -1,0 +1,256 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-email-verify-same-tab",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\750.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/signup"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\751.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\752.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\753.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Name"
+        },
+        "text": "Nadia Verify"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\754.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "nadiaverify1798072525"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\755.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Username"
+        },
+        "text": "nadiav8072525"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\756.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\757.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "Email"
+        },
+        "text": "nadia.verify.1798072525@gmail.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\758.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email"
+        },
+        "text": "nadia.verify.1798072525@gmail.com"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\759.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": "MadeUpPass!2026"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\760.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Confirm password"
+        },
+        "text": "MadeUpPass!2026"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\761.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Continue"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\762.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Producer Upload beats, track stats, negotiate offers."
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\763.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create account"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\765.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Resend email"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\766.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "http://localhost:3000/verify-email?token=caf7311df0bc6af14b8d9ff2ab031c8b91b0d98e9b5bfe8cd4b926cc083f5f5e"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\779.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-24T00:37:21.651Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

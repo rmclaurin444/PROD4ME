@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Loader2, MailWarning, RefreshCw, X } from 'lucide-react'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
+import { refreshVerifiedSession } from '@/lib/session-refresh'
 
 /**
  * Shown to logged-in users whose email is not verified yet. Polls the
@@ -14,8 +14,8 @@ import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint
  * (the one that opened the emailed link) trigger the redirect immediately.
  */
 export default function VerifyPendingPage() {
-  const router = useRouter()
   const [email, setEmail] = useState<string | null>(null)
+  const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
   const [error, setError] = useState('')
@@ -30,10 +30,14 @@ export default function VerifyPendingPage() {
 
   const { update: updateSession } = useSession()
   const updateRef = useRef(updateSession)
-  updateRef.current = updateSession
+  useEffect(() => {
+    updateRef.current = updateSession
+  }, [updateSession])
+  const refreshingRef = useRef(false)
+  const verifiedRef = useRef(false)
 
   useEffect(() => {
-    const session = fetch('/api/auth/session')
+    const session = fetch('/api/auth/session', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         setEmail(data.user?.email ?? null)
@@ -42,20 +46,48 @@ export default function VerifyPendingPage() {
     void session
   }, [])
 
+  // After signup the route transition can preserve the previous page's scroll
+  // offset, landing on iPhone-sized screens halfway down this screen. Start
+  // at the waiting status so users see it is working immediately.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
   const refresh = useCallback(async () => {
-    const res = await fetch('/api/auth/verification-status')
-    if (!res.ok) return
-    const data = await res.json()
-    if (data.verified) {
-      // refresh the JWT from the DB, then land on the feed
-      await updateRef.current?.({})
-      const channel = new BroadcastChannel('prod4me-auth')
-      channel.postMessage('verified')
-      channel.close()
-      router.replace('/')
-      router.refresh()
+    if (refreshingRef.current || verifiedRef.current) return
+    refreshingRef.current = true
+    try {
+      const res = await fetch('/api/auth/verification-status', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json().catch(() => null)
+      if (!data?.verified) return
+
+      setError('')
+      setVerifying(true)
+      const refreshed = await refreshVerifiedSession(() => updateRef.current)
+      if (!refreshed) {
+        setError(
+          'Your email is verified, but we could not refresh your session. Please log in again.',
+        )
+        return
+      }
+
+      verifiedRef.current = true
+      try {
+        const channel = new BroadcastChannel('prod4me-auth')
+        channel.postMessage('verified')
+        channel.close()
+      } catch {
+        // BroadcastChannel unavailable: other tabs still poll.
+      }
+      window.location.replace('/')
+    } catch {
+      // Transient polling/network error: keep the interval alive for the next tick.
+    } finally {
+      refreshingRef.current = false
+      if (!verifiedRef.current) setVerifying(false)
     }
-  }, [router])
+  }, [])
 
   useEffect(() => {
     void refresh()
@@ -148,10 +180,21 @@ export default function VerifyPendingPage() {
       </p>
 
       <div className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-surface-2/50 p-4">
-        <Loader2 size={16} className="animate-spin text-brand" />
-        <p className="text-xs font-semibold text-muted-foreground">
-          Waiting for verification — this page opens the app automatically.
-        </p>
+        {verifying ? (
+          <>
+            <Loader2 size={16} className="animate-spin text-success" />
+            <p className="text-xs font-semibold text-muted-foreground" aria-live="polite">
+              Email verified — signing you in…
+            </p>
+          </>
+        ) : (
+          <>
+            <Loader2 size={16} className="animate-spin text-brand" />
+            <p className="text-xs font-semibold text-muted-foreground">
+              Waiting for verification — this page opens the app automatically.
+            </p>
+          </>
+        )}
       </div>
 
       {/* Prompt: unverified accounts can browse freely — verification only

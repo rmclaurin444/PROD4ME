@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ExternalLink, Info, Landmark, Loader2, X } from 'lucide-react'
 
 /** Prompt 17: producer payouts (Stripe Connect) — shared client pieces. */
@@ -217,6 +217,28 @@ export function PayoutsCard({ returning = false, openBankLink = false }: { retur
   const [dashboardHidden, setDashboardHidden] = useState(false)
   const [dashboardBusy, setDashboardBusy] = useState(false)
   const [dashboardError, setDashboardError] = useState('')
+  const returnPolls = useRef(0)
+
+  // Stripe may still be finishing verification when the producer returns from
+  // hosted onboarding. Re-check the saved status for a minute while it is
+  // PENDING so the card flips to Active/needs attention without a manual reload.
+  useEffect(() => {
+    if (!returning || info?.status !== 'PENDING') {
+      if (info?.status !== 'PENDING') returnPolls.current = 0
+      return
+    }
+    if (returnPolls.current >= 15) return
+    const timer = setInterval(() => {
+      returnPolls.current += 1
+      if (returnPolls.current > 15) {
+        clearInterval(timer)
+        return
+      }
+      void refresh()
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [returning, info?.status, refresh])
+
   // Prompt 18: the change-bank flow returns to /?open=dashboard&payouts=bank.
   // The card re-checks everything on mount, so we only surface a note —
   // bouncing straight back into Stripe would trap the producer there.
@@ -284,6 +306,11 @@ export function PayoutsCard({ returning = false, openBankLink = false }: { retur
       {openBankLink && info && (
         <p className="mt-2 text-xs font-bold text-muted-foreground">
           Back from Stripe — your bank account is refreshed below.
+        </p>
+      )}
+      {returning && info?.status === 'PENDING' && (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Loader2 size={12} className="animate-spin" /> Checking again automatically while Stripe reviews your details…
         </p>
       )}
       {error && (

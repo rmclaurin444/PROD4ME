@@ -174,5 +174,13 @@
     "password": {
       "env": "WAT_SSO_PAUL_PASSWORD"
     }
+  },
+  "rec_producer": {
+    "email": {
+      "env": "WAT_REC_PRODUCER_EMAIL"
+    },
+    "password": {
+      "env": "WAT_REC_PRODUCER_PASSWORD"
+    }
   }
 }

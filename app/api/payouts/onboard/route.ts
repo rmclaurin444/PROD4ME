@@ -25,7 +25,7 @@ export async function POST() {
     console.info('[payouts/onboard] ensuring connected account…')
     const accountId = await ensureConnectedAccount(stripe, producer)
     console.info(`[payouts/onboard] account ${accountId} — creating onboarding link…`)
-    const url = await createOnboardingLink(stripe, accountId, appUrl, producer.payoutsStatus === 'ACTIVE')
+    const url = await createOnboardingLink(stripe, accountId, appUrl)
     console.info('[payouts/onboard] link created — redirecting producer to Stripe')
     return NextResponse.json({ url })
   } catch (error) {

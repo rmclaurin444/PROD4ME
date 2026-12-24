@@ -213,14 +213,15 @@ test('3) connected account: marketplace params, one per producer, reused', async
 })
 
 // ---- 4) links -------------------------------------------------------------
-test('4) Account Links: onboarding, update, dashboard; HTTPS required', async () => {
+test('4) Account Links: onboarding, update (Express-safe), bank, dashboard; HTTPS required', async () => {
   const { stripe, calls } = fakeStripe()
   const app = 'https://prod4me.example'
 
   await payouts.createOnboardingLink(stripe, 'acct_x', app)
-  await payouts.createOnboardingLink(stripe, 'acct_x', app, true)
+  await payouts.createOnboardingLink(stripe, 'acct_x', app)
+  await payouts.createBankUpdateLink(stripe, 'acct_x', app)
   await payouts.createDashboardLink(stripe, 'acct_x', app)
-  const [onboard, update, dashboard] = calls.map(call => call.params as Record<string, any>)
+  const [onboard, update, bank, dashboard] = calls.map(call => call.params as Record<string, any>)
 
   assert.deepEqual(onboard, {
     account: 'acct_x',
@@ -233,8 +234,12 @@ test('4) Account Links: onboarding, update, dashboard; HTTPS required', async ()
       },
     },
   })
-  assert.equal(update!.use_case.type, 'account_update')
-  assert.equal(update!.use_case.account_update.return_url, `${app}/?view=dashboard&payouts=return`)
+  // Express accounts reject account_update; both update paths stay on
+  // account_onboarding.
+  assert.equal(update!.use_case.type, 'account_onboarding')
+  assert.equal(update!.use_case.account_onboarding.return_url, `${app}/?view=dashboard&payouts=return`)
+  assert.equal(bank!.use_case.type, 'account_onboarding')
+  assert.equal(bank!.use_case.account_onboarding.return_url, `${app}/?view=dashboard&payouts=bank`)
   assert.deepEqual(dashboard!.use_case, {
     type: 'account_dashboard',
     account_dashboard: { refresh_url: `${app}/api/payouts/dashboard-link` },

@@ -23,7 +23,7 @@ export async function GET() {
 
   try {
     const accountId = await ensureConnectedAccount(gate.stripe!, gate.producer)
-    const url = await createOnboardingLink(gate.stripe!, accountId, appUrl, gate.producer.payoutsStatus === 'ACTIVE')
+    const url = await createOnboardingLink(gate.stripe!, accountId, appUrl)
     return NextResponse.redirect(url)
   } catch (error) {
     console.error(`Payout onboarding refresh failed: ${stripeErrorSummary(error)}`)

@@ -209,12 +209,18 @@ export function onboardingUrlHelp(error: unknown, appUrl: string): string | null
   )
 }
 
-/** Single-use Stripe-hosted onboarding link (expires after a few minutes). */
+/**
+ * Single-use Stripe-hosted onboarding link (expires after a few minutes).
+ *
+ * Express connected accounts only accept `account_onboarding` Account Links.
+ * Stripe rejects `account_update` for them ("Valid types for this account are
+ * [\"account_onboarding\"]"), so both first-time setup and later updates use
+ * `account_onboarding` with `eventually_due` fields.
+ */
 export async function createOnboardingLink(
   stripe: Stripe,
   stripeAccountId: string,
-  appUrl: string,
-  update = false
+  appUrl: string
 ): Promise<string> {
   const urls = {
     refresh_url: `${appUrl}/api/payouts/onboard/refresh`,
@@ -223,9 +229,7 @@ export async function createOnboardingLink(
   }
   const link = await stripe.v2.core.accountLinks.create({
     account: stripeAccountId,
-    use_case: update
-      ? { type: 'account_update', account_update: urls }
-      : { type: 'account_onboarding', account_onboarding: urls },
+    use_case: { type: 'account_onboarding', account_onboarding: urls },
   })
   return link.url
 }
@@ -543,15 +547,20 @@ export async function savePayout(
 
 /**
  * Single-use Stripe-hosted link for adding or changing the bank account
- * (Account Link, `account_update` use case). Bank details are collected and
- * stored by Stripe alone; the app only sees the summary afterwards.
+ * (Account Link, `account_onboarding` use case with `eventually_due` fields).
+ * Bank details are collected and stored by Stripe alone; the app only sees
+ * the summary afterwards.
+ *
+ * Express accounts cannot use the `account_update` use case, so updates reuse
+ * `account_onboarding`: Stripe only asks for fields that are missing or need
+ * attention on this account.
  */
 export async function createBankUpdateLink(stripe: Stripe, stripeAccountId: string, appUrl: string): Promise<string> {
   const link = await stripe.v2.core.accountLinks.create({
     account: stripeAccountId,
     use_case: {
-      type: 'account_update',
-      account_update: {
+      type: 'account_onboarding',
+      account_onboarding: {
         refresh_url: `${appUrl}/api/payouts/onboard/refresh`,
         return_url: `${appUrl}/?view=dashboard&payouts=bank`,
         collection_options: { fields: 'eventually_due' },

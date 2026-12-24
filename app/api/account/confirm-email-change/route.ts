@@ -69,5 +69,5 @@ export async function POST(request: Request) {
     console.error('Email-changed notice error:', error)
   }
 
-  return NextResponse.json({ ok: true, email: newEmail })
+  return NextResponse.json({ ok: true, email: newEmail, userId: user.id })
 }

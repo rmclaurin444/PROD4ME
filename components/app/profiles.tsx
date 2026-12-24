@@ -256,40 +256,49 @@ export function ProducerProfile({
                       {playlist.beats.map((beat, index) => (
                         <div
                           key={beat.id}
-                          className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface-2/50 p-2.5"
+                          className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-2/50 p-2.5"
                         >
-                          <span className="w-5 text-center text-xs font-black tabular-nums text-muted-foreground">
-                            {index + 1}
-                          </span>
-                          <BeatCover
-                            artUrl={beat.artUrl}
-                            artPreset={beat.artPreset}
-                            title={beat.title}
-                            className="relative size-10 rounded-lg"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-black">{beat.title}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {beat.price === 0 ? (
-                                <span className="rounded-full bg-brand px-2 py-0.5 font-black text-brand-foreground">
-                                  FREE
-                                </span>
-                              ) : (
-                                `$${beat.price}`
-                              )}
-                              {beat.exclusivePriceCents !== null && !beat.exclusiveSold && (
-                                <> · Exclusive {formatMoney(beat.exclusivePriceCents)}</>
-                              )}
-                              {beat.visibility === 'PRIVATE' && ' · Private'}
-                            </p>
-                          </div>
                           <button
-                            onClick={() => setPurchase({ beat })}
-                            aria-label={`Buy or make an offer for ${beat.title}`}
-                            className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2"
+                            type="button"
+                            onClick={() => onOpenBeat?.(beat.id)}
+                            aria-label={`Open ${beat.title}`}
+                            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                           >
-                            BUY / OFFER
+                            <span className="w-5 shrink-0 text-center text-xs font-black tabular-nums text-muted-foreground">
+                              {index + 1}
+                            </span>
+                            <BeatCover
+                              artUrl={beat.artUrl}
+                              artPreset={beat.artPreset}
+                              title={beat.title}
+                              className="relative size-10 rounded-lg"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-black">{beat.title}</span>
+                              <span className="block text-xs text-muted-foreground">
+                                {beat.price === 0 ? (
+                                  <span className="rounded-full bg-brand px-2 py-0.5 font-black text-brand-foreground">
+                                    FREE
+                                  </span>
+                                ) : (
+                                  `$${beat.price}`
+                                )}
+                                {beat.exclusivePriceCents !== null && !beat.exclusiveSold && (
+                                  <> · Exclusive {formatMoney(beat.exclusivePriceCents)}</>
+                                )}
+                                {beat.visibility === 'PRIVATE' && ' · Private'}
+                              </span>
+                            </span>
                           </button>
+                          {!isOwner && (
+                            <button
+                              onClick={() => setPurchase({ beat })}
+                              aria-label={`Buy or make an offer for ${beat.title}`}
+                              className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2"
+                            >
+                              BUY / OFFER
+                            </button>
+                          )}
                         </div>
                       ))}
                       {playlist.beats.length === 0 && (

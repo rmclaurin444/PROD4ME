@@ -89,6 +89,30 @@ function shuffleRestored<T>(items: T[]): T[] {
   return next
 }
 
+type AppHistoryEntry = {
+  view: View
+  user: string | null
+  overlay: { mode: 'owner' | 'visitor'; beatId: string } | null
+  depth: number
+}
+
+function readAppHistoryEntry(): AppHistoryEntry {
+  const raw = typeof window !== 'undefined' ? window.history.state?.prod4me : null
+  if (raw && typeof raw === 'object' && typeof raw.view === 'string') {
+    return {
+      view: raw.view as View,
+      user: typeof raw.user === 'string' ? raw.user : null,
+      overlay: raw.overlay ?? null,
+      depth: typeof raw.depth === 'number' ? raw.depth : 0,
+    }
+  }
+  const user =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('user')
+      : null
+  return { view: user ? 'viewed-profile' : 'feed', user, overlay: null, depth: 0 }
+}
+
 export function AppShell({
   user,
   beats,
@@ -245,6 +269,11 @@ export function AppShell({
   const [profileUser, setProfileUser] = useState<ProfileUser | null>(null)
   const [profileBeats, setProfileBeats] = useState<ShapedBeat[]>([])
   const [profilePlaylists, setProfilePlaylists] = useState<ShapedPlaylist[]>([])
+  /** Owner profile data kept locally (avoids router.refresh resets). */
+  const [ownPlaylists, setOwnPlaylists] = useState<ShapedPlaylist[]>(playlists)
+  const [ownProfileBeats, setOwnProfileBeats] = useState<ShapedBeat[]>(
+    myBeatsProp ?? beats.filter(b => b.producerId === user.id)
+  )
   const [profileLoading, setProfileLoading] = useState(Boolean(userParam))
   const [profileError, setProfileError] = useState<string | null>(null)
   const [avatar, setAvatar] = useState(user.avatar ?? null)
@@ -264,7 +293,11 @@ export function AppShell({
   /** beat queued for the "Send in a message" modal */
   const [shareBeat, setShareBeat] = useState<ShapedBeat | null>(null)
   /** owner preview overlay (Prompt 10): the producer's own beats in grid order */
-  const [preview, setPreview] = useState<{ beats: ShapedBeat[]; startIndex: number } | null>(null)
+  const [preview, setPreview] = useState<{
+    beats: ShapedBeat[]
+    index: number
+    mode: 'owner' | 'visitor'
+  } | null>(null)
   /** Prompt 13: paged follower/following list opened from a profile */
   const [followList, setFollowList] = useState<{ username: string; list: 'followers' | 'following' } | null>(null)
 
@@ -272,6 +305,14 @@ export function AppShell({
     // re-sync the library when the server sends refreshed props (post license grant)
     setLibraryState(library)
   }, [library])
+
+  useEffect(() => {
+    setOwnPlaylists(playlists)
+  }, [playlists])
+
+  useEffect(() => {
+    setOwnProfileBeats(myBeatsProp ?? beats.filter(b => b.producerId === user.id))
+  }, [beats, myBeatsProp, user.id])
 
   // ---- notifications (real data via GET /api/notifications) -----------------
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
@@ -305,137 +346,174 @@ export function AppShell({
    *  so an in-flight fetch can't resurrect a profile after Back. */
   const profileRequestRef = useRef(0)
 
-  /** First run of the ?user= effect happens at mount: a user param then is a
-   *  deep link / refresh restore (no pushed entry of ours to pop). */
-  const firstParamRun = useRef(true)
-  /** True while the current history entry was created by openProfile's
-   *  router.push — the visible Back control then uses real history Back. */
-  const pushedProfileRef = useRef(false)
-
-  /** Fetches a public profile (GET /api/users/[username]). The URL (?user=)
-   *  is the single source of truth — callers only navigate there. */
-  const fetchProfile = useCallback(async (username: string) => {
-    const request = ++profileRequestRef.current
-    setProfileLoading(true)
-    setProfileError(null)
-    try {
-      const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { cache: 'no-store' })
-      const data = await res.json().catch(() => ({}))
-      if (request !== profileRequestRef.current) return
-      if (!res.ok) {
-        setProfileUser(null)
-        setProfileBeats([])
-        setProfilePlaylists([])
-        setProfileError(res.status === 404 ? 'User not found' : (data.error ?? 'Could not load profile'))
-        setProfileLoading(false)
-        setView('viewed-profile')
-        return
-      }
-      // Opening your own profile URL is the owner's own Profile view, not a
-      // visitor view with Follow/Message.
-      if (data.user?.id === user.id) {
-        setProfileUser(null)
-        setProfileBeats([])
-        setProfilePlaylists([])
-        setProfileLoading(false)
-        setView('profile')
-        return
-      }
-      setProfileUser(data.user)
-      setProfileBeats(data.beats ?? [])
-      setProfilePlaylists(data.playlists ?? [])
-      setProfileLoading(false)
-      setView('viewed-profile')
-    } catch {
-      if (request !== profileRequestRef.current) return
-      setProfileUser(null)
-      setProfileBeats([])
-      setProfilePlaylists([])
-      setProfileError('Could not load profile')
-      setProfileLoading(false)
-      setView('viewed-profile')
-    }
-  }, [user.id])
-
-  /** Opens the real public profile: a URL-driven soft navigation to
-   *  /?user=<username>, which creates a real history entry so the browser
-   *  Back/Forward buttons work. The ?user= effect below fetches and renders. */
-  const openProfile = useCallback(
-    (username: string) => {
-      pushedProfileRef.current = true
-      router.push(`/?user=${encodeURIComponent(username)}`)
+  const writeHistory = useCallback(
+    (method: 'push' | 'replace', entry: AppHistoryEntry, url?: string) => {
+      const base =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {}
+      const next = { ...base, prod4me: entry }
+      if (method === 'push') window.history.pushState(next, '', url ?? window.location.href)
+      else window.history.replaceState(next, '', url ?? window.location.href)
     },
-    [router]
+    []
   )
 
-  // ?user= drives the viewed profile: present → fetch + render it; absent →
-  // drop it (this covers mount/deep link/refresh AND browser Back/Forward,
-  // because the App Router updates search params on history navigation).
-  useEffect(() => {
-    if (userParam) {
-      if (!firstParamRun.current) pushedProfileRef.current = true
-      firstParamRun.current = false
+  /** Fetches a public profile (GET /api/users/[username]). */
+  const fetchProfile = useCallback(
+    async (username: string) => {
+      const request = ++profileRequestRef.current
       setProfileLoading(true)
       setProfileError(null)
-      setView('viewed-profile')
-      void fetchProfile(userParam)
-    } else {
-      firstParamRun.current = false
-      pushedProfileRef.current = false
-      profileRequestRef.current++
-      setProfileUser(null)
-      setProfileBeats([])
-      setProfilePlaylists([])
-      setProfileLoading(false)
-      setProfileError(null)
-      setView(current => (current === 'viewed-profile' ? 'feed' : current))
-    }
-  }, [userParam, fetchProfile])
+      try {
+        const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { cache: 'no-store' })
+        const data = await res.json().catch(() => ({}))
+        if (request !== profileRequestRef.current) return
+        if (!res.ok) {
+          setProfileUser(null)
+          setProfileBeats([])
+          setProfilePlaylists([])
+          setProfileError(res.status === 404 ? 'User not found' : (data.error ?? 'Could not load profile'))
+          setProfileLoading(false)
+          setView('viewed-profile')
+          return
+        }
+        // Opening your own profile URL is the owner's Profile view, not a
+        // visitor view with Follow/Message.
+        if (data.user?.id === user.id) {
+          setProfileUser(null)
+          setProfileBeats([])
+          setProfilePlaylists([])
+          setProfileLoading(false)
+          setView('profile')
+          return
+        }
+        setProfileUser(data.user)
+        setProfileBeats(data.beats ?? [])
+        setProfilePlaylists(data.playlists ?? [])
+        setProfileLoading(false)
+        setView('viewed-profile')
+      } catch {
+        if (request !== profileRequestRef.current) return
+        setProfileUser(null)
+        setProfileBeats([])
+        setProfilePlaylists([])
+        setProfileError('Could not load profile')
+        setProfileLoading(false)
+        setView('viewed-profile')
+      }
+    },
+    [user.id]
+  )
 
-  /** Removes ?user= from the URL when the viewed profile is left outside of
-   *  history navigation (nav click, openBeat, Message…), so a refresh doesn't
-   *  re-open the old profile. Invalidation of in-flight fetches included. */
-  const leaveProfileView = useCallback((preserveHistoryEntry = false) => {
+  const clearProfileState = useCallback(() => {
     profileRequestRef.current++
     setProfileUser(null)
     setProfileBeats([])
     setProfilePlaylists([])
     setProfileLoading(false)
     setProfileError(null)
-    if (!preserveHistoryEntry) {
-      const url = new URL(window.location.href)
-      if (url.searchParams.has('user')) {
-        url.searchParams.delete('user')
-        window.history.replaceState(null, '', `${url.pathname}${url.search}`)
-      }
-    }
+    setPreview(null)
   }, [])
 
-  /** Visible Back control on a viewed profile. From a pushed entry that's a
-   *  real history Back (the ?user= effect restores the previous view); from a
-   *  deep link or refresh straight onto /?user=… there is no in-app entry to
-   *  pop, so we go to the feed directly. */
-  const closeViewedProfile = useCallback(() => {
-    if (pushedProfileRef.current) {
-      router.back()
-    } else {
-      leaveProfileView()
-      setView('feed')
-      router.replace('/')
-    }
-  }, [router, leaveProfileView])
+  /** Navigate between root-app views with a real history entry so browser
+   *  Back returns to the previous internal view (not about:blank / a stale one). */
+  const navigateView = useCallback(
+    (nextView: View, opts: { replace?: boolean } = {}) => {
+      if (nextView === 'viewed-profile') return
+      const entry = readAppHistoryEntry()
+      const sameView =
+        view === nextView &&
+        !entry.user &&
+        !entry.overlay &&
+        !preview &&
+        !profileUser &&
+        !profileLoading
+      if (!opts.replace && sameView) return
+      clearProfileState()
+      writeHistory(
+        opts.replace ? 'replace' : 'push',
+        {
+          view: nextView,
+          user: null,
+          overlay: null,
+          depth: opts.replace ? entry.depth : entry.depth + 1,
+        },
+        '/'
+      )
+      setView(nextView)
+    },
+    [clearProfileState, preview, profileLoading, profileUser, view, writeHistory]
+  )
 
-  /** Nav clicks (sidebar + mobile nav): leaving the viewed profile drops it,
-   *  so the Profile button always lands on the logged-in user's own profile
-   *  and Discover always lands on the feed. */
+  /** Opens the real public profile at /?user=<username> with a history entry. */
+  const openProfile = useCallback(
+    (username: string) => {
+      const entry = readAppHistoryEntry()
+      writeHistory(
+        'push',
+        {
+          view: 'viewed-profile',
+          user: username,
+          overlay: null,
+          depth: entry.depth + 1,
+        },
+        `/?user=${encodeURIComponent(username)}`
+      )
+      setPreview(null)
+      setProfileUser(null)
+      setProfileBeats([])
+      setProfilePlaylists([])
+      setProfileLoading(true)
+      setProfileError(null)
+      setView('viewed-profile')
+      void fetchProfile(username)
+    },
+    [fetchProfile, writeHistory]
+  )
+
+  /** Visible Back control on a viewed profile: real history Back when this
+   *  entry came from in-app navigation, otherwise replace to the feed. */
+  const closeViewedProfile = useCallback(() => {
+    const entry = readAppHistoryEntry()
+    if (entry.depth > 0) {
+      window.history.back()
+      return
+    }
+    clearProfileState()
+    writeHistory('replace', { view: 'feed', user: null, overlay: null, depth: 0 }, '/')
+    setView('feed')
+  }, [clearProfileState, writeHistory])
+
+  /** Nav clicks (sidebar + mobile nav): push a real history entry for the new
+   *  view; leaving a viewed/own profile clears its data and ?user= query. */
   const handleNav = useCallback(
     (v: View) => {
-      leaveProfileView()
       if (v === 'dashboard') setProducerPanel('dashboard')
-      setView(v)
+      navigateView(v)
     },
-    [leaveProfileView]
+    [navigateView]
   )
+
+  // Stamp the initial history entry once and fetch a ?user= deep link.
+  const historyInitRef = useRef(false)
+  useEffect(() => {
+    if (historyInitRef.current) return
+    historyInitRef.current = true
+    const params = new URLSearchParams(window.location.search)
+    const initialUser = params.get('user')
+    const initialView: View = initialUser ? 'viewed-profile' : 'feed'
+    writeHistory(
+      'replace',
+      { view: initialView, user: initialUser, overlay: null, depth: 0 },
+      window.location.href
+    )
+    if (initialUser) {
+      setView('viewed-profile')
+      setProfileLoading(true)
+      void fetchProfile(initialUser)
+    }
+  }, [fetchProfile, writeHistory])
 
   /** Opening the Notifications tab marks everything seen (unread → 0). */
   const markNotificationsSeen = useCallback(() => {
@@ -475,18 +553,24 @@ export function AppShell({
    *  by id and injected at the top instead of silently doing nothing. */
   const openBeat = useCallback(
     async (beatId: string) => {
-      const fromViewedProfile = view === 'viewed-profile' && Boolean(profileUser)
-      if (fromViewedProfile) {
-        // Keep the profile entry in history so browser Back returns to it.
-        leaveProfileView(true)
-        setView('feed')
-        router.push('/')
-      } else {
-        leaveProfileView()
+      const entry = readAppHistoryEntry()
+      clearProfileState()
+      if (view !== 'feed' || entry.user || entry.overlay) {
+        writeHistory(
+          'push',
+          { view: 'feed', user: null, overlay: null, depth: entry.depth + 1 },
+          '/'
+        )
+      } else if (window.location.search) {
+        writeHistory(
+          'replace',
+          { view: 'feed', user: null, overlay: null, depth: entry.depth },
+          '/'
+        )
       }
+      setView('feed')
       const existing = feedBeats.findIndex(b => b.id === beatId)
       if (existing >= 0) {
-        setView('feed')
         setIndex(existing)
         return
       }
@@ -510,17 +594,15 @@ export function AppShell({
             return
           }
         } else if (res.status === 404) {
-          setView('feed')
           showFeedToast('Beat not found.')
           return
         }
       } catch {
         // fall through to the error toast below
       }
-      setView('feed')
       showFeedToast('Could not open that beat.')
     },
-    [feedBeats, leaveProfileView, profileUser, router, showFeedToast, view]
+    [clearProfileState, feedBeats, showFeedToast, view, writeHistory]
   )
 
   /** Legacy share links (/ ?beat=<title>) carry a title, not an id — resolve it. */
@@ -546,13 +628,15 @@ export function AppShell({
   /** Offer/license items open the Offers section: the producer dashboard for
    *  producers, the artist profile for artists. The scroll happens once the
    *  target view has rendered (see pendingScrollRef below). */
-  const openOffersSection = useCallback((filter: OfferNotificationFilter = 'waiting') => {
-    setOffersFilter(filter)
-    setProfileUser(null)
-    if (isProducer) setProducerPanel('dashboard')
-    setView(isProducer ? 'dashboard' : 'profile')
-    pendingScrollRef.current = 'offers-section'
-  }, [isProducer])
+  const openOffersSection = useCallback(
+    (filter: OfferNotificationFilter = 'waiting', opts: { replace?: boolean } = {}) => {
+      setOffersFilter(filter)
+      if (isProducer) setProducerPanel('dashboard')
+      navigateView(isProducer ? 'dashboard' : 'profile', { replace: opts.replace })
+      pendingScrollRef.current = 'offers-section'
+    },
+    [isProducer, navigateView]
+  )
 
   const openNotification = useCallback(
     (item: NotificationItem) => {
@@ -563,13 +647,12 @@ export function AppShell({
       else if (item.action.kind === 'profile') void openProfile(item.action.username)
       else if (item.action.kind === 'dashboard') {
         // payout notifications land on the producer dashboard (payouts card)
-        setProfileUser(null)
         setProducerPanel('dashboard')
-        setView('dashboard')
+        navigateView('dashboard')
         pendingScrollRef.current = 'payouts-card'
       } else openOffersSection(item.action.filter)
     },
-    [openBeat, openOffersSection, openProfile]
+    [navigateView, openBeat, openOffersSection, openProfile]
   )
 
   useEffect(() => {
@@ -651,18 +734,20 @@ export function AppShell({
     const section = params.get('section')
     params.delete('section')
     const rest = params.toString()
-    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`)
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${rest ? `?${rest}` : ''}`
+    )
 
     if (open === 'offers') {
-      openOffersSection()
+      openOffersSection('waiting', { replace: true })
     } else if (open === 'library') {
-      setProfileUser(null)
-      setView('profile')
+      navigateView('profile', { replace: true })
       pendingScrollRef.current = 'library-section'
     } else if (open === 'dashboard') {
-      setProfileUser(null)
       setProducerPanel('dashboard')
-      setView('dashboard')
+      navigateView('dashboard', { replace: true })
     } else if (open === 'beat' && beatId) {
       // Apply after the initial feed load/restore settles so it cannot be
       // replaced by the feed response arriving second.
@@ -677,9 +762,9 @@ export function AppShell({
       pendingBeatRef.current = { title: sharedBeatTitle }
     } else if (open === 'settings') {
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
-      setView('settings')
+      navigateView('settings', { replace: true })
     }
-  }, [openOffersSection])
+  }, [navigateView, openOffersSection])
 
   const handleFeedTagTap = (tagName: string) => {
     setFeedTag(tagName === feedTag ? null : tagName)
@@ -1052,9 +1137,16 @@ export function AppShell({
     void load()
   }, [])
 
-  const beat = feedBeats[index] ?? null
+  const myBeats = useMemo(
+    () => myBeatsProp ?? beats.filter(b => b.producerId === user.id),
+    [myBeatsProp, beats, user.id]
+  )
+
+  const overlayBeat = preview?.beats[preview.index] ?? null
+  const beat = overlayBeat ?? feedBeats[index] ?? null
   const beatId = beat?.id ?? ''
   const currentBeatIsOwn = Boolean(beat && beat.producerId === user.id)
+  const overlayVisitorActive = preview?.mode === 'visitor'
 
   const ownedForBeat = useMemo(
     () =>
@@ -1066,10 +1158,117 @@ export function AppShell({
     [libraryState, beatId]
   )
 
-  const myBeats = useMemo(
-    () => myBeatsProp ?? beats.filter(b => b.producerId === user.id),
-    [myBeatsProp, beats, user.id]
+  const reloadOwnProfile = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(user.username)}`, { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      if (Array.isArray(data.beats)) setOwnProfileBeats(data.beats)
+      if (Array.isArray(data.playlists)) setOwnPlaylists(data.playlists)
+    } catch {
+      // best effort; the editor already saved
+    }
+  }, [user.username])
+
+  const openProfilePreview = useCallback(
+    (mode: 'owner' | 'visitor', list: ShapedBeat[], startIndex: number) => {
+      const target = list[startIndex]
+      if (!target) return
+      const entry = readAppHistoryEntry()
+      writeHistory(
+        'push',
+        {
+          view: entry.view,
+          user: entry.user,
+          overlay: { mode, beatId: target.id },
+          depth: entry.depth + 1,
+        },
+        window.location.href
+      )
+      setPreview({ beats: list, index: startIndex, mode })
+    },
+    [writeHistory]
   )
+
+  const closePreviewOverlay = useCallback(() => {
+    const state = window.history.state
+    if (state?.prod4me?.overlay) window.history.back()
+    else setPreview(null)
+  }, [])
+
+  const handlePreviewIndexChange = useCallback(
+    (next: number) => {
+      if (!preview) return
+      const index = Math.max(0, Math.min(next, preview.beats.length - 1))
+      if (index === preview.index) return
+      const nextBeat = preview.beats[index]
+      const state = window.history.state
+      if (nextBeat && state?.prod4me?.overlay) {
+        window.history.replaceState(
+          {
+            ...state,
+            prod4me: {
+              ...state.prod4me,
+              overlay: { ...state.prod4me.overlay, beatId: nextBeat.id },
+            },
+          },
+          '',
+          window.location.href
+        )
+      }
+      setPreview({ ...preview, index })
+    },
+    [preview]
+  )
+
+  // Browser Back/Forward: close/open profile beat overlays first, then sync
+  // the internal view/profile without losing the previous in-app view.
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const app: AppHistoryEntry | null =
+        event.state && typeof event.state === 'object' && event.state.prod4me
+          ? (event.state.prod4me as AppHistoryEntry)
+          : null
+      if (preview && !app?.overlay) {
+        setPreview(null)
+        return
+      }
+      if (app?.overlay) {
+        const list = app.overlay.mode === 'owner' ? ownProfileBeats : profileBeats
+        const index = list.findIndex(b => b.id === app.overlay!.beatId)
+        if (index >= 0) {
+          setPreview({ beats: list, index, mode: app.overlay.mode })
+        }
+        return
+      }
+      const u = new URLSearchParams(window.location.search).get('user')
+      if (u) {
+        const sameOwn =
+          view === 'profile' && u.toLowerCase() === user.username.toLowerCase()
+        const sameVisitor =
+          view === 'viewed-profile' &&
+          profileUser?.username.toLowerCase() === u.toLowerCase()
+        if (!sameOwn && !sameVisitor) {
+          setProfileLoading(true)
+          setProfileError(null)
+          void fetchProfile(u)
+        }
+        return
+      }
+      profileRequestRef.current++
+      setProfileUser(null)
+      setProfileBeats([])
+      setProfilePlaylists([])
+      setProfileLoading(false)
+      setProfileError(null)
+      setPreview(null)
+      const nextView =
+        app?.view && app.view !== 'viewed-profile' ? app.view : 'feed'
+      setView(nextView)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [fetchProfile, ownProfileBeats, preview, profileBeats, profileUser, user.username, view])
 
   const handleShare = (targetBeatId: string, isOwn: boolean) => {
     if (!targetBeatId) return
@@ -1192,10 +1391,13 @@ export function AppShell({
   }
 
   const isOwnBeatVisible = currentBeatIsOwn
-  const currentBeatPlaying = !isOwnBeatVisible && view === 'feed' && playingBeatId === beatId
+  const currentBeatPlaying =
+    !isOwnBeatVisible &&
+    (view === 'feed' || overlayVisitorActive) &&
+    playingBeatId === beatId
 
   useEffect(() => {
-    const watchingFeed = view === 'feed' && beatId.length > 0
+    const watchingFeed = (view === 'feed' || overlayVisitorActive) && beatId.length > 0
     const current = viewRef.current
     const now = Date.now()
 
@@ -1242,7 +1444,7 @@ export function AppShell({
       viewRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beatId, view, isOwnBeatVisible, currentBeatPlaying])
+  }, [beatId, view, isOwnBeatVisible, currentBeatPlaying, overlayVisitorActive])
 
   // Cancel a pending stream timer if the shell unmounts mid-view.
   useEffect(() => {
@@ -1487,70 +1689,112 @@ export function AppShell({
     />
   )
 
-  const feedSlides: React.ReactNode[] = feedBeats.map((b, i) => {
+  const renderFeedCard = (
+    b: ShapedBeat,
+    i: number,
+    opts: {
+      active: boolean
+      inOverlay?: boolean
+      ownerPreview?: boolean
+      onNext: () => void
+      onPrev: () => void
+    }
+  ) => {
     const bId = b.id
     const bOwn = b.producerId === user.id
     const ownedForCard = libraryState
       .filter(l => l.beat.id === bId)
       .map(l => l.licenseType as 'NON_EXCLUSIVE' | 'EXCLUSIVE')
+    const noOp = () => {}
+    const ownerPreview = Boolean(opts.ownerPreview)
+    const inOverlay = Boolean(opts.inOverlay)
     return (
       <Feed
-        key={bId}
+        key={`${inOverlay ? 'overlay-' : ''}${bId}`}
         beat={b}
-        active={i === index}
-        onPlaybackChange={handlePlaybackChange}
-        onTag={handleFeedTagTap}
-        saved={saved.includes(bId)}
-        onSave={() => toggleSave(bId, bOwn, saveCounts[bId] ?? b.saves ?? 0)}
+        active={opts.active}
+        onPlaybackChange={ownerPreview ? undefined : handlePlaybackChange}
+        onTag={ownerPreview || inOverlay ? noOp : handleFeedTagTap}
+        saved={ownerPreview ? false : saved.includes(bId)}
+        onSave={ownerPreview ? noOp : () => toggleSave(bId, bOwn, saveCounts[bId] ?? b.saves ?? 0)}
         saveCount={saveCounts[bId] ?? b.saves ?? 0}
-        liked={liked.includes(bId)}
-        onLike={() => toggleLike(bId, bOwn, likeCounts[bId] ?? b.likes ?? 0)}
+        liked={ownerPreview ? false : liked.includes(bId)}
+        onLike={ownerPreview ? noOp : () => toggleLike(bId, bOwn, likeCounts[bId] ?? b.likes ?? 0)}
         likeCount={likeCounts[bId] ?? b.likes ?? 0}
         commentCount={comments[bId]?.length ?? b.comments ?? 0}
-        onComment={() => {
-          setIndex(i)
-          setCommentsOpen(true)
-        }}
+        onComment={
+          ownerPreview
+            ? noOp
+            : () => {
+                if (!inOverlay) setIndex(i)
+                setCommentsOpen(true)
+              }
+        }
         shareCount={shareCounts[bId] ?? b.shares ?? 0}
-        onShare={() => handleShare(bId, bOwn)}
-        onShareMessage={() => setShareBeat(b)}
-        onOffer={() => {
-          if (requireVerificationToPurchase()) return
-          setIndex(i)
-          setPurchase({ mode: 'offer' })
-        }}
-        onBuy={() => {
-          if (requireVerificationToPurchase()) return
-          setIndex(i)
-          setPurchase({ mode: 'buy' })
-        }}
+        onShare={ownerPreview ? noOp : () => handleShare(bId, bOwn)}
+        onShareMessage={ownerPreview ? undefined : () => setShareBeat(b)}
+        onOffer={
+          ownerPreview
+            ? noOp
+            : () => {
+                if (requireVerificationToPurchase()) return
+                if (!inOverlay) setIndex(i)
+                setPurchase({ mode: 'offer' })
+              }
+        }
+        onBuy={
+          ownerPreview
+            ? noOp
+            : () => {
+                if (requireVerificationToPurchase()) return
+                if (!inOverlay) setIndex(i)
+                setPurchase({ mode: 'buy' })
+              }
+        }
         isArtist={isArtist}
         isProducer={isProducer}
         emailUnverified={user.emailVerified === false}
         onResendVerification={() => void resendVerificationEmail()}
         resendingVerification={resendingVerification}
-        currentIndex={i}
+        currentIndex={inOverlay ? undefined : i}
         hasNext={
-          i < feedBeats.length - 1 || Boolean(feedCursor) || feedLoading || endCardAvailable
+          inOverlay
+            ? undefined
+            : i < feedBeats.length - 1 || Boolean(feedCursor) || feedLoading || endCardAvailable
         }
-        owned={ownedForCard}
-        onPoster={posterUser => {
-          // resolve the real producer row so the profile shows true
-          // data from the API — fall back to nothing if unknown
-          const real = producers.find(p => p.id === posterUser.producerId)
-          if (real) void openProfile(real.username)
-        }}
-        onNext={() => go('next')}
-        onPrev={() => go('prev')}
+        owned={ownerPreview ? [] : ownedForCard}
+        onPoster={
+          ownerPreview || inOverlay
+            ? noOp
+            : posterUser => {
+                // resolve the real producer row so the profile shows true
+                // data from the API — fall back to nothing if unknown
+                const real = producers.find(p => p.id === posterUser.producerId)
+                if (real) void openProfile(real.username)
+              }
+        }
+        onNext={opts.onNext}
+        onPrev={opts.onPrev}
         feedMode={feedMode}
         followedProducerIds={followedIds}
         onFollowProducer={producerId => void toggleFollow(producerId)}
-        onNotInterested={bOwn ? undefined : () => markNotInterested(bId, bOwn)}
-        isOwnBeat={bOwn}
+        onNotInterested={
+          ownerPreview || inOverlay || bOwn ? undefined : () => markNotInterested(bId, bOwn)
+        }
+        isOwnBeat={ownerPreview ? false : bOwn}
         isNewBeat={Boolean(b.isNew)}
+        previewMode={ownerPreview}
       />
     )
-  })
+  }
+
+  const feedSlides: React.ReactNode[] = feedBeats.map((b, i) =>
+    renderFeedCard(b, i, {
+      active: i === index,
+      onNext: () => go('next'),
+      onPrev: () => go('prev'),
+    })
+  )
 
   if (endCardAvailable) {
     feedSlides.push(
@@ -1668,7 +1912,10 @@ export function AppShell({
                 followerCount={profileUser.followerCount ?? 0}
                 followingCount={profileUser.followingCount ?? 0}
                 following={Boolean(profileUser.isFollowing)}
-                onOpenBeat={beatId => void openBeat(beatId)}
+                onOpenBeat={beatId => {
+                  const index = profileBeats.findIndex(b => b.id === beatId)
+                  if (index >= 0) openProfilePreview('visitor', profileBeats, index)
+                }}
                 onOpenFollowList={list => setFollowList({ username: profileUser.username, list })}
                 onFollow={async () => {
                   // Prompt 13: real follows — optimistic toggle; the profile
@@ -1705,11 +1952,10 @@ export function AppShell({
                   const data = await res.json()
                   if (!res.ok) return
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
-                  leaveProfileView()
                   setInboxTab('messages')
                   if (isProducer) setProducerPanel('inbox')
                   pendingScrollRef.current = 'conversation-thread'
-                  setView('dashboard')
+                  navigateView('dashboard')
                 }}
               />
             ) : (
@@ -1731,7 +1977,10 @@ export function AppShell({
                 followerCount={profileUser.followerCount ?? 0}
                 followingCount={profileUser.followingCount ?? 0}
                 following={Boolean(profileUser.isFollowing)}
-                onOpenBeat={beatId => void openBeat(beatId)}
+                onOpenBeat={beatId => {
+                  const index = profileBeats.findIndex(b => b.id === beatId)
+                  if (index >= 0) openProfilePreview('visitor', profileBeats, index)
+                }}
                 onOpenFollowList={list => setFollowList({ username: profileUser.username, list })}
                 onFollow={async () => {
                   const isFollowing = profileUser.isFollowing
@@ -1766,11 +2015,10 @@ export function AppShell({
                   const data = await res.json()
                   if (!res.ok) return
                   setOpenConversation({ id: data.conversation.id, other: data.conversation.other })
-                  leaveProfileView()
                   setInboxTab('messages')
                   if (isProducer) setProducerPanel('inbox')
                   pendingScrollRef.current = 'conversation-thread'
-                  setView('dashboard')
+                  navigateView('dashboard')
                 }}
               />
             )
@@ -1800,21 +2048,14 @@ export function AppShell({
           ) : view === 'leaderboard' ? (
             <LeaderboardView
               isProducer={isProducer}
-              onOpenBeat={beatId => {
-                setView('feed')
-                const index = feedBeats.findIndex(b => b.id === beatId)
-                if (index >= 0) {
-                  setIndex(index)
-                  setProfileUser(null)
-                }
-              }}
+              onOpenBeat={beatId => void openBeat(beatId)}
               onOpenProducer={producerId => {
                 const producer = producers.find(p => p.id === producerId)
                 if (producer) void openProfile(producer.username)
               }}
             />
           ) : view === 'settings' ? (
-            <SettingsView onClose={() => setView('feed')} focusSection={settingsFocus} isAdmin={isAdmin} />
+            <SettingsView onClose={() => navigateView('feed')} focusSection={settingsFocus} isAdmin={isAdmin} />
           ) : view === 'dashboard' ? (
             isProducer ? (
               <div className="min-w-0 flex-1">
@@ -1840,11 +2081,11 @@ export function AppShell({
                   <Dashboard
                     header={producerWorkspaceToggle}
                     userName={user.name}
-                    beats={myBeats}
+                    beats={ownProfileBeats}
                     openOffers={openOffers}
                     offersFilter={offersFilter}
                     onOffersFilterChange={setOffersFilter}
-                    playlists={playlists}
+                    playlists={ownPlaylists}
                     onEditPrice={b => setEditPriceBeat(b)}
                     onEditPlaylist={p => setEditingPlaylist(p)}
                     onDeleteBeat={async b => {
@@ -2009,7 +2250,7 @@ export function AppShell({
                 userName={user.username}
                 avatarText={avatarText}
                 avatarUrl={avatar}
-                beats={myBeats}
+                beats={ownProfileBeats}
                 onDeleteBeat={async b => {
                   const res = await fetch(`/api/beats/${b.id}`, { method: 'DELETE' })
                   const data = await res.json().catch(() => ({}))
@@ -2022,15 +2263,14 @@ export function AppShell({
                 }}
                 onEditBeat={b => setEditPriceBeat(b)}
                 onEditPlaylist={p => setEditingPlaylist(p)}
-                playlists={playlists}
+                playlists={ownPlaylists}
                 followerCount={user.followerCount ?? 0}
                 followingCount={user.followingCount ?? 0}
                 onOpenBeat={beatId => {
-                  const index = myBeats.findIndex(b => b.id === beatId)
-                  if (index >= 0) setPreview({ beats: myBeats, startIndex: index })
-                  else void openBeat(beatId)
+                  const index = ownProfileBeats.findIndex(b => b.id === beatId)
+                  if (index >= 0) openProfilePreview('owner', ownProfileBeats, index)
                 }}
-                onUpload={() => setView('upload')}
+                onUpload={() => navigateView('upload')}
               />
             ))}
 
@@ -2079,9 +2319,9 @@ export function AppShell({
           {editingPlaylist && (
             <PlaylistEditor
               playlist={editingPlaylist}
-              allBeats={myBeats}
+              allBeats={ownProfileBeats}
               onClose={() => setEditingPlaylist(null)}
-              onChanged={() => router.refresh()}
+              onChanged={() => void reloadOwnProfile()}
             />
           )}
 
@@ -2138,9 +2378,20 @@ export function AppShell({
           {preview && (
             <PreviewOverlay
               beats={preview.beats}
-              startIndex={preview.startIndex}
-              onClose={() => setPreview(null)}
+              index={preview.index}
+              mode={preview.mode}
+              onIndexChange={handlePreviewIndexChange}
+              onClose={closePreviewOverlay}
               onEditPrice={b => setEditPriceBeat(b)}
+              renderSlide={(b, i, active) =>
+                renderFeedCard(b, i, {
+                  active,
+                  inOverlay: true,
+                  ownerPreview: preview.mode === 'owner',
+                  onNext: () => handlePreviewIndexChange(i + 1),
+                  onPrev: () => handlePreviewIndexChange(i - 1),
+                })
+              }
             />
           )}
 

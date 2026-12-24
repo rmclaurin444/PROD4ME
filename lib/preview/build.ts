@@ -3,8 +3,7 @@ import { join } from 'node:path'
 import { prisma } from '../prisma.ts'
 import { BUCKET_AUDIO, getObjectBytes, putObject } from '../storage.ts'
 import {
-  computePeaksFromPcm16,
-  decodeMonoPcm16,
+  computePeaksFromWavBuffer,
   trimToPreviewWav,
   wavToFlac,
   withMediaTempDir,
@@ -57,8 +56,7 @@ export async function buildPreviewForBeat(beatId: string): Promise<BuildPreviewR
         startSec: beat.previewStartSec,
       })
       await wavToFlac(wav, flac)
-      const pcm = await decodeMonoPcm16(wav)
-      const peaks = computePeaksFromPcm16(pcm)
+      const peaks = computePeaksFromWavBuffer(await readFile(wav))
       const flacBytes = await readFile(flac)
       await putObject(BUCKET_AUDIO, key, flacBytes, 'audio/flac')
       return { clipSec, sourceDurationSec, peaks }
@@ -103,29 +101,45 @@ export function queuePreviewBuild(beatId: string): void {
   })
 }
 
-/** Cron/backfill entry point: build up to `limit` PENDING previews. */
-export async function processPendingPreviews(limit = 5): Promise<{
+/** Cron/backfill entry point: build pending previews with bounded concurrency. */
+export async function processPendingPreviews(
+  options: number | { limit?: number; concurrency?: number } = {}
+): Promise<{
   built: string[]
   failed: Array<{ beatId: string; error: string }>
 }> {
+  const limit = typeof options === 'number' ? options : options.limit ?? 20
+  const concurrency = Math.max(
+    1,
+    Math.min(8, typeof options === 'number' ? 4 : options.concurrency ?? 4)
+  )
   const rows = await prisma.beat.findMany({
     where: { previewStatus: 'PENDING' },
-    orderBy: [{ previewUpdatedAt: 'asc' }, { createdAt: 'asc' }],
-    take: Math.max(1, Math.min(limit, 20)),
+    orderBy: [{ createdAt: 'asc' }],
+    take: Math.max(1, Math.min(limit, 100)),
     select: { id: true },
   })
   const built: string[] = []
   const failed: Array<{ beatId: string; error: string }> = []
-  for (const row of rows) {
-    try {
-      await buildPreviewForBeat(row.id)
-      built.push(row.id)
-    } catch (error) {
-      failed.push({
-        beatId: row.id,
-        error: error instanceof Error ? error.message : 'Preview build failed',
-      })
+  let next = 0
+  const worker = async () => {
+    while (true) {
+      const index = next++
+      const row = rows[index]
+      if (!row) return
+      try {
+        await buildPreviewForBeat(row.id)
+        built.push(row.id)
+      } catch (error) {
+        failed.push({
+          beatId: row.id,
+          error: error instanceof Error ? error.message : 'Preview build failed',
+        })
+      }
     }
   }
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, rows.length) }, () => worker())
+  )
   return { built, failed }
 }

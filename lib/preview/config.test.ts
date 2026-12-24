@@ -6,8 +6,13 @@ import {
   PREVIEW_MAX_SECONDS,
   PREVIEW_START_MAX_SECONDS,
 } from './config.ts'
-import { computePeaksFromPcm16 } from './audio-tools.ts'
+import { computePeaksFromPcm16, computePeaksFromWavBuffer } from './audio-tools.ts'
 import { isValidWatermarkPayload } from './watermark.ts'
+import {
+  previewVariantObjectKey,
+  previewVariantPayload,
+  previewVariantSlot,
+} from './variant-keys.ts'
 
 describe('preview config', () => {
   it('only exposes playback URL when a ready preview key exists', () => {
@@ -58,5 +63,55 @@ describe('computePeaksFromPcm16', () => {
   it('returns zeros for empty audio', () => {
     const peaks = computePeaksFromPcm16(Buffer.alloc(0), 8)
     expect(peaks).toEqual(Array(8).fill(0))
+  })
+
+  it('parses canonical 16-bit stereo WAV peaks without ffmpeg', () => {
+    const frames = 400
+    const channels = 2
+    const data = Buffer.alloc(frames * channels * 2)
+    for (let i = 0; i < frames; i++) {
+      const v = i === 123 ? 32767 : 1000
+      data.writeInt16LE(v, i * 4)
+      data.writeInt16LE(v, i * 4 + 2)
+    }
+    const header = Buffer.alloc(44)
+    header.write('RIFF', 0, 'ascii')
+    header.writeUInt32LE(36 + data.length, 4)
+    header.write('WAVE', 8, 'ascii')
+    header.write('fmt ', 12, 'ascii')
+    header.writeUInt32LE(16, 16)
+    header.writeUInt16LE(1, 20)
+    header.writeUInt16LE(channels, 22)
+    header.writeUInt32LE(44100, 24)
+    header.writeUInt32LE(44100 * channels * 2, 28)
+    header.writeUInt16LE(channels * 2, 32)
+    header.writeUInt16LE(16, 34)
+    header.write('data', 36, 'ascii')
+    header.writeUInt32LE(data.length, 40)
+    const peaks = computePeaksFromWavBuffer(Buffer.concat([header, data]), 4)
+    expect(peaks).toHaveLength(4)
+    expect(Math.max(...peaks)).toBe(1)
+    expect(() => computePeaksFromWavBuffer(Buffer.alloc(10))).toThrow()
+  })
+})
+
+describe('preview variant cache keys', () => {
+  it('maps a session + beat to a stable bounded slot', () => {
+    const a = previewVariantSlot('session-a', 'beat-1', 16)
+    const b = previewVariantSlot('session-a', 'beat-1', 16)
+    expect(a).toBe(b)
+    expect(a).toBeGreaterThanOrEqual(0)
+    expect(a).toBeLessThan(16)
+    expect(previewVariantSlot('session-b', 'beat-1', 1)).toBe(0)
+  })
+
+  it('derives deterministic 128-bit payloads and slot object keys', () => {
+    const payload = previewVariantPayload('beat-1', 3)
+    expect(isValidWatermarkPayload(payload)).toBe(true)
+    expect(previewVariantPayload('beat-1', 3)).toBe(payload)
+    expect(previewVariantPayload('beat-1', 4)).not.toBe(payload)
+    expect(previewVariantObjectKey('user-1', 'beat-1', 3)).toContain(
+      '/beat-1/variants/3.m4a'
+    )
   })
 })

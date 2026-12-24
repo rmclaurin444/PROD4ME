@@ -12,6 +12,8 @@ export const PREVIEW_PREFIX = 'previews'
 export const PLAYBACK_COOKIE = 'p4m_playback'
 export const PLAYBACK_SESSION_DAYS = 90
 export const PLAYBACK_ARTIFACT_DAYS = 30
+export const PLAYBACK_VARIANT_DAYS = 90
+export const DEFAULT_PREVIEW_VARIANT_COUNT = 16
 export const PLAYBACK_URL_TTL_SECONDS = 600
 export const PLAYBACK_RATE_LIMIT_PER_MINUTE = 60
 

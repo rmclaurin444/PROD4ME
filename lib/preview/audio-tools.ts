@@ -219,6 +219,66 @@ export async function decodeMonoPcm16(input: string): Promise<Buffer> {
   return stdout
 }
 
+/**
+ * Compute the 128 waveform bars directly from the canonical 16-bit PCM WAV
+ * produced by trimToPreviewWav — avoids a second ffmpeg decode process.
+ */
+export function computePeaksFromWavBuffer(wav: Buffer, bars = 128): number[] {
+  if (
+    wav.length < 44 ||
+    wav.toString('ascii', 0, 4) !== 'RIFF' ||
+    wav.toString('ascii', 8, 12) !== 'WAVE'
+  ) {
+    throw new Error('Invalid WAV buffer')
+  }
+  let offset = 12
+  let channels = 0
+  let bits = 0
+  let dataStart = -1
+  let dataLen = 0
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4)
+    const size = wav.readUInt32LE(offset + 4)
+    const start = offset + 8
+    if (id === 'fmt ' && start + 16 <= wav.length) {
+      channels = wav.readUInt16LE(start + 2)
+      bits = wav.readUInt16LE(start + 14)
+    } else if (id === 'data') {
+      dataStart = start
+      dataLen = Math.min(size, wav.length - start)
+      break
+    }
+    offset = start + size + (size % 2)
+  }
+  if (dataStart < 0 || channels < 1 || bits !== 16) {
+    throw new Error('Expected 16-bit PCM WAV with a data chunk')
+  }
+
+  const frameBytes = channels * 2
+  const frames = Math.floor(dataLen / frameBytes)
+  if (frames === 0) return Array.from({ length: bars }, () => 0)
+  const block = Math.floor(frames / bars) || 1
+  const stride = Math.max(1, Math.floor(block / 200))
+  const peaks: number[] = []
+  for (let i = 0; i < bars; i++) {
+    let max = 0
+    const start = i * block
+    const end = Math.min(start + block, frames)
+    for (let f = start; f < end; f += stride) {
+      const base = dataStart + f * frameBytes
+      for (let c = 0; c < channels; c++) {
+        const v = Math.abs(wav.readInt16LE(base + c * 2)) / 32768
+        if (v > max) max = v
+      }
+    }
+    peaks.push(max)
+  }
+  const loudest = Math.max(...peaks)
+  return loudest > 0
+    ? peaks.map(p => Math.round((p / loudest) * 1000) / 1000)
+    : peaks.map(() => 0)
+}
+
 /** Pure peak extraction for the 128-bar waveform stored on Beat.peaks. */
 export function computePeaksFromPcm16(pcm: Buffer, bars = 128): number[] {
   const samples = Math.floor(pcm.length / 2)

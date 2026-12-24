@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await processPendingPreviews(5)
+    const result = await processPendingPreviews({ limit: 20, concurrency: 4 })
     return NextResponse.json(result)
   } catch (error) {
     console.error('Preview build cron error:', error)

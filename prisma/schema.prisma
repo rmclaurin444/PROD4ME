@@ -207,6 +207,7 @@ model Beat {
   leaderboardEntries LeaderboardSnapshot[]
   playbackArtifacts PlaybackArtifact[]
   playbackAccesses  PlaybackAccess[]
+  previewVariants   PreviewVariant[]
 
   tagVector  Unsupported("vector(512)")?
 
@@ -226,6 +227,7 @@ model Beat {
 model PlaybackSession {
   id            String    @id @default(cuid())
   tokenHash     String    @unique
+  /** Legacy per-session mark (pre-variant cache); new renders use PreviewVariant.watermarkId. */
   watermarkId   String    @unique
   userId        String?
   user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -258,6 +260,24 @@ model PlaybackArtifact {
   @@unique([sessionId, beatId])
   @@index([expiresAt])
   @@index([beatId])
+}
+
+/// Cached watermarked render per (beat, variant slot). Multiple sessions in
+/// the same slot reuse this object, so only one slow audiowmark render happens
+/// per slot instead of once per session.
+model PreviewVariant {
+  id          String   @id @default(cuid())
+  beatId      String
+  beat        Beat     @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  slot        Int
+  watermarkId String   @unique
+  objectKey   String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([beatId, slot])
+  @@index([beatId])
+  @@index([expiresAt])
 }
 
 /// Leak investigation log: which session was issued which beat preview, when.

@@ -22,6 +22,7 @@ import { resolveTheme, getInitials } from '@/components/app/data'
 import type { SearchedUser } from '@/components/app/messages/user-search'
 import { ShareBeatModal } from '@/components/app/messages/share-beat-modal'
 import { usePoll } from '@/components/app/messages/use-poll'
+import { usePreviewStatusPoll, type PreviewPatch } from '@/lib/preview/use-preview-poll'
 import { MESSAGES_UNREAD_POLL_MS } from '@/lib/messaging/constants'
 import type { ShapedBeat } from '@/lib/beats'
 import type { ShapedLicense } from '@/lib/offers'
@@ -838,11 +839,36 @@ export function AppShell({
       return next
     })
   }, [])
+  /** Patch pending 60s previews in the active feed and cached tab sessions
+   *  when the lightweight status poll reports READY/FAILED. */
+  const patchPreviewStatuses = useCallback((updates: Record<string, PreviewPatch>) => {
+    const apply = (list: ShapedBeat[]) => {
+      let changed = false
+      const next = list.map(beat => {
+        const patch = updates[beat.id]
+        if (
+          !patch ||
+          (beat.previewStatus === patch.previewStatus && beat.audioUrl === patch.audioUrl)
+        ) {
+          return beat
+        }
+        changed = true
+        return { ...beat, previewStatus: patch.previewStatus, audioUrl: patch.audioUrl }
+      })
+      return changed ? next : list
+    }
+    setFeedBeats(apply)
+    for (const mode of ['foryou', 'following'] as const) {
+      const session = sessionsRef.current[mode]
+      if (session) session.beats = apply(session.beats)
+    }
+  }, [])
+  usePreviewStatusPoll(feedBeats, patchPreviewStatuses)
 
   // ---- Prompt 12/13: session persistence (sessionStorage, per user+mode,
   //  30 min). Each tab keeps its own session under its own key. --------------
-  // Bump when ShapedBeat payload shape changes (v2 added resolved avatarUrl).
-  const FEED_SESSION_VERSION = 2
+  // Bump when ShapedBeat payload shape changes (v3 added preview fields).
+  const FEED_SESSION_VERSION = 3
   const sessionKeyFor = (mode: 'foryou' | 'following') => `prod4me-feed:${user.id}:${mode}`
 
   // restore once on mount (client only — no SSR access to sessionStorage):

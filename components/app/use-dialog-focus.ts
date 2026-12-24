@@ -57,12 +57,15 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, onClose: () =
       const first = items[0]
       const last = items[items.length - 1]
       const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      // Focus on a non-tabbable status/heading inside the dialog (tabindex=-1)
+      // must still wrap inside the dialog instead of escaping to the page.
+      const activeIsTabStop = Boolean(active && items.includes(active))
       if (event.shiftKey) {
-        if (active === first || !active || !container.contains(active)) {
+        if (active === first || !activeIsTabStop) {
           event.preventDefault()
           last.focus()
         }
-      } else if (active === last || !active || !container.contains(active)) {
+      } else if (active === last || !activeIsTabStop) {
         event.preventDefault()
         first.focus()
       }
@@ -74,7 +77,17 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, onClose: () =
       document.removeEventListener('keydown', onKeyDown, true)
       const index = dialogStack.lastIndexOf(token)
       if (index >= 0) dialogStack.splice(index, 1)
-      if (previous?.isConnected) previous.focus({ preventScroll: true })
+      if (
+        previous?.isConnected &&
+        !(previous instanceof HTMLButtonElement && previous.disabled) &&
+        !(previous instanceof HTMLInputElement && previous.disabled)
+      ) {
+        previous.focus({ preventScroll: true })
+      } else {
+        document
+          .querySelector<HTMLElement>('[data-dialog-focus-fallback]')
+          ?.focus({ preventScroll: true })
+      }
     }
   }, [ref])
 }

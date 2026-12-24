@@ -49,6 +49,7 @@ export default async function BeatPage({ params }: BeatPageProps) {
       <div className="mx-auto max-w-4xl">
         <Link
           href="/explore"
+          tabIndex={0}
           className="inline-flex min-h-6 items-center gap-2 text-sm font-bold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft size={16} /> Back to Explore
@@ -164,6 +165,7 @@ export default async function BeatPage({ params }: BeatPageProps) {
               ) : (
                 <Link
                   href={purchaseHref}
+                  tabIndex={0}
                   className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-black text-brand-foreground"
                 >
                   <Music2 size={16} />

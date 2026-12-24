@@ -7,6 +7,7 @@ import { dollarsToCents, formatMoney, MIN_PURCHASE_CENTS } from '@/lib/money'
 import { trackEvent } from '@/lib/recommendations/track'
 import type { ShapedBeat } from '@/lib/beats'
 import { StripeTestNotice } from '@/components/app/stripe-test-notice'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 
 // ─── Embedded Stripe Checkout (ui_mode: 'form') ───────────────────────────────
 // Stripe.js is loaded once from the CDN in app/layout.tsx — never bundled or
@@ -109,6 +110,8 @@ export function PurchaseModal({
   // card" button once the client secret arrives.
   const [paymentSdk, setPaymentSdk] = useState<CheckoutFormSdk | null>(null)
   const formRef = useRef<HTMLDivElement | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, onClose)
 
   // Keep the page behind the dialog still and scroll only the dialog card.
   useEffect(() => {
@@ -173,6 +176,15 @@ export function PurchaseModal({
       setBusy(false)
     }
   }
+
+  useEffect(() => {
+    if (!info) return
+    // Free claims disable the trigger that opened the dialog; keep keyboard
+    // focus on the confirmation instead of dropping it to the document.
+    dialogRef.current
+      ?.querySelector<HTMLElement>('[role="status"]')
+      ?.focus({ preventScroll: true })
+  }, [info])
 
   // Mount the payment form once the SDK is initialized, and wire the confirm
   // event to the Stripe-hosted actions.
@@ -255,7 +267,11 @@ export function PurchaseModal({
       aria-label="Purchase options"
       className="fixed inset-0 z-50 grid place-items-center bg-scrim p-5"
     >
-      <div className="max-h-[calc(100dvh-2.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface p-6">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[calc(100dvh-2.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface p-6 outline-none"
+      >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-brand">Purchase options</p>
@@ -280,7 +296,10 @@ export function PurchaseModal({
             </Button>
             {exclusiveOffered && (
               <button
-                onClick={() => setMode('buy')}
+                onClick={() => {
+                  setErrorText('')
+                  setMode('buy')
+                }}
                 className="mt-2 w-full rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground"
               >
                 Or check out the exclusive license below
@@ -368,6 +387,7 @@ export function PurchaseModal({
                 <button
                   onClick={() => {
                     setPaymentSdk(null)
+                    setErrorText('')
                     setMode('offer')
                   }}
                   disabled={busy}
@@ -414,7 +434,10 @@ export function PurchaseModal({
                   )}
                 </Button>
                 <button
-                  onClick={() => setMode('buy')}
+                  onClick={() => {
+                    setErrorText('')
+                    setMode('buy')
+                  }}
                   disabled={busy}
                   className="w-full rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground disabled:opacity-50"
                 >
@@ -425,8 +448,20 @@ export function PurchaseModal({
           </>
         )}
 
-        {errorText ? <p className="mt-4 text-sm font-semibold text-error">{errorText}</p> : null}
-        {info ? <p className="mt-4 text-sm font-semibold text-brand">{info}</p> : null}
+        {errorText ? (
+          <p role="alert" className="mt-4 text-sm font-semibold text-error">
+            {errorText}
+          </p>
+        ) : null}
+        {info ? (
+          <p
+            role="status"
+            tabIndex={-1}
+            className="mt-4 text-sm font-semibold text-brand outline-none"
+          >
+            {info}
+          </p>
+        ) : null}
       </div>
     </div>
   )

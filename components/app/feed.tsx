@@ -773,14 +773,14 @@ export function Feed({
                     <button
                       onClick={onBuy}
                       disabled={beat.producerAcceptsPayments === false}
-                      className="min-h-10 rounded-full bg-white px-4 py-2 text-xs font-black text-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-800"
+                      className="min-h-10 rounded-full bg-white px-4 py-2 text-xs font-black text-black disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600 disabled:opacity-60"
                     >
                       BUY NOW
                     </button>
                     <button
                       onClick={onOffer}
                       disabled={beat.producerAcceptsPayments === false}
-                      className="min-h-10 rounded-full border border-white/25 bg-black/70 px-4 py-2 text-xs font-black text-white hover:bg-black/85 disabled:cursor-not-allowed disabled:border-white/40 disabled:bg-black/90 disabled:text-white/75"
+                      className="min-h-10 rounded-full border border-white/25 bg-black/70 px-4 py-2 text-xs font-black text-white hover:bg-black/85 disabled:cursor-not-allowed disabled:border-white/15 disabled:bg-black/50 disabled:text-white/40 disabled:opacity-60"
                     >
                       MAKE OFFER
                     </button>

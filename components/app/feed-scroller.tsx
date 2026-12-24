@@ -167,9 +167,11 @@ export function FeedScroller({
         onWheel={() => {
           ignoreUntilRef.current = 0
         }}
-        className="feed-scroller h-full w-full overflow-y-auto overflow-x-hidden overscroll-y-contain"
+        className="feed-scroller h-full w-full overflow-y-auto overflow-x-hidden overscroll-y-contain outline-none focus:outline focus:outline-2 focus:outline-offset-[-2px] focus:outline-brand"
         role="region"
         aria-label={ariaLabel}
+        tabIndex={-1}
+        data-dialog-focus-fallback
       >
         {items.map((item, i) => (
           <div

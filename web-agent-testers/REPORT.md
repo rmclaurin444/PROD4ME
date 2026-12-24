@@ -1,48 +1,52 @@
-# Web-agent test report — Inbox + Producer Dashboard
+# PROD4ME web-agent test report — commerce flows
 
-Site: `http://localhost:3100` (local dev) — 23 December 2026  
-Personas: **nadia** (Desktop Chrome, en-GB, producer), **ines** (Desktop Firefox, es-ES, producer), **amelie** (Pixel 7, Chromium dark, fr-FR, producer), **arjun** (Galaxy S24, Chromium high contrast, producer), **paul** (Desktop Safari/WebKit, dark, keyboard only, artist), **tom** (iPhone SE, WebKit, artist).
+Site: `http://localhost:3000` · Date: 2026-12-24
+Personas: **tom** (iPhone SE, WebKit), **arjun** (Galaxy S24, Chromium), **paul** (Desktop Safari, keyboard-only), **lena** (iPhone 15 Pro Max, reduced motion).
 
-Scope: producer Dashboard (payouts card/onboarding start, stats, Offers inbox, My Beats pricing/delete, playlist editor, workspace toggle), producer/artist Inbox (Notifications + Messages), artist Offers, share-a-beat into a message. No payments made; Stripe onboarding stopped before personal data.
+## Problems found + fixes
 
-Fixtures: `diagnostics/inbox-dashboard-setup.mjs` seeds local-only offers, notifications, conversations, payouts, pricing, playlists. `diagnostics/inbox-dashboard-verify.mjs` = 25/25 post-fix checks.
+1. **Pay with card failed with HTTP 502 / "Could not start checkout" — tom, arjun, lena.**
+   - Root cause: `app/api/checkout/route.ts` set Checkout `expires_at` to exactly `now + 24h`; Stripe rejects boundary timestamps (`expires_at must be less than 24 hours from creation`).
+   - Fix: use 23h55m maximum (5-minute margin), still capped by offer expiry and floored at 30 minutes.
+   - Recheck PASS: Stripe embedded checkout form loaded on iPhone SE, Galaxy S24, iPhone 15 Pro Max and Desktop Safari for $19 non-exclusive and $49 exclusive; no error/502. No card details entered or payment submitted.
 
-## Problems (most serious first)
+2. **Purchase modal did not take or trap focus, Escape did not close — paul.**
+   - Fix: wired `useDialogFocus` into `PurchaseModal` (focus moves inside on open, Tab/Shift+Tab cycle inside, Escape closes, focus returns to trigger). Also fixed non-tabbable status focus so Tab wraps inside rather than escaping to background.
+   - Recheck PASS: BUY NOW → focus Close → Tab cycle license/Pay/Make offer; Escape closes; focus returns BUY NOW. Free claim focus lands on "Added to your library." then wraps to Close.
 
-1. **Sold-exclusive beat could be deleted instead of refused** — seen by nadia, ines, arjun. Delete + confirm removed a beat labelled `Exclusive: sold` (`My Beats · 5 → 4`). Fixed: server now refuses when `exclusiveSold` is true as well as license/payment rows. Post-fix verify: PASS.
-2. **Follow notification opened the Dashboard / own Offers instead of the follower profile** — nadia, tom, paul. Fixed: `profile` notification actions call `openProfile(username)`. Post-fix verify: PASS.
-3. **Payout notification landed at stale scroll position (Offers/My Beats), not Payouts** — nadia, ines, paul. Fixed: `#payouts-card` target + scroll effect on producer panel changes. Post-fix verify: PASS.
-4. **Offer notifications opened wrong Offers tab** — ines, paul. Paid landed on Waiting; declined/expired landed on Waiting; direct license opened empty Offers. Fixed: notifications carry offers filter (`waiting` / `completed` / `closed`) and OffersInbox accepts controlled filter; direct license opens its beat. Post-fix verify: paid → Completed PASS; filter routing covered by code + trace.
-5. **Counter validation contradicted itself and failed silently** — nadia, arjun, ines. Under-$5 showed `Minimum $0.50` then `Counters must be at least $5`; values above listing showed misleading earnings preview, server 400 had no visible message. Fixed: one consistent minimum, max-listing validation, inline error, earnings hidden when invalid. Post-fix verify: PASS.
-6. **Accepted counter displayed the old offer as the bold price** — tom, paul. AWAITING_PAYMENT showed `$50` bold and `Agreed at $75` small. Fixed: AWAITING_PAYMENT/PAID headline and earnings preview use agreed amount. Post-fix verify: PASS.
-7. **Message composer hidden under fixed bottom nav / new conversation had no composer** — tom, arjun. Required scrolling before input existed. Fixed: Inbox is a fixed-height flex column, messages scroll internally, composer stays above mobile nav; compact mobile header. Post-fix verify on iPhone SE: composer bottom 483, nav top 507 — PASS.
-8. **Delete conversation deleted immediately with no confirm and lost focus** — all six. Fixed: confirm panel, focus trap/Escape, focus back to options on cancel and to list after delete. Post-fix verify: PASS.
-9. **Blocked conversation had no Unblock** — ines. Fixed: API returns `blockedByMe`, menu offers Unblock, composer returns. Post-fix verify: PASS.
-10. **Search fields were placeholder-only; focus lost on thread/new message/confirm** — amelie, arjun, paul, ines, tom. Fixed: `aria-label`, autofocus new-message search, focus Back on thread open, focus list on back/delete, Cancel button on new-message search. Post-fix verify: PASS.
-11. **Selected Messages tab hid its unread count as a black dot** — ines, arjun. Fixed: explicit foreground text color on badge. Post-fix verify: PASS.
-12. **Playlist editor controls too small and Delete cut off** — amelie, arjun, ines, nadia. Fixed: 36px Close, 32px move/remove buttons, sticky visible Delete footer, modal max-height above mobile nav, dialog focus trap/Escape. Post-fix verify: 36×36, 32×32, Delete visible, Escape closes — PASS.
-13. **My Beats cards collapsed on 412px mobile** — amelie. Fixed: stacked mobile layout / row from `sm`. Post-fix verify: text column 346px — PASS.
-14. **Guest `/explore` “Send in a message” did nothing** — paul. Fixed: menu item hidden without handler; guest explore routes to sign-up. Code fix only.
-15. **Back from Stripe payout onboarding returned to Discover** — amelie, ines. Fixed: replace history entry with `/?view=dashboard` before external Stripe redirects. Code fix only; Stripe external round trip not automated.
-16. **Payout gate blocks paid prices only at Save** — arjun, ines. Existing product rule kept; server message is shown. Not changed.
-17. **Browser Back from beat/profile loses open conversation** — ines, paul. Deferred: needs URL-backed inbox/thread state.
-18. **Playlist section buried ~2,700px down; editor lacks add-beat/cover** — arjun, amelie. Deferred product/UX enhancement.
-19. **Price editor fixture $2500 vs max $600** — amelie. Test data artefact; local setup normalised prices to $25/$40/etc. Not an app defect in the seeded state.
-20. **Looking someone up showed their real name prominently instead of their chosen username** — user report. Header search and follower/following rows led with the real name and buried `@username`; new-message search now uses the same username-first layout. Fixed across header search, follower lists and new-message search (`@username` bold, real name secondary, username-based avatar initials).
+3. **Stale checkout error remained after switching to offer mode — arjun.**
+   - Fix: mode switches clear `errorText`; payment SDK cleared on offer switch.
+   - Recheck PASS: Buy ↔ Offer switching works; Exclusive $49 offer submission returned 48h confirmation.
 
-## What worked well
+4. **Native `<audio controls>` trapped keyboard Tab on beat detail pages — paul.**
+   - Fix: replaced native controls with custom accessible Play/Pause + Seek range/time player; no shadow-DOM focus trap.
+   - Recheck PASS: paid and free beat pages Tab through Back to Explore → Play preview → Seek → Open in app to buy.
 
-Sign in, Dashboard/Inbox workspace toggle, stats, payout card display and Stripe handoff, offers filters, valid accept/counter/decline flows, message send (Enter + button + Shift+Enter), unread counts/polling, shared-beat card, block confirmation, playlist rename/reorder, owner-only pricing and FREE save, and sold/licensed delete protection all functioned. Accessibility basics (labels, focus order, dark contrast) mostly held up after fixes.
+5. **Beat detail links unreachable by Safari keyboard Tab — paul.**
+   - Fix: explicit `tabIndex={0}` on "Back to Explore" and "Open in app to buy" links.
+   - Recheck PASS.
 
-## Tests saved this round
+6. **Disabled BUY NOW / MAKE OFFER looked enabled — lena.**
+   - Fix: clearer dimmed disabled styling; note remains visible and unclipped. Recheck PASS.
 
-Plain Playwright specs in `web-agent-testers/tests/`, traces in `web-agent-testers/traces/`:
+7. **Free claim flow** — paul verified GET FREE → Get Free claims, "Added to your library." shows, card shows IN LIBRARY, no payment fields; Escape closes with focus fallback to Beat feed region (now with focus outline).
 
-- **nadia:** `nadia-dashboard-overview`, `nadia-offers-respond`, `nadia-my-beats-playlists`, `nadia-inbox-notifications`, `nadia-inbox-messages` (plus `nadia-sign-in`)
-- **ines:** `ines-ines-producer-dashboard-offers`, `ines-ines-producer-notifications`, `ines-ines-producer-messages`, `ines-ines-producer-beats-playlists` (plus `ines-ines-producer-signin`)
-- **amelie:** `amelie-producer-dashboard`, `amelie-beat-pricing-delete`, `amelie-playlist-edit`, `amelie-inbox-messages`, `amelie-share-beat-message`
-- **arjun:** `arjun-dashboard-pricing-delete`, `arjun-dashboard-offers`, `arjun-dashboard-playlist-edit`, `arjun-inbox-notifications`, `arjun-inbox-messages`, `arjun-payouts-stripe-redirect`, `arjun-share-beat-message` (plus `arjun-sign-in`)
-- **paul:** `paul-inbox-to-offers-states`, `paul-messages-thread-block-cancel`, `paul-messages-new-message-search` (plus `paul-sign-in`)
-- **tom:** `tom-inbox-offers`, `tom-messages`, `tom-share-beat`, `tom-follow-notification` (plus `tom-sign-in`)
+8. **Preexisting/known local-data notes:** CSP style-src report-only console errors; local seed audio/artwork 404s for some beats (`Preview unavailable` / broken cover) because local R2 objects are missing. Not commerce code failures.
 
-Post-fix targeted verification: `node --env-file=.env --env-file=web-agent-testers/accounts.env web-agent-testers/diagnostics/inbox-dashboard-verify.mjs` → **25/25 passed**. Full report and plan: `web-agent-testers/INBOX-DASHBOARD-BUGFIX-PLAN.md`.
+## Verified working
+
+- Mobile feed BUY NOW and MAKE OFFER visible, first-tap responsive, open correct modals (tom/arjun/lena).
+- Offers: mobile and keyboard offer submit succeeds with amount/message and 48h confirmation (tom, arjun, lena, paul).
+- Embedded Stripe Checkout form initializes: $19 non-exclusive, $49 exclusive, on iPhone/Android/desktop WebKit/Chromium; no payment submitted.
+- Free beat claim works; modal focus trap/Escape/restore works; beat page keyboard order fixed.
+- Disabled-payments beat shows note and clearly disabled buttons.
+
+## Reports
+
+`web-agent-testers/runs/{tom,arjun,paul,lena}/report.md`
+
+## Checks
+
+- `pnpm exec tsc --noEmit` pass
+- `pnpm test` — 68 passed
+- `pnpm build` pending final run

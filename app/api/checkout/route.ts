@@ -189,10 +189,13 @@ export async function POST(request: Request) {
     })
   }
 
-  // Stripe Checkout sessions last at most 24 hours; cap at the offer expiry too
-  const in24h = Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  // Stripe requires expires_at to be strictly less than 24h from session
+  // creation; leave a 5-minute safety margin so a boundary timestamp is never
+  // rejected. Cap at the offer expiry too.
+  const nowSec = Math.floor(Date.now() / 1000)
+  const in24h = nowSec + 24 * 60 * 60 - 5 * 60
   const offerCap = offerExpiresAt ? Math.floor(offerExpiresAt.getTime() / 1000) + 60 : in24h
-  const thirtyMinutes = Math.floor(Date.now() / 1000) + 30 * 60
+  const thirtyMinutes = nowSec + 30 * 60
   const expiresAt = Math.max(Math.min(in24h, offerCap), thirtyMinutes)
 
   const payment = await prisma.payment.create({

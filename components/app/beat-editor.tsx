@@ -178,6 +178,7 @@ export function BeatEditor({
         audioKey = key
       }
 
+
       const payload: Record<string, unknown> = {
         title: title.trim(),
         bpm: bpm.trim() === '' ? null : Number(bpm),

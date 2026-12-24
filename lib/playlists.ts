@@ -92,7 +92,6 @@ export async function getProducerPlaylists(
             peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
             // playlist views never autoplay — the presigned preview URL is not needed
             audioUrl: '',
-            previewStatus: beat.previewStatus,
             producerAcceptsPayments: acceptsPayments(beat.producer),
           }
         }),

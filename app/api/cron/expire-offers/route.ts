@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { expireStaleOffers } from '@/lib/offers'
 import { deleteOldRateLimits } from '@/lib/rate-limit'
-import { cleanupPlaybackData } from '@/lib/preview/artifacts'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,8 +18,7 @@ export async function GET(request: Request) {
   try {
     const result = await expireStaleOffers()
     const rateLimitsDeleted = await deleteOldRateLimits()
-    const playback = await cleanupPlaybackData()
-    return NextResponse.json({ expired: result.count, rateLimitsDeleted, playback })
+    return NextResponse.json({ expired: result.count, rateLimitsDeleted })
   } catch (error) {
     console.error('Expire-offers cron error:', error)
     return NextResponse.json({ error: 'Cron job failed' }, { status: 500 })

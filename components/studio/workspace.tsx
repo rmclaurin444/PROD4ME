@@ -441,7 +441,6 @@ export function Workspace({
       visibility: 'PUBLIC',
       peaks: null,
       audioUrl: beat.previewAudioUrl,
-      previewStatus: 'READY',
     }
   }, [beat])
 

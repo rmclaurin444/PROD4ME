@@ -13,7 +13,7 @@
 
 const job = process.argv[2]
 if (!job || !/^[a-z0-9-]+$/.test(job)) {
-  console.error('Usage: node scripts/cron-call.mjs <job>   (expire-offers | leaderboard | build-previews)')
+  console.error('Usage: node scripts/cron-call.mjs <job>   (expire-offers | leaderboard)')
   process.exit(1)
 }
 

@@ -245,17 +245,9 @@ export async function presignUpload(bucket: string, key: string, expirySeconds =
   return getSignedUrl(getClient(), command, { expiresIn: expirySeconds })
 }
 
-/** Server-side direct upload (dev seeding tools, preview worker); browsers use presigned PUTs. */
+/** Server-side direct upload (dev seeding tools); browsers use presigned PUTs. */
 export async function putObject(bucket: string, key: string, body: Buffer, contentType: string) {
   return getClient().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }))
-}
-
-/** Download an object server-side (preview worker and per-session watermarking). */
-export async function getObjectBytes(bucket: string, key: string): Promise<Buffer> {
-  const res = await getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }))
-  if (!res.Body) throw new Error(`Object body missing for ${key}`)
-  const bytes = await res.Body.transformToByteArray()
-  return Buffer.from(bytes)
 }
 
 /** Server-side copy within a bucket — no bytes flow through Node. */

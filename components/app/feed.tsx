@@ -7,12 +7,14 @@ import { Avatar, TagPills } from '@/components/app/ui'
 import { formatCount } from '@/components/app/data'
 import { BeatCover } from '@/components/app/beat-cover'
 import { Waveform } from '@/components/app/waveform'
-import { useCaptureBlocked } from '@/components/app/playback-guard'
+import { computePeaksFromBuffer } from '@/lib/upload-client'
 import { trackEvent } from '@/lib/recommendations/track'
 import { LISTEN_MIN_SECONDS, LISTEN_PCT_BUCKET_SIZE, REPLAY_MAX_PER_VIEW, REPLAY_WRAP_EPSILON_SECONDS } from '@/lib/recommendations/constants'
 import { formatMoney } from '@/lib/money'
 import { STUDIO_ENABLED } from '@/lib/studio/flags'
 import { NOT_ACCEPTING_PAYMENTS_NOTE } from '@/components/app/purchase-modal'
+
+const peaksCache = new Map<string, number[]>()
 
 function ActionButton({
   label,
@@ -36,7 +38,7 @@ function ActionButton({
       // visible count text rendered below the icon
       aria-label={`${label}, ${formatCount(count)}`}
       aria-pressed={active}
-      className="group flex flex-col items-center gap-0.5"
+      className="group flex flex-col items-center gap-1"
     >
       <span
         className={`grid size-11 place-items-center rounded-full bg-black/40 backdrop-blur transition group-active:scale-90 md:size-12 ${
@@ -252,13 +254,12 @@ export function Feed({
   }, [shareMenuOpen, beatMenuOpen])
 
   const audioRef = useRef<HTMLAudioElement>(null)
-  const playbackAttemptRef = useRef(0)
-  const captureBlocked = useCaptureBlocked()
   const [soundOn, setSoundOn] = useState(false)
-  const [audioFailed, setAudioFailed] = useState(!beat.audioUrl)
+  const [audioFailed, setAudioFailed] = useState(false)
   const [audioPlaying, setAudioPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [fallbackPeaks, setFallbackPeaks] = useState<number[] | null>(null)
   const onPlaybackChangeRef = useRef(onPlaybackChange)
 
   useEffect(() => {
@@ -274,15 +275,12 @@ export function Feed({
 
   useEffect(() => {
     const a = audioRef.current
-    const attempt = ++playbackAttemptRef.current
-    const isCurrent = (cancelled = false) => !cancelled && attempt === playbackAttemptRef.current
     setAudioPlaying(false)
-    const knownDuration =
-      a && Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 0
-    setAudioFailed(!beat.audioUrl || Boolean(a?.error))
+    setAudioFailed(Boolean(a?.error))
     setBeatMenuOpen(false)
     setCurrentTime(0)
-    setDuration(knownDuration)
+    setDuration(0)
+    setFallbackPeaks(null)
     firedListen.current = false
     firedPlay50.current = false
     firedPlayComplete.current = false
@@ -290,7 +288,7 @@ export function Feed({
     lastPlaybackTime.current = 0
 
     if (!a) return
-    if (!active || !beat.audioUrl || captureBlocked) {
+    if (!active) {
       a.pause()
       a.currentTime = 0
       setSoundOn(false)
@@ -299,21 +297,52 @@ export function Feed({
 
     let cancelled = false
 
-    // Always start a newly active beat muted (TikTok-style). Browsers may
-    // allow unmuted autoplay after a prior gesture, but starting loud when a
-    // user swipes is surprising; one tap on the sound control unmutes.
-    a.muted = true
+    // Try sound-on autoplay first; browsers block unmuted autoplay until the
+    // user has interacted with the page, so fall back to muted TikTok-style
+    // autoplay when rejected.
+    a.muted = false
     a.currentTime = 0
-    setSoundOn(false)
-    a.play().catch(() => {
-      if (isCurrent(cancelled) && a.error) setAudioFailed(true)
-    })
+    a
+      .play()
+      .then(() => {
+        if (!cancelled) setSoundOn(true)
+      })
+      .catch(() => {
+        if (a.error) setAudioFailed(true)
+        a.muted = true
+        a.play()
+          .then(() => {
+            if (!cancelled) setSoundOn(false)
+          })
+          .catch(() => {
+            if (a.error) setAudioFailed(true)
+          })
+        if (!cancelled) setSoundOn(false)
+      })
+
+    if (!beat.peaks && beat.audioUrl) {
+      const cached = peaksCache.get(beat.id)
+      if (cached) {
+        setFallbackPeaks(cached)
+      } else {
+        fetch(beat.audioUrl)
+          .then(res => res.arrayBuffer())
+          .then(buf => computePeaksFromBuffer(buf))
+          .then(peaks => {
+            if (peaks && !cancelled) {
+              peaksCache.set(beat.id, peaks)
+              setFallbackPeaks(peaks)
+            }
+          })
+          .catch(() => {})
+      }
+    }
 
     return () => {
       cancelled = true
       a.pause()
     }
-  }, [beat.id, active, beat.peaks, beat.audioUrl, captureBlocked])
+  }, [beat.id, active, beat.peaks, beat.audioUrl])
 
   const audioIsPlaying = Boolean(
     active && audioPlaying && !audioFailed && beat.audioUrl && !previewMode
@@ -332,29 +361,22 @@ export function Feed({
 
   const toggleSound = () => {
     const a = audioRef.current
-    if (!a || captureBlocked) return
-    const attempt = ++playbackAttemptRef.current
+    if (!a || !active) return
     if (soundOn) {
       a.pause()
       setSoundOn(false)
     } else {
       a.muted = false
-      // Update the control immediately; preview network/metadata can take a
-      // moment and a second tap must mute, not retry.
-      setSoundOn(true)
       a
         .play()
-        .catch(() => {
-          if (attempt !== playbackAttemptRef.current) return
-          if (a.error) setAudioFailed(true)
-          setSoundOn(false)
-        })
+        .then(() => setSoundOn(true))
+        .catch(() => {})
     }
   }
 
   const seek = (fraction: number) => {
     const a = audioRef.current
-    if (!a || audioFailed || captureBlocked) return
+    if (!a || audioFailed) return
     const d = a.duration
     if (!Number.isFinite(d) || d <= 0) return
     a.currentTime = fraction * d
@@ -535,7 +557,7 @@ export function Feed({
     >
       <audio
         ref={audioRef}
-        src={beat.audioUrl || undefined}
+        src={beat.audioUrl}
         loop
         preload={active ? 'auto' : 'none'}
         onError={() => {
@@ -549,7 +571,6 @@ export function Feed({
         onTimeUpdate={handleAudioTimeUpdate}
         onLoadedMetadata={() => setDuration(audioRef.current?.duration ?? 0)}
         onDurationChange={() => setDuration(audioRef.current?.duration ?? 0)}
-        onCanPlay={() => setDuration(audioRef.current?.duration ?? 0)}
       />
 
       <BeatCover
@@ -573,7 +594,7 @@ export function Feed({
         </div>
       )}
 
-      <div className="relative z-10 flex h-full flex-col justify-end px-4 pb-4 pt-20 md:px-12 md:pb-8 md:pt-28">
+      <div className="relative z-10 flex h-full flex-col justify-end px-4 pb-3 pt-20 md:px-12 md:pb-8 md:pt-28">
         <div className="flex min-h-0 items-end gap-3 md:gap-5">
           <div className="min-w-0 flex-1">
             <div className="mb-3 flex min-w-0 items-center gap-3 md:mb-5">
@@ -623,10 +644,7 @@ export function Feed({
 
             <h1 className="line-clamp-2 break-words pr-1 text-3xl font-black leading-[1.05] tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(0,0,0,.55)] sm:text-4xl md:text-6xl lg:text-7xl">
               {detailHref ? (
-                <Link
-                  href={detailHref}
-                  className="box-decoration-clone rounded-sm px-0.5 underline-offset-4 hover:underline focus-visible:bg-white focus-visible:text-black focus-visible:outline-none"
-                >
+                <Link href={detailHref} className="underline-offset-4 hover:underline">
                   {beat.title}
                 </Link>
               ) : (
@@ -826,17 +844,8 @@ export function Feed({
               </div>
             )}
 
-            {audioFailed && (
-              <p
-                role="status"
-                className="mb-2 inline-flex rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white/80 backdrop-blur"
-              >
-                {beat.previewStatus === 'PENDING' ? 'Preview processing…' : 'Preview unavailable'}
-              </p>
-            )}
-
             <Waveform
-              peaks={beat.peaks}
+              peaks={beat.peaks ?? fallbackPeaks}
               progress={duration > 0 ? currentTime / duration : 0}
               currentTime={currentTime}
               duration={duration || beat.durationSec || 0}
@@ -845,19 +854,11 @@ export function Feed({
             />
           </div>
 
-          <div className="flex w-12 shrink-0 flex-col items-center gap-1 md:w-auto md:gap-3.5">
+          <div className="flex w-12 shrink-0 flex-col items-center gap-2 md:w-auto md:gap-3.5">
             <button
               onClick={toggleSound}
               disabled={audioFailed}
-              aria-label={
-                audioFailed
-                  ? beat.previewStatus === 'PENDING'
-                    ? 'Preview processing'
-                    : 'Preview unavailable'
-                  : soundOn
-                    ? 'Mute beat'
-                    : 'Unmute beat'
-              }
+              aria-label={soundOn ? 'Mute beat' : 'Unmute beat'}
               className="group flex flex-col items-center disabled:opacity-40"
             >
               <span
@@ -866,6 +867,9 @@ export function Feed({
                 }`}
               >
                 {soundOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
+              </span>
+              <span className="sr-only">
+                {audioFailed ? 'Preview unavailable' : soundOn ? 'Sound on' : 'Muted'}
               </span>
             </button>
 
@@ -893,7 +897,7 @@ export function Feed({
               <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
             </ActionButton>
 
-            <div ref={shareMenuRef} className="relative flex flex-col items-center gap-0.5">
+            <div ref={shareMenuRef} className="relative flex flex-col items-center gap-1">
               <ActionButton
                 label="Share beat"
                 count={shareCount}

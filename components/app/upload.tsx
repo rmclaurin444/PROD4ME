@@ -206,13 +206,7 @@ export function UploadView() {
     <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto px-5 pb-28 pt-24 md:px-12">
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Creator studio</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-4xl font-black">Upload a new beat</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            The feed plays the full beat with an inaudible watermark — no audible tag. Your clean
-            master stays private and is only delivered through a license or free download.
-          </p>
-        </div>
+        <h1 className="text-4xl font-black">Upload a new beat</h1>
         {/* single vs bulk */}
         <div className="flex rounded-lg border border-border bg-surface p-0.5">
           {(
@@ -319,7 +313,7 @@ export function UploadView() {
               step="5"
               value={price}
               onChange={e => setPrice(Number(e.target.value))}
-              className="mt-4 min-h-6 w-full cursor-pointer accent-brand"
+              className="mt-4 w-full accent-brand"
               disabled={busy}
             />
             <span className="mt-1 block text-xs text-muted-foreground">

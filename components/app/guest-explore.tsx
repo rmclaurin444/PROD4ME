@@ -9,7 +9,6 @@ import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { FeedbackButton } from '@/components/app/feedback'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import type { ShapedBeat } from '@/lib/beats'
-import { usePreviewStatusPoll, type PreviewPatch } from '@/lib/preview/use-preview-poll'
 
 /**
  * Guest (logged-out) explore experience: read-only feed with real playback,
@@ -49,28 +48,6 @@ export function GuestExplore({
   const [bannerHeight, setBannerHeight] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const loadingMoreRef = useRef(false)
-
-  const patchPreviewStatuses = useCallback(
-    (updates: Record<string, PreviewPatch>) => {
-      setLoadedBeats(current => {
-        let changed = false
-        const next = current.map(beat => {
-          const patch = updates[beat.id]
-          if (
-            !patch ||
-            (beat.previewStatus === patch.previewStatus && beat.audioUrl === patch.audioUrl)
-          ) {
-            return beat
-          }
-          changed = true
-          return { ...beat, previewStatus: patch.previewStatus, audioUrl: patch.audioUrl }
-        })
-        return changed ? next : current
-      })
-    },
-    []
-  )
-  usePreviewStatusPoll(loadedBeats, patchPreviewStatuses)
 
   // Test-mode banner sits in document flow above this page; subtract its
   // height so the guest feed fills the real remaining viewport exactly.

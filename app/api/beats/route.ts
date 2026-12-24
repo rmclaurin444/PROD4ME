@@ -10,7 +10,6 @@ import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
-import { queuePreviewBuild } from '@/lib/preview/build'
 
 function slugify(value: string) {
   return value
@@ -84,6 +83,7 @@ export async function POST(request: Request) {
   }
 
   const { title, bpm, musicalKey, price, tags, audioKey, artKey, artPreset, peaks, durationSec } = body
+
   const visibility = body.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC'
   if (body.visibility !== undefined && body.visibility !== 'PUBLIC' && body.visibility !== 'PRIVATE') {
     return NextResponse.json({ error: 'Visibility must be PUBLIC or PRIVATE' }, { status: 400 })
@@ -222,7 +222,6 @@ export async function POST(request: Request) {
         visibility,
         peaks: isValidPeaks(peaks) ? peaks : Prisma.JsonNull,
         durationSec: typeof durationSec === 'number' ? durationSec : null,
-        previewStatus: 'PENDING',
         playlistId,
         playlistPosition,
         producerId: session.user.id,
@@ -254,8 +253,6 @@ export async function POST(request: Request) {
     void rebuildBeatVector(beat.id).catch(err =>
       console.warn('rebuildBeatVector failed for', beat.id, err)
     )
-    // Build the full-length preview derivative off the request path. Cron retries PENDING.
-    queuePreviewBuild(beat.id)
 
     return NextResponse.json(
       { beat: { ...beat, producer: { ...beat.producer, stripeAccountId: undefined } } },

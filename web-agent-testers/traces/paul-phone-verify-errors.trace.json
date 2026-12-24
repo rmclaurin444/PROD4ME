@@ -1,0 +1,1293 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "paul-phone-verify-errors",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "paul",
+    "profile": "Retired engineer, 70, on a big desktop screen, uses only the keyboard and dark mode.",
+    "goal": "Reach and finish the main action with the keyboard alone, noting where focus gets lost.",
+    "locale": "en-US",
+    "context": {
+      "device": "Desktop Safari",
+      "theme": "dark"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_PAUL_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_paul"
+    },
+    {
+      "name": "WAT_PROFILE_PAUL_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_paul"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1235.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "move to sign in with keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1236.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1237.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1238.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1240.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "open sign in page with keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1242.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "move focus to sign in fields",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1243.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1244.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1245.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1246.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1247.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_PAUL_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "type test account email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1248.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_PAUL_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "type test account password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1249.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s14-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "button",
+              "name": "Log in"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1250.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "log in with keyboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1252.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1317.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1318.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1319.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1320.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1321.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1322.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1323.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1324.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1325.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1326.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1327.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1328.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1329.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "open settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1330.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1331.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1332.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1333.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1334.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1335.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1336.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1337.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1338.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1342.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone number"
+        },
+        "text": "+12025550114"
+      },
+      "checkpoints": [],
+      "intent": "enter reserved alternate test phone number",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1343.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "go to password for phone change",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1344.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": "WrongPass123!"
+      },
+      "checkpoints": [],
+      "intent": "enter a deliberately wrong password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1345.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s42-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "button",
+              "name": "Change phone number"
+            }
+          }
+        }
+      ],
+      "intent": "move to change phone button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1346.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s43-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "role": "textbox",
+              "name": "Phone verification code"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s43-focused-2",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Phone verification code"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "submit wrong password to see error handling",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1348.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "reload to recover from wrong screen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1349.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1350.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1351.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1352.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1353.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1354.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1355.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1356.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1357.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1358.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1359.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1360.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1361.png"
+      }
+    },
+    {
+      "id": "s57",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "open settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1362.png"
+      }
+    },
+    {
+      "id": "s58",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1363.png"
+      }
+    },
+    {
+      "id": "s59",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1364.png"
+      }
+    },
+    {
+      "id": "s60",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1365.png"
+      }
+    },
+    {
+      "id": "s61",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1366.png"
+      }
+    },
+    {
+      "id": "s62",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1367.png"
+      }
+    },
+    {
+      "id": "s63",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1368.png"
+      }
+    },
+    {
+      "id": "s64",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1369.png"
+      }
+    },
+    {
+      "id": "s65",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1370.png"
+      }
+    },
+    {
+      "id": "s66",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1371.png"
+      }
+    },
+    {
+      "id": "s67",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone number"
+        },
+        "text": "+12025550114"
+      },
+      "checkpoints": [],
+      "intent": "enter reserved alternate test phone number",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1372.png"
+      }
+    },
+    {
+      "id": "s68",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1373.png"
+      }
+    },
+    {
+      "id": "s69",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_PAUL_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "enter correct current password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1374.png"
+      }
+    },
+    {
+      "id": "s70",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "move to change phone number button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1375.png"
+      }
+    },
+    {
+      "id": "s71",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s71-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "heading",
+              "nth": 5
+            }
+          }
+        },
+        {
+          "id": "s71-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Dev mode — verification code: 753194"
+            }
+          }
+        }
+      ],
+      "intent": "submit correct password to receive code",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1376.png"
+      }
+    },
+    {
+      "id": "s72",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s72-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Phone verification code"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "find focus after valid code screen",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1379.png"
+      }
+    },
+    {
+      "id": "s73",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "go back to verification code field",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1380.png"
+      }
+    },
+    {
+      "id": "s74",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000000"
+      },
+      "checkpoints": [],
+      "intent": "enter a deliberately wrong verification code",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1381.png"
+      }
+    },
+    {
+      "id": "s75",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "move to verify phone button",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1382.png"
+      }
+    },
+    {
+      "id": "s76",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s76-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Dev mode — verification code: 753194"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s76-focused-2",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Phone number"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "submit wrong code to see error recovery",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1383.png"
+      }
+    },
+    {
+      "id": "s77",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s77-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Phone number"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "check keyboard recovery after wrong code kickout",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1384.png"
+      }
+    },
+    {
+      "id": "s78",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "return to phone form after kickout",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1385.png"
+      }
+    },
+    {
+      "id": "s79",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "return to phone form after kickout",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1386.png"
+      }
+    },
+    {
+      "id": "s80",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "return to phone form after kickout",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1387.png"
+      }
+    },
+    {
+      "id": "s81",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1388.png"
+      }
+    },
+    {
+      "id": "s82",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_PAUL_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "re-enter correct password to retry",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1389.png"
+      }
+    },
+    {
+      "id": "s83",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1390.png"
+      }
+    },
+    {
+      "id": "s84",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "request a fresh verification code after retry",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1391.png"
+      }
+    },
+    {
+      "id": "s85",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1392.png"
+      }
+    },
+    {
+      "id": "s86",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "return to code field after retry",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1393.png"
+      }
+    },
+    {
+      "id": "s87",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "142878"
+      },
+      "checkpoints": [],
+      "intent": "enter fresh dev code",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1394.png"
+      }
+    },
+    {
+      "id": "s88",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s88-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "button",
+              "name": "Verify phone"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1395.png"
+      }
+    },
+    {
+      "id": "s89",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s89-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Change phone number"
+            }
+          }
+        }
+      ],
+      "intent": "submit correct code to finish retry",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1396.png"
+      }
+    },
+    {
+      "id": "s90",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1397.png"
+      }
+    },
+    {
+      "id": "s91",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1398.png"
+      }
+    },
+    {
+      "id": "s92",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1399.png"
+      }
+    },
+    {
+      "id": "s93",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1400.png"
+      }
+    },
+    {
+      "id": "s94",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s94-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Phone verified."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\paul\\1402.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T21:07:52.765Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

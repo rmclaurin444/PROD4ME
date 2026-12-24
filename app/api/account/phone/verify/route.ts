@@ -1,16 +1,31 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { requireVerifiedUser } from '@/lib/auth-guards'
-import { phoneEnabled, checkPhoneVerification } from '@/lib/sms'
-import { devCodeHash } from '@/lib/sms'
+import {
+  PHONE_MAX_ATTEMPTS,
+  checkPhoneVerification,
+  devCodeHash,
+  phoneEnabled,
+  twilioConfigured,
+} from '@/lib/sms'
+
+const INCORRECT = 'Incorrect or expired code'
+const TOO_MANY = 'Too many attempts — request a new code.'
+const NO_VERIFICATION = 'No verification in progress — request a new code.'
+
+function isExpiredTwilioCode(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const candidate = error as { status?: unknown; code?: unknown }
+  return candidate.status === 404 || candidate.code === 20404
+}
 
 /**
  * POST /api/account/phone/verify — { code }
  *
- * Confirms the code for the logged-in user's current phone number and marks
- * `phoneVerifiedAt`. Twilio Verify when configured; otherwise the dev code
- * stored by POST /api/account/phone.
+ * Confirms the pending phone number and promotes it to the account. Twilio
+ * Verify when configured; otherwise the dev code stored by POST
+ * /api/account/phone. Max 5 failed guesses per code; after that a new code is
+ * required.
  */
 export async function POST(request: Request) {
   const authed = await requireVerifiedUser()
@@ -22,11 +37,13 @@ export async function POST(request: Request) {
 
   const user = await prisma.user.findUnique({
     where: { id: authed.userId },
-    select: { id: true, phone: true },
+    select: { id: true, phone: true, pendingPhone: true },
   })
-  if (!user?.phone) {
-    return NextResponse.json({ error: 'No phone number on the account' }, { status: 400 })
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user.pendingPhone) {
+    return NextResponse.json({ error: NO_VERIFICATION }, { status: 400 })
   }
+  const target = user.pendingPhone
 
   let body: { code?: unknown }
   try {
@@ -40,66 +57,90 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Enter the 6-digit code' }, { status: 400 })
   }
 
-  // dev path: match against stored PHONE_VERIFY tokens (10-minute expiry),
-  // max 5 attempts per token window
-  const recentTokens = await prisma.verificationToken.count({
-    where: {
-      userId: user.id,
-      kind: 'PHONE_VERIFY',
-      target: user.phone,
-      createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
-    },
-  })
-  if (recentTokens === 0) {
-    return NextResponse.json(
-      { error: 'No verification in progress — request a new code.' },
-      { status: 400 }
-    )
-  }
-  if (recentTokens > 5) {
-    return NextResponse.json({ error: 'Too many attempts — request a new code.' }, { status: 429 })
-  }
+  if (twilioConfigured()) {
+    let approved = false
+    try {
+      approved = await checkPhoneVerification(target, code)
+    } catch (error) {
+      if (isExpiredTwilioCode(error)) {
+        return NextResponse.json({ error: INCORRECT }, { status: 400 })
+      }
+      console.error('Twilio verification check error:', error)
+      return NextResponse.json(
+        { error: 'Could not verify code. Try again.' },
+        { status: 502 }
+      )
+    }
+    if (!approved) {
+      return NextResponse.json({ error: INCORRECT }, { status: 400 })
+    }
 
-  const devMatch = await prisma.verificationToken.findFirst({
-    where: {
-      userId: user.id,
-      kind: 'PHONE_VERIFY',
-      target: user.phone,
-      tokenHash: devCodeHash(user.phone, code),
-      expiresAt: { gt: new Date() },
-      usedAt: null,
-    },
-    select: { id: true },
-  })
-
-  if (sid_configured()) {
-    const ok = await checkPhoneVerification(user.phone, code)
-    if (!ok) return NextResponse.json({ error: 'Incorrect code' }, { status: 400 })
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { phoneVerifiedAt: new Date() },
-    })
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          phone: target,
+          pendingPhone: null,
+          phoneVerifiedAt: new Date(),
+        },
+      }),
+      prisma.verificationToken.updateMany({
+        where: { userId: user.id, kind: 'PHONE_VERIFY', usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ])
     return NextResponse.json({ ok: true })
   }
 
-  if (!devMatch) {
-    return NextResponse.json({ error: 'Incorrect code' }, { status: 400 })
+  const token = await prisma.verificationToken.findFirst({
+    where: {
+      userId: user.id,
+      kind: 'PHONE_VERIFY',
+      target,
+      usedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, attempts: true, tokenHash: true },
+  })
+  if (!token) {
+    return NextResponse.json({ error: NO_VERIFICATION }, { status: 400 })
   }
-  await prisma.verificationToken.update({
-    where: { id: devMatch.id },
-    data: { usedAt: new Date() },
-  })
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { phoneVerifiedAt: new Date() },
-  })
-  return NextResponse.json({ ok: true })
-}
+  if (token.attempts >= PHONE_MAX_ATTEMPTS) {
+    return NextResponse.json({ error: TOO_MANY }, { status: 429 })
+  }
 
-function sid_configured() {
-  return Boolean(
-    process.env.TWILIO_ACCOUNT_SID &&
-      process.env.TWILIO_AUTH_TOKEN &&
-      process.env.TWILIO_VERIFY_SERVICE_SID
-  )
+  if (token.tokenHash !== devCodeHash(target, code)) {
+    await prisma.verificationToken.update({
+      where: { id: token.id },
+      data: { attempts: { increment: 1 } },
+    })
+    return NextResponse.json({ error: INCORRECT }, { status: 400 })
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: user.id },
+      data: {
+        phone: target,
+        pendingPhone: null,
+        phoneVerifiedAt: new Date(),
+      },
+    }),
+    prisma.verificationToken.update({
+      where: { id: token.id },
+      data: { usedAt: new Date() },
+    }),
+    prisma.verificationToken.updateMany({
+      where: {
+        userId: user.id,
+        kind: 'PHONE_VERIFY',
+        usedAt: null,
+        id: { not: token.id },
+      },
+      data: { usedAt: new Date() },
+    }),
+  ])
+
+  return NextResponse.json({ ok: true })
 }

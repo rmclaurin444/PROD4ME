@@ -1,0 +1,483 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-phone-verify-alternate",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_tom"
+    },
+    {
+      "name": "WAT_PROFILE_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\288.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to check my settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\289.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\290.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\291.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\292.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\295.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open PROD4ME"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open settings"
+            }
+          }
+        }
+      ],
+      "intent": "Open the account menu to reach settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\298.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\327.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Opening my settings to change and verify my phone",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\328.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\329.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\330.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\331.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\332.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\335.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\336.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone number"
+        },
+        "text": "+12025550112"
+      },
+      "checkpoints": [],
+      "intent": "Typing the alternate reserved number to change my phone",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\337.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\338.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s18-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Pending: +12025550112"
+            }
+          }
+        },
+        {
+          "id": "s18-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Enter the code sent to +12025550112."
+            }
+          }
+        },
+        {
+          "id": "s18-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Resend code"
+            }
+          }
+        },
+        {
+          "id": "s18-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Back"
+            }
+          }
+        }
+      ],
+      "intent": "Requesting a verification code for the new number",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\339.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "339892"
+      },
+      "checkpoints": [],
+      "intent": "Entering the dev code for the new number",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\340.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s20-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Phone verified."
+            }
+          }
+        },
+        {
+          "id": "s20-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "+12025550112",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s20-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Verified",
+              "nth": 2
+            }
+          }
+        },
+        {
+          "id": "s20-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Phone number"
+            }
+          }
+        },
+        {
+          "id": "s20-notVisible-5",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Pending: +12025550112"
+            }
+          }
+        },
+        {
+          "id": "s20-textContrast-6",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Remove"
+            }
+          }
+        },
+        {
+          "id": "s20-targetSize-7",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Remove"
+            }
+          }
+        },
+        {
+          "id": "s20-textContrast-8",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Remove"
+            }
+          }
+        },
+        {
+          "id": "s20-targetSize-9",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Remove"
+            }
+          }
+        },
+        {
+          "id": "s20-visible-10",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "+12025550112",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s20-visible-11",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Verified",
+              "nth": 2
+            }
+          }
+        },
+        {
+          "id": "s20-visible-12",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Phone number"
+            }
+          }
+        },
+        {
+          "id": "s20-notVisible-13",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Pending: +12025550112"
+            }
+          }
+        }
+      ],
+      "intent": "Verifying the new phone number",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\341.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T22:11:25.047Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

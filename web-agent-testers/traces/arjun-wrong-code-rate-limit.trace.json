@@ -1,0 +1,1016 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-wrong-code-rate-limit",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\446.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "log in to check phone settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\447.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\448.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\449.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "sign in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\451.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/settings"
+      },
+      "checkpoints": [],
+      "intent": "go to phone settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\452.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Back to PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\453.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open settings",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\454.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\455.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\456.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\457.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\458.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s13-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\459.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\478.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Open settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open settings to change phone and test wrong codes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\479.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\480.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\481.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\483.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone number"
+        },
+        "text": "+12025550113"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\484.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\485.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "change to alternate test number and get a code",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\486.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000001"
+      },
+      "checkpoints": [],
+      "intent": "try wrong code 1",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\487.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\488.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\489.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\490.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\492.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\493.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\494.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\495.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone number"
+        },
+        "text": "+12025550113"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\496.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\497.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "re-enter number to get a new code",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\498.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000002"
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 2",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\500.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 2",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\501.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\502.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\503.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\504.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "System mode"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request code for wrong attempt 3",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\505.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "System mode"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\507.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\508.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\510.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\511.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request code for wrong attempt 3",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\512.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000003"
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 3",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\513.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\514.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\515.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request code for wrong attempt 4",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\516.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000004"
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 4",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\517.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\518.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\519.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request code for wrong attempt 5",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\520.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000005"
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 5",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\522.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\523.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\524.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request code for wrong attempt 6",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\525.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "000006"
+      },
+      "checkpoints": [],
+      "intent": "wrong code attempt 6",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\526.png"
+      }
+    },
+    {
+      "id": "s57",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\527.png"
+      }
+    },
+    {
+      "id": "s58",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\528.png"
+      }
+    },
+    {
+      "id": "s59",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\529.png"
+      }
+    },
+    {
+      "id": "s60",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\531.png"
+      }
+    },
+    {
+      "id": "s61",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\532.png"
+      }
+    },
+    {
+      "id": "s62",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\533.png"
+      }
+    },
+    {
+      "id": "s63",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\535.png"
+      }
+    },
+    {
+      "id": "s64",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Current password",
+          "nth": 2
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\536.png"
+      }
+    },
+    {
+      "id": "s65",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change phone number"
+        }
+      },
+      "checkpoints": [],
+      "intent": "request a new code after too many attempts",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\537.png"
+      }
+    },
+    {
+      "id": "s66",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Phone verification code"
+        },
+        "text": "677345"
+      },
+      "checkpoints": [],
+      "intent": "enter the fresh correct code to see if lockout blocks it",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\538.png"
+      }
+    },
+    {
+      "id": "s67",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify phone"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\539.png"
+      }
+    },
+    {
+      "id": "s68",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\540.png"
+      }
+    },
+    {
+      "id": "s69",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\541.png"
+      }
+    },
+    {
+      "id": "s70",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s70-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Too many attempts — request a new code."
+            }
+          }
+        },
+        {
+          "id": "s70-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Phone verified."
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\543.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T20:54:58.767Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

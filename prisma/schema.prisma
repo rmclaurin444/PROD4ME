@@ -109,6 +109,7 @@ model User {
   resetTokenExpiresAt DateTime?
   username           String   @unique
   phone              String?  @unique
+  pendingPhone       String?  @unique
   emailVerifiedAt    DateTime?
   phoneVerifiedAt    DateTime?
   passwordChangedAt  DateTime?
@@ -271,11 +272,12 @@ model VerificationToken {
   kind      String
   tokenHash String    @unique
   target    String
+  attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 
-  @@index([userId, kind])
+  @@index([userId, kind, target, createdAt])
 }
 
 model Tag {

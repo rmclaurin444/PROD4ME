@@ -21,6 +21,7 @@ type Account = {
   emailVerified: boolean
   phone: string | null
   phoneVerified: boolean
+  pendingPhone: string | null
   hasPassword: boolean
   passwordChangedAt: string | null
   phoneEnabled: boolean
@@ -78,9 +79,13 @@ export function SettingsView({
   const [phone, setPhone] = useState('')
   const [phonePassword, setPhonePassword] = useState('')
   const [phoneCode, setPhoneCode] = useState('')
-  const [phoneStage, setPhoneStage] = useState<'idle' | 'code'>('idle')
+  const phoneStage: 'idle' | 'code' = account?.pendingPhone ? 'code' : 'idle'
   const [devCode, setDevCode] = useState<string | null>(null)
   const [phoneRemovePassword, setPhoneRemovePassword] = useState('')
+  const [phoneError, setPhoneError] = useState('')
+  const [phoneInfo, setPhoneInfo] = useState('')
+  const codeInputRef = useRef<HTMLInputElement>(null)
+  const phoneInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -206,6 +211,107 @@ export function SettingsView({
     } finally {
       setBusy('')
     }
+  }
+
+  useEffect(() => {
+    if (phoneStage !== 'code') return
+    const timeout = window.setTimeout(() => codeInputRef.current?.focus(), 0)
+    return () => window.clearTimeout(timeout)
+  }, [phoneStage])
+
+  const focusPhoneInput = () => {
+    window.setTimeout(() => phoneInputRef.current?.focus(), 0)
+  }
+
+  const phoneRequest = async (path: string, method: string, body: unknown, busyKey: string) => {
+    setBusy(busyKey)
+    setPhoneError('')
+    setPhoneInfo('')
+    try {
+      const res = await fetch(`/api/account${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Request failed')
+      await load()
+      return data as { ok?: boolean; pendingPhone?: string; devCode?: string }
+    } catch (err) {
+      setPhoneError(err instanceof Error ? err.message : 'Request failed')
+      return null
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const startPhoneVerificationRequest = async () => {
+    const data = await phoneRequest(
+      '/phone',
+      'POST',
+      { phone, currentPassword: phonePassword },
+      '/phone'
+    )
+    if (!data) return
+    setDevCode(data.devCode ?? null)
+    setPhonePassword('')
+    setPhoneCode('')
+    setPhoneInfo('Code sent.')
+  }
+
+  const resendPhoneVerification = async () => {
+    const data = await phoneRequest('/phone', 'POST', { resend: true }, '/phone/resend')
+    if (!data) return
+    setDevCode(data.devCode ?? null)
+    setPhoneCode('')
+    setPhoneInfo('New code sent.')
+    codeInputRef.current?.focus()
+  }
+
+  const cancelPhoneVerification = async () => {
+    const data = await phoneRequest(
+      '/phone',
+      'DELETE',
+      { cancelPending: true },
+      '/phone/cancel'
+    )
+    if (!data) return
+    setDevCode(null)
+    setPhoneCode('')
+    setPhoneInfo('Phone verification cancelled.')
+    focusPhoneInput()
+  }
+
+  const verifyPhoneCode = async () => {
+    const data = await phoneRequest(
+      '/phone/verify',
+      'POST',
+      { code: phoneCode },
+      '/phone/verify'
+    )
+    if (!data) {
+      setPhoneCode('')
+      codeInputRef.current?.focus()
+      return
+    }
+    setDevCode(null)
+    setPhoneCode('')
+    setPhoneInfo('Phone verified.')
+    focusPhoneInput()
+  }
+
+  const removePhone = async () => {
+    const data = await phoneRequest(
+      '/phone',
+      'DELETE',
+      { currentPassword: phoneRemovePassword },
+      '/phone/remove'
+    )
+    if (!data) return
+    setDevCode(null)
+    setPhoneRemovePassword('')
+    setPhoneInfo('Phone removed.')
+    focusPhoneInput()
   }
 
   return (
@@ -602,91 +708,187 @@ export function SettingsView({
             <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Phone</h2>
           </div>
 
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <span>{acct.phone ?? 'No phone added'}</span>
+            {acct.phone && (
+              <span
+                className={`rounded-full px-2.5 py-1 text-[10px] font-black ${
+                  acct.phoneVerified
+                    ? 'bg-success/15 text-success'
+                    : 'bg-warning/15 text-warning'
+                }`}
+              >
+                {acct.phoneVerified ? 'Verified' : 'Unverified'}
+              </span>
+            )}
+            {acct.pendingPhone && (
+              <span className="rounded-full bg-warning/15 px-2.5 py-1 text-[10px] font-black text-warning">
+                Pending: {acct.pendingPhone}
+              </span>
+            )}
+          </div>
+
+          {phoneError && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-red-700/30 bg-red-700/10 p-3 text-xs font-bold text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-400"
+            >
+              {phoneError}
+            </p>
+          )}
+          {phoneInfo && (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-green-700/30 bg-green-700/10 p-3 text-xs font-bold text-green-700 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-400"
+            >
+              {phoneInfo}
+            </p>
+          )}
+
           {!acct.hasPassword ? (
             <p className="mt-3 text-xs text-muted-foreground">
               Set a password in the Password section before changing your phone number.
             </p>
           ) : phoneStage === 'code' ? (
             <>
-              <input
-                value={phoneCode}
-                onChange={e => setPhoneCode(e.target.value.replace(/\D/g, ''))}
-                className="input mt-3"
-                placeholder="6-digit code"
-                aria-label="Phone verification code"
-                inputMode="numeric"
-                maxLength={6}
-              />
+              <p className="mt-4 text-xs text-muted-foreground">
+                Enter the code sent to{' '}
+                <b className="text-foreground">{acct.pendingPhone ?? acct.phone}</b>.
+              </p>
+              <label className="mt-3 block text-xs font-bold text-muted-foreground">
+                Verification code
+                <input
+                  ref={codeInputRef}
+                  value={phoneCode}
+                  onChange={e => setPhoneCode(e.target.value.replace(/\D/g, ''))}
+                  className="input mt-2"
+                  placeholder="6-digit code"
+                  aria-label="Phone verification code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                />
+              </label>
               {devCode && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   Dev mode — verification code: <b>{devCode}</b>
                 </p>
               )}
               <button
-                onClick={() =>
-                  void call('/phone/verify', 'POST', { code: phoneCode }, 'Phone verified.').then(() =>
-                    setPhoneStage('idle')
-                  )
-                }
+                type="button"
+                onClick={() => void verifyPhoneCode()}
                 disabled={busy !== '' || phoneCode.length !== 6}
+                aria-label="Verify phone"
                 className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
               >
-                {busy === '/phone/verify' ? <Loader2 size={14} className="mx-auto animate-spin" /> : 'Verify phone'}
+                {busy === '/phone/verify' ? (
+                  <Loader2 size={14} className="mx-auto animate-spin" />
+                ) : (
+                  'Verify phone'
+                )}
               </button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void resendPhoneVerification()}
+                  disabled={busy !== ''}
+                  aria-label="Resend code"
+                  className="rounded-xl border border-border px-3 py-2.5 text-xs font-black hover:bg-surface-2 disabled:text-muted-foreground"
+                >
+                  {busy === '/phone/resend' ? (
+                    <Loader2 size={14} className="mx-auto animate-spin" />
+                  ) : (
+                    'Resend code'
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void cancelPhoneVerification()}
+                  disabled={busy !== ''}
+                  aria-label="Back"
+                  className="rounded-xl border border-border px-3 py-2.5 text-xs font-black hover:bg-surface-2 disabled:text-muted-foreground"
+                >
+                  {busy === '/phone/cancel' ? (
+                    <Loader2 size={14} className="mx-auto animate-spin" />
+                  ) : (
+                    'Back'
+                  )}
+                </button>
+              </div>
             </>
           ) : (
             <>
-              <input
-                value={phone}
-                onChange={e => setPhone(e.target.value)}
-                className="input mt-3"
-                placeholder={acct.phone ?? '+14045551234'}
-                aria-label="Phone number"
-              />
-              <input
-                type="password"
-                value={phonePassword}
-                onChange={e => setPhonePassword(e.target.value)}
-                className="input mt-2"
-                placeholder="Current password"
-                aria-label="Current password for phone change"
-              />
+              <label className="mt-4 block text-xs font-bold text-muted-foreground">
+                Phone number
+                <input
+                  ref={phoneInputRef}
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  className="input mt-2"
+                  placeholder={acct.phone ?? '+14045551234'}
+                  aria-label="Phone number"
+                  inputMode="tel"
+                  autoComplete="tel"
+                />
+              </label>
+              <label className="mt-3 block text-xs font-bold text-muted-foreground">
+                Current password
+                <input
+                  type="password"
+                  value={phonePassword}
+                  onChange={e => setPhonePassword(e.target.value)}
+                  className="input mt-2"
+                  placeholder="Current password"
+                  aria-label="Current password for phone change"
+                  autoComplete="current-password"
+                />
+              </label>
               <button
-                onClick={() =>
-                  void call('/phone', 'POST', { phone, currentPassword: phonePassword }, 'Code sent.').then(data => {
-                    if (data?.devCode) setDevCode(data.devCode)
-                    setPhoneStage('code')
-                    setPhonePassword('')
-                  })
-                }
+                type="button"
+                onClick={() => void startPhoneVerificationRequest()}
                 disabled={busy !== '' || !phone || !phonePassword}
+                aria-label={acct.phone ? 'Change phone number' : 'Add phone number'}
                 className="mt-3 w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
               >
-                {acct.phone ? 'Change phone number' : 'Add phone number'}
+                {busy === '/phone' ? (
+                  <Loader2 size={14} className="mx-auto animate-spin" />
+                ) : acct.phone ? (
+                  'Change phone number'
+                ) : (
+                  'Add phone number'
+                )}
               </button>
             </>
           )}
-          {acct.hasPassword && acct.phone && (
-            <div className="mt-3 flex items-center gap-2">
-              <input
-                type="password"
-                value={phoneRemovePassword}
-                onChange={e => setPhoneRemovePassword(e.target.value)}
-                className="input"
-                placeholder="Current password to remove phone"
-                aria-label="Current password to remove phone"
-              />
-              <button
-                onClick={() =>
-                  void call('/phone', 'DELETE', { currentPassword: phoneRemovePassword }, 'Phone removed.').then(() =>
-                    setPhoneRemovePassword('')
-                  )
-                }
-                disabled={busy !== '' || !phoneRemovePassword}
-                className="shrink-0 rounded-xl border border-error/40 px-3 py-2.5 text-xs font-black text-error hover:bg-error/10 disabled:opacity-40"
-              >
-                Remove
-              </button>
+          {acct.hasPassword && acct.phone && phoneStage !== 'code' && (
+            <div className="mt-4 border-t border-border pt-4">
+              <label className="block text-xs font-bold text-muted-foreground">
+                Password to remove phone
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="password"
+                    value={phoneRemovePassword}
+                    onChange={e => setPhoneRemovePassword(e.target.value)}
+                    className="input"
+                    placeholder="Password"
+                    aria-label="Current password to remove phone"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void removePhone()}
+                    disabled={busy !== '' || !phoneRemovePassword}
+                    aria-label="Remove"
+                    className="shrink-0 rounded-xl border border-red-700/40 px-3 py-2.5 text-xs font-black text-red-700 hover:bg-red-700/10 disabled:border-border disabled:text-muted-foreground dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-400/10 dark:disabled:border-border dark:disabled:text-muted-foreground"
+                  >
+                    {busy === '/phone/remove' ? (
+                      <Loader2 size={14} className="mx-auto animate-spin" />
+                    ) : (
+                      'Remove'
+                    )}
+                  </button>
+                </div>
+              </label>
             </div>
           )}
         </section>

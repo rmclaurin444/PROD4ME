@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { signIn } from 'next-auth/react'
@@ -22,6 +22,11 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const passwordRef = useRef<HTMLInputElement>(null)
+
+  const focusPasswordAfterError = () => {
+    window.setTimeout(() => passwordRef.current?.focus(), 0)
+  }
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('error')
@@ -44,6 +49,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
       if (result?.error) {
         setError('Incorrect login or password')
         setLoading(false)
+        focusPasswordAfterError()
         return
       }
 
@@ -57,6 +63,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
     } catch {
       setError('Something went wrong. Please try again.')
       setLoading(false)
+      focusPasswordAfterError()
     }
   }
 
@@ -93,6 +100,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         <label className="text-xs font-bold text-muted-foreground">
           Password
           <input
+            ref={passwordRef}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -104,7 +112,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         </label>
 
         {error && (
-          <p className="text-sm font-semibold text-error">{error}</p>
+          <p role="alert" className="text-sm font-semibold text-error">{error}</p>
         )}
 
         <button

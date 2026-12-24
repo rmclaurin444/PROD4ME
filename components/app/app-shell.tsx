@@ -80,6 +80,15 @@ type ProfileUser = {
   isFollowing?: boolean
 }
 
+function shuffleRestored<T>(items: T[]): T[] {
+  const next = [...items]
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[next[i], next[j]] = [next[j], next[i]]
+  }
+  return next
+}
+
 export function AppShell({
   user,
   beats,
@@ -200,6 +209,7 @@ export function AppShell({
     ...Object.fromEntries(beats.map(b => [b.id, b.saves])),
     ...initialSavedCounts,
   })
+  const [playingBeatId, setPlayingBeatId] = useState<string | null>(null)
 
   // Persisted optimistic like/save reactions: localStorage journal for the
   // fast-exit race + server counter reconciliation (see the hook).
@@ -777,6 +787,58 @@ export function AppShell({
     sessionsRef.current.following.beats = apply(sessionsRef.current.following.beats)
   }, [])
 
+  /** Restored sessionStorage beats carry old counters — fetch the
+   *  authoritative values from the DB and update visible feed + session. */
+  const refreshFeedCounters = useCallback(async (targets: ShapedBeat[]) => {
+    const ids = Array.from(new Set(targets.map(beat => beat.id))).slice(0, 500)
+    if (ids.length === 0) return
+    type Counters = {
+      streams: number
+      likes: number
+      saves: number
+      shares: number
+      comments: number
+    }
+    const counters: Record<string, Counters> = {}
+    try {
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100)
+        const res = await fetch('/api/beats/counters?ids=' + encodeURIComponent(chunk.join(',')), {
+          cache: 'no-store',
+        })
+        if (!res.ok) continue
+        const data = (await res.json()) as { counters?: Record<string, Counters> }
+        Object.assign(counters, data.counters ?? {})
+      }
+    } catch {
+      return
+    }
+    if (Object.keys(counters).length === 0) return
+    const apply = (list: ShapedBeat[]) =>
+      list.map(beat => {
+        const next = counters[beat.id]
+        return next ? { ...beat, ...next } : beat
+      })
+    setFeedBeats(current => apply(current))
+    sessionsRef.current.foryou.beats = apply(sessionsRef.current.foryou.beats)
+    sessionsRef.current.following.beats = apply(sessionsRef.current.following.beats)
+    setLikeCounts(current => {
+      const next = { ...current }
+      for (const [id, c] of Object.entries(counters)) next[id] = c.likes
+      return next
+    })
+    setSaveCounts(current => {
+      const next = { ...current }
+      for (const [id, c] of Object.entries(counters)) next[id] = c.saves
+      return next
+    })
+    setShareCounts(current => {
+      const next = { ...current }
+      for (const [id, c] of Object.entries(counters)) next[id] = c.shares
+      return next
+    })
+  }, [])
+
   // ---- Prompt 12/13: session persistence (sessionStorage, per user+mode,
   //  30 min). Each tab keeps its own session under its own key. --------------
   // Bump when ShapedBeat payload shape changes (v2 added resolved avatarUrl).
@@ -827,10 +889,21 @@ export function AppShell({
       ...(restoredForYou?.beats ?? []),
       ...(restoredFollowing?.beats ?? []),
     ]
-    if (restoredBeats.length > 0) void refreshPaymentStatuses(restoredBeats)
+    if (restoredBeats.length > 0) {
+      void refreshPaymentStatuses(restoredBeats)
+      void refreshFeedCounters(restoredBeats)
+    }
     if (restoredForYou) {
-      setFeedBeats(restoredForYou.beats!)
-      setIndex(restoredForYou.index ?? 0)
+      // Restored feeds keep their beats/cursor but start in a scrambled order
+      // at the top, with authoritative counters re-synced above.
+      const scrambled = shuffleRestored(restoredForYou.beats!)
+      sessionsRef.current.foryou = {
+        beats: scrambled,
+        index: 0,
+        cursor: restoredForYou.cursor ?? null,
+      }
+      setFeedBeats(scrambled)
+      setIndex(0)
       setFeedCursor(restoredForYou.cursor ?? null)
       setFeedTag(restoredForYou.tag ?? null)
       noteRestoredTag(guard, restoredForYou.tag ?? null)
@@ -1053,23 +1126,32 @@ export function AppShell({
   // badge = notifications unread (Prompt 8) + messages unread
   const inboxBadge = unread + messagesUnread
 
-  // Engagement: STREAM vs SKIP. A beat visible for SKIP_UNDER_MILLIS (3s) of
-  // watch time records one STREAM — with a timer at the 3-second mark, so a
-  // stream still counts when the tab closes after watching. Leaving a beat
-  // with less than 3s of visible watch time records the existing SKIP.
-  // Each beat appearance yields STREAM or SKIP, never both. Hidden tabs
-  // pause the watch clock and cancel the pending timer; returning resumes
-  // the remaining time. Streams of a producer's own beats are not recorded
-  // (client check; the server ignores them too). Anything shown in a
-  // preview mode (none exists yet) must set watchingFeed false.
+  // Engagement: STREAM vs SKIP. A beat needs SKIP_UNDER_MILLIS (3s) of
+  // ACTIVE AUDIO PLAYBACK while visible (paused/failed/unavailable audio does
+  // not count). The timer fires at the 3s mark, so a stream still counts when
+  // the tab closes after listening. Leaving a beat before it streams records
+  // the existing SKIP. Each beat appearance yields STREAM or SKIP, never both.
+  // Hidden tabs pause both clocks and cancel the timer; returning resumes the
+  // remaining playback time. Streams of a producer's own beats are not
+  // recorded (client check; the server ignores them too).
   const viewRef = useRef<{
     beatId: string
     isOwnBeat: boolean
     watchedMs: number
     sinceVisible: number | null
+    playedMs: number
+    sincePlaying: number | null
     streamStarted: boolean
     timer: ReturnType<typeof setTimeout> | null
   } | null>(null)
+  const playingBeatIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    playingBeatIdRef.current = playingBeatId
+  }, [playingBeatId])
+
+  const handlePlaybackChange = useCallback((id: string, playing: boolean) => {
+    setPlayingBeatId(current => (playing ? id : current === id ? null : current))
+  }, [])
 
   const clearStreamTimer = () => {
     const current = viewRef.current
@@ -1079,24 +1161,51 @@ export function AppShell({
     }
   }
 
+  const finishVisible = (viewState: NonNullable<typeof viewRef.current>, now: number) => {
+    if (viewState.sinceVisible !== null) {
+      viewState.watchedMs += now - viewState.sinceVisible
+      viewState.sinceVisible = null
+    }
+  }
+
+  const finishPlaying = (viewState: NonNullable<typeof viewRef.current>, now: number) => {
+    if (viewState.sincePlaying !== null) {
+      viewState.playedMs += now - viewState.sincePlaying
+      viewState.sincePlaying = null
+    }
+  }
+
+  const armStreamTimer = (viewState: NonNullable<typeof viewRef.current>) => {
+    if (viewState.timer || viewState.streamStarted || viewState.isOwnBeat) return
+    if (viewState.sincePlaying === null || viewRef.current !== viewState) return
+    const remaining = Math.max(SKIP_UNDER_MILLIS - viewState.playedMs, 0)
+    viewState.timer = setTimeout(() => {
+      viewState.timer = null
+      if (viewRef.current !== viewState) return
+      if (viewState.sincePlaying === null) return
+      const now = Date.now()
+      viewState.playedMs += now - viewState.sincePlaying
+      viewState.sincePlaying = now
+      viewState.streamStarted = true
+      trackEvent(viewState.beatId, 'STREAM', { feed: feedModeRef.current })
+    }, remaining)
+  }
+
   const isOwnBeatVisible = currentBeatIsOwn
+  const currentBeatPlaying = !isOwnBeatVisible && view === 'feed' && playingBeatId === beatId
 
   useEffect(() => {
     const watchingFeed = view === 'feed' && beatId.length > 0
     const current = viewRef.current
+    const now = Date.now()
 
     if (watchingFeed) {
       if (!current || current.beatId !== beatId) {
-        // the previous beat's view ends: close out the open visible stretch,
-        // then it was a skip only if it never streamed and had less than 3s
-        // of visible watch time
         if (current) {
-          if (current.sinceVisible !== null) {
-            current.watchedMs += Date.now() - current.sinceVisible
-            current.sinceVisible = null
-          }
+          finishVisible(current, now)
+          finishPlaying(current, now)
           if (!current.isOwnBeat && !current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
-            trackEvent(current.beatId, 'SKIP', { feed: feedMode })
+            trackEvent(current.beatId, 'SKIP', { feed: feedModeRef.current })
           }
         }
         clearStreamTimer()
@@ -1105,53 +1214,60 @@ export function AppShell({
           beatId,
           isOwnBeat: isOwnBeatVisible,
           watchedMs: 0,
-          sinceVisible: document.visibilityState === 'visible' ? Date.now() : null,
+          sinceVisible: document.visibilityState === 'visible' ? now : null,
+          playedMs: 0,
+          sincePlaying: currentBeatPlaying && document.visibilityState === 'visible' ? now : null,
           streamStarted: false,
           timer: null as ReturnType<typeof setTimeout> | null,
         }
         viewRef.current = next
-        if (!next.isOwnBeat && next.sinceVisible !== null) {
-          next.timer = setTimeout(() => {
-            next.streamStarted = true
-            trackEvent(next.beatId, 'STREAM', { feed: feedMode })
-          }, SKIP_UNDER_MILLIS)
+        armStreamTimer(next)
+      } else {
+        const wasPlaying = current.sincePlaying !== null
+        if (wasPlaying && !currentBeatPlaying) {
+          finishPlaying(current, now)
+          clearStreamTimer()
+        } else if (!wasPlaying && currentBeatPlaying && document.visibilityState === 'visible') {
+          current.sincePlaying = now
+          armStreamTimer(current)
         }
       }
     } else if (current) {
-      // left the feed entirely
-      if (current.sinceVisible !== null) {
-        current.watchedMs += Date.now() - current.sinceVisible
-        current.sinceVisible = null
-      }
+      finishVisible(current, now)
+      finishPlaying(current, now)
       if (!current.isOwnBeat && !current.streamStarted && current.watchedMs < SKIP_UNDER_MILLIS) {
-        trackEvent(current.beatId, 'SKIP', { feed: feedMode })
+        trackEvent(current.beatId, 'SKIP', { feed: feedModeRef.current })
       }
       clearStreamTimer()
       viewRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beatId, view, isOwnBeatVisible])
+  }, [beatId, view, isOwnBeatVisible, currentBeatPlaying])
 
-  // visibility: pause/resume the stream clock (watch time only accrues
-  // while the tab is visible)
+  // Cancel a pending stream timer if the shell unmounts mid-view.
+  useEffect(() => {
+    return () => {
+      clearStreamTimer()
+      viewRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // visibility: pause/resume both clocks (only visible + playing counts)
   useEffect(() => {
     const onVisibility = () => {
       const current = viewRef.current
       if (!current) return
+      const now = Date.now()
       if (document.visibilityState === 'hidden') {
-        if (current.sinceVisible !== null) {
-          current.watchedMs += Date.now() - current.sinceVisible
-          current.sinceVisible = null
-        }
+        finishVisible(current, now)
+        finishPlaying(current, now)
         clearStreamTimer()
       } else {
-        current.sinceVisible = Date.now()
-        if (!current.streamStarted && !current.isOwnBeat) {
-          const remaining = Math.max(SKIP_UNDER_MILLIS - current.watchedMs, 0)
-          current.timer = setTimeout(() => {
-            current.streamStarted = true
-            trackEvent(current.beatId, 'STREAM', { feed: feedMode })
-          }, remaining)
+        current.sinceVisible = now
+        if (playingBeatIdRef.current === current.beatId) {
+          current.sincePlaying = now
+          armStreamTimer(current)
         }
       }
     }
@@ -1382,6 +1498,7 @@ export function AppShell({
         key={bId}
         beat={b}
         active={i === index}
+        onPlaybackChange={handlePlaybackChange}
         onTag={handleFeedTagTap}
         saved={saved.includes(bId)}
         onSave={() => toggleSave(bId, bOwn, saveCounts[bId] ?? b.saves ?? 0)}

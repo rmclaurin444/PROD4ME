@@ -1,5 +1,6 @@
 import { getBeatsPage } from '@/lib/beats'
 import { auth } from '@/lib/auth'
+import { redirect } from 'next/navigation'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import { prisma } from '@/lib/prisma'
 import { scoreWeek } from '@/lib/leaderboard/score'
@@ -18,6 +19,8 @@ export const metadata = {
  *  already 401 for unauthenticated callers). */
 export default async function ExplorePage() {
   const session = await auth()
+  // Signed-in users use the main tracked feed; Explore is the guest entry point.
+  if (session?.user?.id) redirect('/')
   const { beats, total } = await getBeatsPage(0, EXPLORE_PAGE_SIZE)
 
   // live-week leaderboard, guest-safe shape (no personal data)

@@ -168,6 +168,7 @@ export function Feed({
   /** True only for the card currently snapped into view. Gates audio, video,
    *  peak fetching and engagement tracking so off-screen cards stay idle. */
   active = true,
+  onPlaybackChange,
 }: {
   beat: any
   onTag: (tag: string) => void
@@ -207,6 +208,8 @@ export function Feed({
   previewMode?: boolean
   trackEngagement?: boolean
   active?: boolean
+  /** Reports whether this card's audio is actively playing (for stream timing). */
+  onPlaybackChange?: (beatId: string, playing: boolean) => void
 }) {
   const [copied, setCopied] = useState(false)
   const [shareMenuOpen, setShareMenuOpen] = useState(false)
@@ -253,8 +256,14 @@ export function Feed({
   const captureBlocked = useCaptureBlocked()
   const [soundOn, setSoundOn] = useState(false)
   const [audioFailed, setAudioFailed] = useState(!beat.audioUrl)
+  const [audioPlaying, setAudioPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const onPlaybackChangeRef = useRef(onPlaybackChange)
+
+  useEffect(() => {
+    onPlaybackChangeRef.current = onPlaybackChange
+  }, [onPlaybackChange])
 
   // engagement tracking state — reset once per beat view (each play cycle)
   const firedListen = useRef(false)
@@ -267,6 +276,7 @@ export function Feed({
     const a = audioRef.current
     const attempt = ++playbackAttemptRef.current
     const isCurrent = (cancelled = false) => !cancelled && attempt === playbackAttemptRef.current
+    setAudioPlaying(false)
     setAudioFailed(!beat.audioUrl || Boolean(a?.error))
     setBeatMenuOpen(false)
     setCurrentTime(0)
@@ -319,6 +329,21 @@ export function Feed({
       a.pause()
     }
   }, [beat.id, active, beat.peaks, beat.audioUrl, captureBlocked])
+
+  const audioIsPlaying = Boolean(
+    active && audioPlaying && !audioFailed && beat.audioUrl && !previewMode
+  )
+
+  useEffect(() => {
+    onPlaybackChangeRef.current?.(beat.id, audioIsPlaying)
+  }, [beat.id, audioIsPlaying])
+
+  useEffect(() => {
+    const id = beat.id
+    return () => {
+      onPlaybackChangeRef.current?.(id, false)
+    }
+  }, [beat.id])
 
   const toggleSound = () => {
     const a = audioRef.current
@@ -528,7 +553,14 @@ export function Feed({
         src={beat.audioUrl || undefined}
         loop
         preload={active ? 'auto' : 'none'}
-        onError={() => setAudioFailed(true)}
+        onError={() => {
+          setAudioFailed(true)
+          setAudioPlaying(false)
+        }}
+        onPlay={() => setAudioPlaying(true)}
+        onPlaying={() => setAudioPlaying(true)}
+        onPause={() => setAudioPlaying(false)}
+        onEmptied={() => setAudioPlaying(false)}
         onTimeUpdate={handleAudioTimeUpdate}
         onLoadedMetadata={() => setDuration(audioRef.current?.duration ?? 0)}
         onDurationChange={() => setDuration(audioRef.current?.duration ?? 0)}

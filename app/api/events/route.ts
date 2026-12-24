@@ -17,6 +17,9 @@ import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
  *    ignored without an error); LISTEN is emitted once per view by the client
  *    with metadata.listenPct (partial-listen taste signal, unlike weight-0
  *    STREAM), and REPLAY is emitted on each loop wrap (capped per view)
+ *  - dedupe checks + insert + counter bump run in one transaction under a
+ *    per-(user, beat, type) advisory lock, so simultaneous duplicate POSTs
+ *    cannot create extra rows or inflate counters
  *  - no event of any type is recorded for a producer's own beats (the request
  *    succeeds with `ownBeat: true`, writes no row and moves no counter)
  *
@@ -25,6 +28,22 @@ import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
  * dashboard track reality.
  */
 const STREAM_DEDUPE_WINDOW_MS = 10 * 60 * 1000
+
+type CounterCounts = { likes: number; saves: number }
+
+function eventLockKey(userId: string, beatId: string, type: string): string {
+  return `event:${userId}:${beatId}:${type}`
+}
+
+async function lockEvent(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  beatId: string,
+  type: string
+): Promise<void> {
+  await tx.$queryRaw`
+    SELECT pg_advisory_xact_lock(hashtextextended(${eventLockKey(userId, beatId, type)}, 0))::text AS lock`
+}
 
 export async function POST(request: Request) {
   const verified = await requireVerifiedUser()
@@ -88,80 +107,88 @@ export async function POST(request: Request) {
   if (isOwnBeat) {
     return NextResponse.json({ ok: true, ownBeat: true })
   }
+
+  const eventType = type as EventTypeName
   const duplicatesIgnored =
-    type === 'LIKE' || type === 'SAVE' || type === 'NOT_INTERESTED'
+    eventType === 'LIKE' || eventType === 'SAVE' || eventType === 'NOT_INTERESTED'
 
-  if (duplicatesIgnored) {
-    const existing = await prisma.engagementEvent.findFirst({
-      where: { userId, beatId, type: type as EventTypeName },
-      select: { id: true },
-    })
+  const outcome = await prisma.$transaction(
+    async tx => {
+      await lockEvent(tx, userId, beatId, eventType)
 
-    if (existing) {
-      const counts = await prisma.beat.findUnique({
-        where: { id: beatId },
-        select: { likes: true, saves: true },
+      if (duplicatesIgnored) {
+        const existing = await tx.engagementEvent.findFirst({
+          where: { userId, beatId, type: eventType },
+          select: { id: true },
+        })
+        if (existing) {
+          const counts =
+            eventType === 'LIKE' || eventType === 'SAVE'
+              ? await tx.beat.findUnique({
+                  where: { id: beatId },
+                  select: { likes: true, saves: true },
+                })
+              : null
+          return { created: false, duplicate: true, counts }
+        }
+      }
+
+      // streams: replays within the dedupe window are silently ignored
+      if (eventType === 'STREAM') {
+        const recentStream = await tx.engagementEvent.findFirst({
+          where: {
+            userId,
+            beatId,
+            type: 'STREAM',
+            createdAt: { gte: new Date(Date.now() - STREAM_DEDUPE_WINDOW_MS) },
+          },
+          select: { id: true },
+        })
+        if (recentStream) {
+          return { created: false, duplicate: true, counts: null }
+        }
+      }
+
+      await tx.engagementEvent.create({
+        data: {
+          userId,
+          beatId,
+          type: eventType,
+          metadata: metadata ?? Prisma.JsonNull,
+        },
       })
-      return NextResponse.json({
-        ok: true,
-        duplicate: true,
-        ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
-      })
-    }
-  }
 
-  // streams: replays within the dedupe window are silently ignored
-  if (type === 'STREAM') {
-    const recentStream = await prisma.engagementEvent.findFirst({
-      where: {
-        userId,
-        beatId,
-        type: 'STREAM',
-        createdAt: { gte: new Date(Date.now() - STREAM_DEDUPE_WINDOW_MS) },
-      },
-      select: { id: true },
-    })
-    if (recentStream) {
-      return NextResponse.json({ ok: true, duplicate: true })
-    }
-  }
+      const counter = counterOp(tx, beatId, eventType)
+      if (counter) await counter
 
-  const ops: Array<Prisma.PrismaPromise<unknown>> = [
-    prisma.engagementEvent.create({
-      data: {
-        userId,
-        beatId,
-        type: type as EventTypeName,
-        metadata: metadata ?? Prisma.JsonNull,
-      },
-    }),
-  ]
+      // Like/save toggles get the authoritative counter back so a retried
+      // optimistic action (offline reload / fast navigation) can reconcile.
+      const counts =
+        eventType === 'LIKE' || eventType === 'SAVE'
+          ? await tx.beat.findUnique({
+              where: { id: beatId },
+              select: { likes: true, saves: true },
+            })
+          : null
 
-  // counters never move for a producer acting on their own beat
-  const counter = counterOp(beatId, type as EventTypeName)
-  if (counter) ops.push(counter)
-
-  await prisma.$transaction(ops)
-
-  // vector: rebuild before the response so a next-page request that follows
-  // this event sees the updated taste vector. A rebuild failure is logged and
-  // never fails the event request.
-  await rebuildUserVector(userId).catch(err =>
-    console.warn('rebuildUserVector failed for', userId, err)
+      return { created: true, duplicate: false, counts }
+    },
+    { timeout: 15_000 }
   )
 
-  // Like/save toggles get the authoritative counter back so a retried
-  // optimistic action (offline reload / fast navigation) can reconcile.
-  const counts =
-    type === 'LIKE' || type === 'SAVE'
-      ? await prisma.beat.findUnique({
-          where: { id: beatId },
-          select: { likes: true, saves: true },
-        })
-      : null
+  if (outcome.created) {
+    // vector: rebuild before the response so a next-page request that follows
+    // this event sees the updated taste vector. A rebuild failure is logged and
+    // never fails the event request.
+    await rebuildUserVector(userId).catch(err =>
+      console.warn('rebuildUserVector failed for', userId, err)
+    )
+  }
 
+  const counts: CounterCounts | null = outcome.counts
   return NextResponse.json({
     ok: true,
+    ...(outcome.duplicate ? { duplicate: true } : {}),
     ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
   })
 }
@@ -204,21 +231,28 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Beat not found' }, { status: 400 })
   }
 
-  const deleted = await prisma.engagementEvent.deleteMany({
-    where: { userId, beatId, type },
-  })
+  const removed = await prisma.$transaction(
+    async tx => {
+      await lockEvent(tx, userId, beatId, type)
+      const deleted = await tx.engagementEvent.deleteMany({
+        where: { userId, beatId, type },
+      })
 
-  if (deleted.count > 0 && beat.producerId !== userId) {
-    if (type === 'LIKE') {
-      await prisma.$executeRaw`
-        UPDATE "Beat" SET "likes" = GREATEST("likes" - 1, 0) WHERE id = ${beatId}`
-    } else {
-      await prisma.$executeRaw`
-        UPDATE "Beat" SET "saves" = GREATEST("saves" - 1, 0) WHERE id = ${beatId}`
-    }
-  }
+      if (deleted.count > 0 && beat.producerId !== userId) {
+        if (type === 'LIKE') {
+          await tx.$executeRaw`
+            UPDATE "Beat" SET "likes" = GREATEST("likes" - 1, 0) WHERE id = ${beatId}`
+        } else {
+          await tx.$executeRaw`
+            UPDATE "Beat" SET "saves" = GREATEST("saves" - 1, 0) WHERE id = ${beatId}`
+        }
+      }
+      return deleted.count
+    },
+    { timeout: 15_000 }
+  )
 
-  if (deleted.count > 0) {
+  if (removed > 0) {
     await rebuildUserVector(userId).catch(err =>
       console.warn('rebuildUserVector failed for', userId, err)
     )
@@ -231,29 +265,31 @@ export async function DELETE(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    removed: deleted.count,
+    removed,
     ...(counts ? { likes: counts.likes, saves: counts.saves } : {}),
   })
 }
 
 /** Counter bump for a freshly stored event (null for types without one). */
-function counterOp(beatId: string, type: EventTypeName): Prisma.PrismaPromise<unknown> | null {
+function counterOp(
+  tx: Prisma.TransactionClient,
+  beatId: string,
+  type: EventTypeName
+): Prisma.PrismaPromise<unknown> | null {
   if (type === 'STREAM') {
-    return prisma.beat.update({ where: { id: beatId }, data: { streams: { increment: 1 } } })
+    return tx.beat.update({ where: { id: beatId }, data: { streams: { increment: 1 } } })
   }
   if (type === 'LIKE') {
-    return prisma.beat.update({ where: { id: beatId }, data: { likes: { increment: 1 } } })
+    return tx.beat.update({ where: { id: beatId }, data: { likes: { increment: 1 } } })
   }
   if (type === 'SAVE') {
-    return prisma.beat.update({ where: { id: beatId }, data: { saves: { increment: 1 } } })
+    return tx.beat.update({ where: { id: beatId }, data: { saves: { increment: 1 } } })
   }
   if (type === 'COMMENT') {
-    return prisma.beat.update({ where: { id: beatId }, data: { comments: { increment: 1 } } })
+    return tx.beat.update({ where: { id: beatId }, data: { comments: { increment: 1 } } })
   }
   if (type === 'SHARE') {
-    return prisma.beat.update({ where: { id: beatId }, data: { shares: { increment: 1 } } })
+    return tx.beat.update({ where: { id: beatId }, data: { shares: { increment: 1 } } })
   }
   return null
 }
-
-

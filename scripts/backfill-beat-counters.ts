@@ -3,9 +3,10 @@
  * from the existing EngagementEvent history using the same rules as
  * POST /api/events:
  *  - a producer's events on their own beats never count
- *  - streams: STREAM events, at most one per user per beat per 10 minutes
- *    (events are bucketed by the 10-minute window, matching the forward rule)
- *  - likes/saves/comments/shares: one per distinct (user, beat)
+ *  - streams: STREAM events, at most one per user per beat per rolling
+ *    10-minute window (sorted by createdAt, matching the forward rule)
+ *  - likes/saves: one per distinct (user, beat)
+ *  - comments/shares: one per stored event (matching the forward counter)
  *
  * Run: node --env-file=.env scripts/backfill-beat-counters.ts
  */
@@ -26,17 +27,25 @@ async function main() {
   const current = new Map(beats.map(b => [b.id, b]))
 
   type Tally = {
-    streams: Set<string>
+    streams: number
+    streamLastAt: Map<string, number>
     likes: Set<string>
     saves: Set<string>
-    comments: Set<string>
-    shares: Set<string>
+    comments: number
+    shares: number
   }
   const tallies = new Map<string, Tally>()
   const tallyFor = (beatId: string): Tally => {
     let t = tallies.get(beatId)
     if (!t) {
-      t = { streams: new Set(), likes: new Set(), saves: new Set(), comments: new Set(), shares: new Set() }
+      t = {
+        streams: 0,
+        streamLastAt: new Map(),
+        likes: new Set(),
+        saves: new Set(),
+        comments: 0,
+        shares: 0,
+      }
       tallies.set(beatId, t)
     }
     return t
@@ -51,13 +60,18 @@ async function main() {
     }
     const t = tallyFor(event.beatId)
     if (event.type === 'STREAM') {
-      // one stream per user per 10-minute window
-      const bucket = Math.floor(event.createdAt.getTime() / STREAM_WINDOW_MS)
-      t.streams.add(`${event.userId}|${bucket}`)
+      // Rolling 10-minute window per user+beat, matching POST /api/events.
+      const key = `${event.userId}|${event.beatId}`
+      const at = event.createdAt.getTime()
+      const last = t.streamLastAt.get(key)
+      if (last === undefined || at - last >= STREAM_WINDOW_MS) {
+        t.streams += 1
+        t.streamLastAt.set(key, at)
+      }
     } else if (event.type === 'LIKE') t.likes.add(event.userId)
     else if (event.type === 'SAVE') t.saves.add(event.userId)
-    else if (event.type === 'COMMENT') t.comments.add(event.userId)
-    else if (event.type === 'SHARE') t.shares.add(event.userId)
+    else if (event.type === 'COMMENT') t.comments += 1
+    else if (event.type === 'SHARE') t.shares += 1
   }
 
   let updated = 0
@@ -66,11 +80,11 @@ async function main() {
     checked += 1
     const t = tallies.get(beat.id)
     const next = {
-      streams: t?.streams.size ?? 0,
+      streams: t?.streams ?? 0,
       likes: t?.likes.size ?? 0,
       saves: t?.saves.size ?? 0,
-      comments: t?.comments.size ?? 0,
-      shares: t?.shares.size ?? 0,
+      comments: t?.comments ?? 0,
+      shares: t?.shares ?? 0,
     }
     const unchanged =
       beat.streams === next.streams &&

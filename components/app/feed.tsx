@@ -890,15 +890,17 @@ export function Feed({
                     aria-hidden
                   />
                   <div className="absolute bottom-0 right-0 z-20 w-52 overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-sm font-bold text-white backdrop-blur">
-                    <button
-                      onClick={() => {
-                        setShareMenuOpen(false)
-                        onShareMessage?.()
-                      }}
-                      className="w-full px-4 py-3 text-left hover:bg-white/10"
-                    >
-                      Send in a message
-                    </button>
+                    {onShareMessage && (
+                      <button
+                        onClick={() => {
+                          setShareMenuOpen(false)
+                          onShareMessage()
+                        }}
+                        className="w-full px-4 py-3 text-left hover:bg-white/10"
+                      >
+                        Send in a message
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         setShareMenuOpen(false)

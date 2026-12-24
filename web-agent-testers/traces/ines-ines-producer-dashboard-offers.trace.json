@@ -1,0 +1,536 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-ines-producer-dashboard-offers",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_INES_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_ines"
+    },
+    {
+      "name": "WAT_PROFILE_INES_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_ines"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\121.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\122.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\123.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\125.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\131.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard 9+"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir el panel de productora",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\132.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Ver estadisticas y ofertas del panel",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\133.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Ver todas las ofertas pendientes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\134.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\135.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\136.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\137.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\138.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\139.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Completed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Probar filtro Completed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\140.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Closed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Probar filtro Closed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\141.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Waiting"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Volver a ofertas pendientes",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\143.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "ACCEPT",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s17-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "AWAITING PAYMENT",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "Aceptar la oferta de Cleo Hart",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\144.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\145.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "COUNTER",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "intent": "Contraoferta a Benji Cole",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\147.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Counter amount"
+        },
+        "text": "999"
+      },
+      "checkpoints": [],
+      "intent": "Probar contador mayor que el precio de lista",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\148.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Send counter"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s21-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Counter amount is too high"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Enviar contraoferta invalida de 999",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\149.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Counter amount"
+        },
+        "text": "20"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\150.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Message (optional)"
+        },
+        "text": "¿Te parece bien 20?"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\151.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Send counter"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Enviar contraoferta valida de 20",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\152.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "DECLINE"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Rechazar la oferta de Aria Stone",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\153.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\154.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Closed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Verificar que la oferta rechazada pasa a Closed",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\155.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\157.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Jump to the offers section"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Usar el boton Jump to offers",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\158.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\159.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s31-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Total streams"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\160.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Set up payouts"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir la configuracion de pagos con Stripe",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\162.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [
+        {
+          "id": "s33-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "PRODUCER DASHBOARD"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Volver sin introducir datos personales en Stripe",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\163.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:18:16.962Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

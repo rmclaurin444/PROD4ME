@@ -1,0 +1,153 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-payouts-stripe-redirect",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\689.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "my email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\690.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "my password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\691.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Dashboard"
+            }
+          }
+        }
+      ],
+      "intent": "log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\692.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\762.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 111
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\764.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Set up payouts"
+        }
+      },
+      "checkpoints": [],
+      "intent": "set up payouts",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\766.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:23:16.849Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

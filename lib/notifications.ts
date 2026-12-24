@@ -33,9 +33,10 @@ export type NotificationType =
   | 'LICENSE'
   | 'PAYOUT_FAILED'
   | 'PAYOUT_PAID'
+export type OfferNotificationFilter = 'waiting' | 'completed' | 'closed'
 export type NotificationAction =
   | { kind: 'beat'; beatId: string }
-  | { kind: 'offers' }
+  | { kind: 'offers'; filter?: OfferNotificationFilter }
   | { kind: 'profile'; username: string }
   | { kind: 'dashboard' }
 
@@ -241,7 +242,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
             type: 'OFFER_PAID',
             text: `${artist} paid ${formatMoney(offer.agreedAmountCents ?? offer.amountCents)} for ${beatTitle}.`,
             at: offer.updatedAt,
-            action: { kind: 'offers' },
+            action: { kind: 'offers', filter: 'completed' },
           })
           break
         case 'DECLINED':
@@ -253,7 +254,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
               type: 'OFFER_DECLINED',
               text: `${artist} declined your counter on ${beatTitle}.`,
               at: offer.updatedAt,
-              action: { kind: 'offers' },
+              action: { kind: 'offers', filter: 'closed' },
             })
           }
           break
@@ -269,7 +270,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
                   ? `The agreed sale for ${beatTitle} expired — payment was not completed.`
                   : `Your counter on ${beatTitle} expired.`,
               at: offer.updatedAt,
-              action: { kind: 'offers' },
+              action: { kind: 'offers', filter: 'closed' },
             })
           }
           break
@@ -306,7 +307,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
               type: 'OFFER_DECLINED',
               text: `${producer} declined your offer on ${beatTitle}.`,
               at: offer.updatedAt,
-              action: { kind: 'offers' },
+              action: { kind: 'offers', filter: 'closed' },
             })
           }
           break
@@ -317,7 +318,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
               type: 'OFFER_EXPIRED',
               text: `Your offer for ${beatTitle} expired.`,
               at: offer.updatedAt,
-              action: { kind: 'offers' },
+              action: { kind: 'offers', filter: 'closed' },
             })
           }
           break
@@ -349,7 +350,7 @@ async function buildLicenseItems(producerId: string): Promise<Built[]> {
         ? `Someone claimed a free license for ${license.beat.title}.`
         : `Someone licensed ${license.beat.title}.`,
     at: license.createdAt,
-    action: { kind: 'offers' } as const,
+    action: { kind: 'beat', beatId: license.beat.id } as const,
   }))
 }
 

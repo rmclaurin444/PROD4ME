@@ -33,10 +33,10 @@ export function UserSearchResultRow({
       onClick={() => onSelect(user)}
       className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-surface-2"
     >
-      <Avatar text={user.name} src={user.avatarUrl} />
+      <Avatar text={user.username} src={user.avatarUrl} />
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-sm">{user.username}</b>
-        <small className="text-muted-foreground">{user.name}</small>
+        <b className="block truncate text-sm">@{user.username}</b>
+        <small className="block truncate text-muted-foreground">{user.name}</small>
       </span>
       <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">
         {user.role === 'ARTIST' ? 'Artist' : 'Producer'}
@@ -101,6 +101,7 @@ export function UserSearch({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={placeholder}
+          aria-label={placeholder}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- modal search box
           autoFocus={autoFocus}
           className="min-h-6 w-full bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"

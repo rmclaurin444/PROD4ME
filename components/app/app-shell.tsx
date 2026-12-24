@@ -25,7 +25,7 @@ import { MESSAGES_UNREAD_POLL_MS } from '@/lib/messaging/constants'
 import type { ShapedBeat } from '@/lib/beats'
 import type { ShapedLicense } from '@/lib/offers'
 import type { ShapedPlaylist } from '@/lib/playlists'
-import type { NotificationItem } from '@/lib/notifications'
+import type { NotificationItem, OfferNotificationFilter } from '@/lib/notifications'
 import { CheckCircle2, Loader2, RotateCw, UserRoundPlus } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { LeaderboardView } from '@/components/app/leaderboard'
@@ -239,6 +239,7 @@ export function AppShell({
   const [postOpen, setPostOpen] = useState(false)
   const [inboxTab, setInboxTab] = useState<InboxTab>('notifications')
   const [producerPanel, setProducerPanel] = useState<'dashboard' | 'inbox'>('dashboard')
+  const [offersFilter, setOffersFilter] = useState<OfferNotificationFilter>('waiting')
   /** a conversation to deep-open in Messages (from the profile Message button) */
   const [openConversation, setOpenConversation] = useState<{
     id: string
@@ -424,9 +425,8 @@ export function AppShell({
   /** Opening the Notifications tab marks everything seen (unread → 0). */
   const markNotificationsSeen = useCallback(() => {
     setUnread(0)
-    setNotifications(current =>
-      current.map(item => (item.unread ? { ...item, unread: false } : item))
-    )
+    // Keep each row's unread dot/highlight until it is opened (or the page
+    // reloads) so the user can see what was new; the server marks all seen.
     void fetch('/api/notifications', { method: 'POST' }).catch(() => {})
   }, [])
 
@@ -531,7 +531,8 @@ export function AppShell({
   /** Offer/license items open the Offers section: the producer dashboard for
    *  producers, the artist profile for artists. The scroll happens once the
    *  target view has rendered (see pendingScrollRef below). */
-  const openOffersSection = useCallback(() => {
+  const openOffersSection = useCallback((filter: OfferNotificationFilter = 'waiting') => {
+    setOffersFilter(filter)
     setProfileUser(null)
     if (isProducer) setProducerPanel('dashboard')
     setView(isProducer ? 'dashboard' : 'profile')
@@ -540,15 +541,20 @@ export function AppShell({
 
   const openNotification = useCallback(
     (item: NotificationItem) => {
+      setNotifications(current =>
+        current.map(n => (n.id === item.id ? { ...n, unread: false } : n))
+      )
       if (item.action.kind === 'beat') void openBeat(item.action.beatId)
+      else if (item.action.kind === 'profile') void openProfile(item.action.username)
       else if (item.action.kind === 'dashboard') {
         // payout notifications land on the producer dashboard (payouts card)
         setProfileUser(null)
         setProducerPanel('dashboard')
         setView('dashboard')
-      } else openOffersSection()
+        pendingScrollRef.current = 'payouts-card'
+      } else openOffersSection(item.action.filter)
     },
-    [openBeat, openOffersSection]
+    [openBeat, openOffersSection, openProfile]
   )
 
   useEffect(() => {
@@ -597,7 +603,7 @@ export function AppShell({
       cancelAnimationFrame(raf)
       clearTimer()
     }
-  }, [view])
+  }, [view, producerPanel])
 
   /** Prompt 15: email buttons link to `/?open=…` (lib/emails/shared.ts
    *  appLinks). Handled once on load; the query is then removed so a reload
@@ -1714,6 +1720,8 @@ export function AppShell({
                     userName={user.name}
                     beats={myBeats}
                     openOffers={openOffers}
+                    offersFilter={offersFilter}
+                    onOffersFilterChange={setOffersFilter}
                     playlists={playlists}
                     onEditPrice={b => setEditPriceBeat(b)}
                     onDeleteBeat={async b => {
@@ -1860,6 +1868,8 @@ export function AppShell({
                 library={libraryState}
                 onPost={() => setPostOpen(true)}
                 onEdit={() => setEdit(true)}
+                offersFilter={offersFilter}
+                onOffersFilterChange={setOffersFilter}
                 banner={banner}
                 theme={theme}
                 bio={bio}

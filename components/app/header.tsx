@@ -83,10 +83,10 @@ export function Header({
                   }}
                   className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-surface-2"
                 >
-                  <Avatar text={user.name} src={user.avatarUrl} />
+                  <Avatar text={user.username} src={user.avatarUrl} />
                   <span className="min-w-0">
-                    <b className="block truncate text-sm">{user.name}</b>
-                    <small className="text-muted-foreground">@{user.username}</small>
+                    <b className="block truncate text-sm">@{user.username}</b>
+                    <small className="block truncate text-muted-foreground">{user.name}</small>
                   </span>
                   <span className="ml-auto rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">
                     {user.role === 'ARTIST' ? 'Artist' : 'Producer'}

@@ -1,0 +1,446 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-dashboard-pricing-delete",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\689.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "my email",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\690.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "my password",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\691.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Dashboard"
+            }
+          }
+        }
+      ],
+      "intent": "log in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\692.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\695.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "9+ Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "check my dashboard first",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\696.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\697.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\698.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Completed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "see what already sold",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\699.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\700.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\701.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Set pricing for arjun owner Beat 3"
+        }
+      },
+      "checkpoints": [],
+      "intent": "set a proper price on my low price beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\702.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price Free beats carry no PROD4ME fee."
+        },
+        "text": "3"
+      },
+      "checkpoints": [],
+      "intent": "price it cheap",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\704.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price Paid beats start at $5.00. You'll earn $2.64 after the 12% PROD4ME fee."
+        },
+        "text": "25"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\705.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Exclusive license price (optional — sells once) Blank means not offered."
+        },
+        "text": "100"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\706.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save pricing"
+        }
+      },
+      "checkpoints": [],
+      "intent": "save the new prices",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\707.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\708.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "dialog",
+        "answer": "accept"
+      },
+      "checkpoints": [],
+      "intent": "yes delete it",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\709.png",
+        "dialog": {
+          "type": "confirm",
+          "message": "Delete \"arjun Sold Exclusive Beat\" permanently? This also removes its audio and artwork from storage."
+        }
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Delete arjun Sold Exclusive Beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "get rid of the sold beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\710.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s20-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "arjun Sold Exclusive Beat"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\711.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\713.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "9+ Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\714.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "goto",
+        "path": "/?x=1"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\716.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "9+ Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\717.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\718.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\719.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\720.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\721.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\722.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:18:33.018Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

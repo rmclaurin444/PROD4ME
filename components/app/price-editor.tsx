@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 import type { ShapedBeat } from '@/lib/beats'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 
 export function PriceEditor({
   beat,
@@ -22,6 +23,8 @@ export function PriceEditor({
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, onClose)
 
   // Prompt 19: live fee + minimum paid price for the earnings previews
   const fees = useProducerFees()
@@ -71,15 +74,26 @@ export function PriceEditor({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-scrim p-5">
-      <div className="w-full max-w-md rounded-3xl border border-border bg-surface p-6">
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-scrim p-4 pb-24 lg:pb-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Set pricing"
+        className="max-h-[calc(100dvh-8rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-border bg-surface p-5 pb-6 outline-none sm:p-6 lg:max-h-[85vh]"
+      >
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-brand">Set pricing</p>
             <h2 className="mt-1 text-2xl font-black">{beat.title}</h2>
           </div>
-          <button onClick={onClose} aria-label="Close">
-            <X />
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-2"
+          >
+            <X size={20} />
           </button>
         </div>
 

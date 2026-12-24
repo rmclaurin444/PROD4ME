@@ -64,6 +64,7 @@ export function Sidebar({
             routed link for both roles (producers for engineering). */}
         <Link
           href="/studio"
+          tabIndex={0}
           className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-muted-foreground hover:bg-surface-2/50"
         >
           <AudioLines size={19} />

@@ -145,6 +145,7 @@ export function GuestExplore({
       onComment={signup}
       shareCount={b.shares ?? 0}
       onShare={signup}
+      onShareMessage={signup}
       onOffer={signup}
       onBuy={signup}
       owned={[]}

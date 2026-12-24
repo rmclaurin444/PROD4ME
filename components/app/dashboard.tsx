@@ -17,6 +17,8 @@ export function Dashboard({
   beats,
   openOffers,
   playlists = [],
+  offersFilter,
+  onOffersFilterChange,
   onEditPrice,
   onDeleteBeat,
   payoutsReturn = false,
@@ -27,6 +29,8 @@ export function Dashboard({
   beats: ShapedBeat[]
   openOffers: number
   playlists?: ShapedPlaylist[]
+  offersFilter?: 'waiting' | 'completed' | 'closed'
+  onOffersFilterChange?: (filter: 'waiting' | 'completed' | 'closed') => void
   onEditPrice: (beat: ShapedBeat) => void
   /** deletes the beat (DELETE /api/beats/[id]) — sold beats are refused server-side */
   onDeleteBeat?: (beat: ShapedBeat) => Promise<void>
@@ -90,14 +94,19 @@ export function Dashboard({
       </h2>
       {/* Mounting with the dashboard view re-fetches on every open — the old
           offersKey remount logic in app-shell lives here now. */}
-      <OffersInbox role="PRODUCER" isArtist={false} />
+      <OffersInbox
+        role="PRODUCER"
+        isArtist={false}
+        filter={offersFilter}
+        onFilterChange={onOffersFilterChange}
+      />
 
       <h2 className="mt-10 text-xl font-black">My Beats · {beats.length}</h2>
       <div className="mt-3 flex flex-col gap-2">
         {beats.map(b => (
           <div
             key={b.id}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3"
+            className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:flex-row sm:items-center"
           >
             <div className="min-w-0 flex-1">
               <p className="font-black">{b.title}</p>
@@ -123,34 +132,36 @@ export function Dashboard({
                 </p>
               )}
             </div>
-            <TagPills tags={b.tags} />
-            <button
-              onClick={() => onEditPrice(b)}
-              aria-label={`Set pricing for ${b.title}`}
-              className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[10px] font-black"
-            >
-              <BarChart3 size={12} /> {b.exclusiveSold ? 'EXCLUSIVE: SOLD' : b.exclusivePriceCents !== null ? 'EDIT EXCLUSIVE PRICE' : 'SET EXCLUSIVE PRICE'}
-              <Pencil size={12} />
-            </button>
-            {onDeleteBeat && (
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <TagPills tags={b.tags} />
               <button
-                onClick={async () => {
-                  if (!window.confirm(`Delete "${b.title}" permanently? This also removes its audio and artwork from storage.`)) return
-                  setDeletingBeat(b.id)
-                  try {
-                    await onDeleteBeat(b)
-                  } finally {
-                    setDeletingBeat(null)
-                  }
-                }}
-                disabled={deletingBeat === b.id}
-                aria-label={`Delete ${b.title}`}
-                className="ml-2 flex items-center gap-1.5 rounded-full border border-error/40 px-3 py-1.5 text-[10px] font-black text-error disabled:opacity-40"
+                onClick={() => onEditPrice(b)}
+                aria-label={`Set pricing for ${b.title}`}
+                className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[10px] font-black"
               >
-                {deletingBeat === b.id ? 'DELETING…' : 'DELETE'}
-                <Trash2 size={12} />
+                <BarChart3 size={12} /> {b.exclusiveSold ? 'EXCLUSIVE: SOLD' : b.exclusivePriceCents !== null ? 'EDIT EXCLUSIVE PRICE' : 'SET EXCLUSIVE PRICE'}
+                <Pencil size={12} />
               </button>
-            )}
+              {onDeleteBeat && (
+                <button
+                  onClick={async () => {
+                    if (!window.confirm(`Delete "${b.title}" permanently? This also removes its audio and artwork from storage.`)) return
+                    setDeletingBeat(b.id)
+                    try {
+                      await onDeleteBeat(b)
+                    } finally {
+                      setDeletingBeat(null)
+                    }
+                  }}
+                  disabled={deletingBeat === b.id}
+                  aria-label={`Delete ${b.title}`}
+                  className="flex items-center gap-1.5 rounded-full border border-error/40 px-3 py-1.5 text-[10px] font-black text-error disabled:opacity-40"
+                >
+                  {deletingBeat === b.id ? 'DELETING…' : 'DELETE'}
+                  <Trash2 size={12} />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Loader2, Trash2, X } from 'lucide-react'
 import type { ShapedPlaylist } from '@/lib/playlists'
 import type { ShapedBeat } from '@/lib/beats'
 import { MAX_PRICE_DOLLARS, formatMoney } from '@/lib/money'
 import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 
 /**
  * Owner-only playlist editor: rename, reorder (up/down), remove a beat
@@ -28,6 +29,8 @@ export function PlaylistEditor({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, onClose)
 
   // Prompt 19: live fee + minimum paid price for the earnings previews
   const fees = useProducerFees()
@@ -113,11 +116,22 @@ export function PlaylistEditor({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-scrim p-5">
-      <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-surface p-6">
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-scrim p-4 pb-24 lg:pb-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit playlist"
+        className="max-h-[calc(100dvh-8rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-surface p-5 pb-6 outline-none sm:p-6 lg:max-h-[85vh]"
+      >
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-black">Edit playlist</h2>
-          <button onClick={onClose} aria-label="Close">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-2"
+          >
             <X size={20} />
           </button>
         </div>
@@ -208,22 +222,22 @@ export function PlaylistEditor({
               key={beat.id}
               className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-2/50 p-2.5"
             >
-              <div className="flex flex-col">
+              <div className="flex flex-col gap-1">
                 <button
                   onClick={() => void move(beat.id, -1)}
                   disabled={busy || index === 0}
                   aria-label={`Move ${beat.title} up`}
-                  className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  className="grid size-8 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
                 >
-                  <ArrowUp size={13} />
+                  <ArrowUp size={15} />
                 </button>
                 <button
                   onClick={() => void move(beat.id, 1)}
                   disabled={busy || index === beats.length - 1}
                   aria-label={`Move ${beat.title} down`}
-                  className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                  className="grid size-8 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
                 >
-                  <ArrowDown size={13} />
+                  <ArrowDown size={15} />
                 </button>
               </div>
               <span className="w-5 text-center text-xs font-black tabular-nums text-muted-foreground">
@@ -249,10 +263,10 @@ export function PlaylistEditor({
                 onClick={() => void removeBeat(beat.id)}
                 disabled={busy}
                 aria-label={`Remove ${beat.title} from playlist`}
-                className="grid size-7 place-items-center rounded-full bg-surface-2 hover:text-error disabled:opacity-40"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 hover:text-error disabled:opacity-40"
                 title="Remove from playlist (beat is not deleted)"
               >
-                <Trash2 size={13} />
+                <Trash2 size={14} />
               </button>
             </div>
           ))}
@@ -264,7 +278,7 @@ export function PlaylistEditor({
         {error && <p className="mt-4 text-sm font-semibold text-error">{error}</p>}
         {info && <p className="mt-4 text-sm font-semibold text-success">{info}</p>}
 
-        <div className="mt-6 flex items-center justify-between">
+        <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex items-center justify-between border-t border-border bg-surface px-5 pb-1 pt-3 sm:-mx-6 sm:px-6">
           <button
             onClick={() => void deletePlaylist()}
             disabled={busy}

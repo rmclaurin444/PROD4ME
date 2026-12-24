@@ -317,6 +317,8 @@ export function ArtistProfile({
   onMessage,
   onOpenBeat,
   onOpenFollowList,
+  offersFilter,
+  onOffersFilterChange,
   /** visitor mode only: visible back control (leaves the viewed profile) */
   onBack,
 }: {
@@ -340,6 +342,8 @@ export function ArtistProfile({
   onMessage?: () => void
   onOpenBeat?: (beatId: string) => void
   onOpenFollowList?: (list: 'followers' | 'following') => void
+  offersFilter?: 'waiting' | 'completed' | 'closed'
+  onOffersFilterChange?: (filter: 'waiting' | 'completed' | 'closed') => void
   /** visitor mode only: visible back control (leaves the viewed profile) */
   onBack?: () => void
 }) {
@@ -476,7 +480,12 @@ export function ArtistProfile({
       </h2>
       {/* Mounting with the profile view re-fetches on every open — the old
           offersKey remount logic in app-shell lives here now. */}
-      <OffersInbox role="ARTIST" isArtist />
+      <OffersInbox
+        role="ARTIST"
+        isArtist
+        filter={offersFilter}
+        onFilterChange={onOffersFilterChange}
+      />
 
       <h2 id="library-section" className="mt-10 scroll-mt-24 text-xl font-black">
         My Library · {library?.length ?? 0} licenses

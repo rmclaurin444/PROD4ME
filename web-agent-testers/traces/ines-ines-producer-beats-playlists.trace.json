@@ -1,0 +1,504 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-ines-producer-beats-playlists",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_INES_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_ines"
+    },
+    {
+      "name": "WAT_PROFILE_INES_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_ines"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\121.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\122.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\123.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\125.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\278.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir Dashboard para editar precios de beats",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\279.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\280.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\281.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\282.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\284.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Set pricing for ines Low Price Beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Editar precio del beat barato",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\285.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price Paid beats start at $5.00. You'll earn $2.64 after the 12% PROD4ME fee."
+        },
+        "text": "4"
+      },
+      "checkpoints": [],
+      "intent": "Probar precio no exclusivo por debajo de 5",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\286.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price Paid beats start at $5.00. You'll earn $3.52 after the 12% PROD4ME fee."
+        },
+        "text": "5"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\287.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Exclusive license price (optional — sells once) Blank means not offered."
+        },
+        "text": "4"
+      },
+      "checkpoints": [],
+      "intent": "Probar precio exclusivo menor que el no exclusivo",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\288.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "Blank means not offered."
+        },
+        "text": "10"
+      },
+      "checkpoints": [],
+      "intent": "Poner precio exclusivo valido de 10",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\289.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save pricing"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Guardar precios 5 y 10",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\290.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price You'll earn $4.40 after the 12% PROD4ME fee."
+        },
+        "text": "0"
+      },
+      "checkpoints": [],
+      "intent": "Probar hacer el beat gratis",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\291.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Exclusive license price (optional — sells once) Blank means not offered. You'll earn $8.80 after the 12% PROD4ME fee."
+        },
+        "text": "10"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\292.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+a"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\293.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Backspace"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\294.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save pricing"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Guardar beat como gratis",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\297.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "dialog",
+        "answer": "accept"
+      },
+      "checkpoints": [],
+      "intent": "Confirmar borrado para ver si se rechaza por vendido",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\298.png",
+        "dialog": {
+          "type": "confirm",
+          "message": "Delete \"ines Sold Exclusive Beat\" permanently? This also removes its audio and artwork from storage."
+        }
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Delete ines Sold Exclusive Beat"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s23-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "ines Sold Exclusive Beat"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Intentar borrar el beat exclusivo vendido",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\300.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "dialog",
+        "answer": "accept"
+      },
+      "checkpoints": [],
+      "intent": "Confirmar borrado del beat gratis",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\301.png",
+        "dialog": {
+          "type": "confirm",
+          "message": "Delete \"ines owner Beat 3\" permanently? This also removes its audio and artwork from storage."
+        }
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Delete ines owner Beat 3"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s25-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "My Beats · 3"
+            }
+          }
+        }
+      ],
+      "intent": "Eliminar un beat gratis para probar el flujo",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\303.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit playlist Ines Dashboard Pack"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s26-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Move ines owner Beat 1 up"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Editar la playlist del dashboard",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\304.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title"
+        },
+        "text": "Ines Live Pack"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\306.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Rename"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Renombrar la playlist",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\307.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s29-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Ines Live Pack"
+            }
+          }
+        }
+      ],
+      "intent": "Cerrar editor de playlist renombrada",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\309.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:39:09.180Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

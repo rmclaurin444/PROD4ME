@@ -17,14 +17,14 @@
   },
   "params": [
     {
-      "name": "WAT_PRODUCER_EMAIL",
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
       "secret": true,
-      "description": "the email of the test account producer"
+      "description": "the email of the test account profile_arjun"
     },
     {
-      "name": "WAT_PRODUCER_PASSWORD",
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
       "secret": true,
-      "description": "the password of the test account producer"
+      "description": "the password of the test account profile_arjun"
     }
   ],
   "invariants": [],
@@ -33,28 +33,16 @@
       "id": "s1",
       "action": {
         "kind": "goto",
-        "path": "/"
+        "path": "/login"
       },
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\024.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\689.png"
       }
     },
     {
       "id": "s2",
-      "action": {
-        "kind": "goto",
-        "path": "/login"
-      },
-      "checkpoints": [],
-      "intent": "sign in as the seeded producer",
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\025.png"
-      }
-    },
-    {
-      "id": "s3",
       "action": {
         "kind": "fill",
         "target": {
@@ -62,32 +50,34 @@
           "name": "Email, username, or phone"
         },
         "text": {
-          "param": "WAT_PRODUCER_EMAIL"
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
         }
       },
       "checkpoints": [],
+      "intent": "my email",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\026.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\690.png"
       }
     },
     {
-      "id": "s4",
+      "id": "s3",
       "action": {
         "kind": "fill",
         "target": {
           "label": "Password"
         },
         "text": {
-          "param": "WAT_PRODUCER_PASSWORD"
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
         }
       },
       "checkpoints": [],
+      "intent": "my password",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\027.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\691.png"
       }
     },
     {
-      "id": "s5",
+      "id": "s4",
       "action": {
         "kind": "click",
         "target": {
@@ -97,18 +87,18 @@
       },
       "checkpoints": [
         {
-          "id": "s5-visible-1",
+          "id": "s4-visible-1",
           "check": {
             "kind": "visible",
             "target": {
-              "text": "Producer",
-              "nth": 1
+              "text": "Dashboard"
             }
           }
         }
       ],
+      "intent": "log in",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\030.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\692.png"
       }
     }
   ],
@@ -116,7 +106,7 @@
     "origin": "http://localhost:3100"
   },
   "provenance": {
-    "exploredAt": "2026-12-21T01:05:02.821Z",
+    "exploredAt": "2026-12-23T23:14:43.776Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

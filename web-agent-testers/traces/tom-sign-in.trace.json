@@ -16,14 +16,14 @@
   },
   "params": [
     {
-      "name": "WAT_SKIP_EMAIL",
+      "name": "WAT_PROFILE_TOM_EMAIL",
       "secret": true,
-      "description": "the email of the test account skip"
+      "description": "the email of the test account profile_tom"
     },
     {
-      "name": "WAT_SKIP_PASSWORD",
+      "name": "WAT_PROFILE_TOM_PASSWORD",
       "secret": true,
-      "description": "the password of the test account skip"
+      "description": "the password of the test account profile_tom"
     }
   ],
   "invariants": [],
@@ -37,7 +37,7 @@
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\035.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\357.png"
       }
     },
     {
@@ -50,26 +50,21 @@
         }
       },
       "checkpoints": [],
-      "intent": "I want to sign in to my artist account",
+      "intent": "logging into test artist account",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\036.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\358.png"
       }
     },
     {
       "id": "s3",
       "action": {
-        "kind": "fill",
-        "target": {
-          "role": "textbox",
-          "name": "Email, username, or phone"
-        },
-        "text": {
-          "param": "WAT_SKIP_EMAIL"
-        }
+        "kind": "press",
+        "key": "Enter"
       },
       "checkpoints": [],
+      "intent": "open login page",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\037.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\359.png"
       }
     },
     {
@@ -77,142 +72,56 @@
       "action": {
         "kind": "fill",
         "target": {
-          "text": "Password"
+          "role": "textbox",
+          "name": "Email, username, or phone"
         },
         "text": {
-          "param": "WAT_SKIP_PASSWORD"
+          "param": "WAT_PROFILE_TOM_EMAIL"
         }
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\038.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\360.png"
       }
     },
     {
       "id": "s5",
       "action": {
-        "kind": "click",
+        "kind": "fill",
         "target": {
           "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
         }
       },
       "checkpoints": [],
-      "intent": "Sign in as me",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\039.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\361.png"
       }
     },
     {
       "id": "s6",
       "action": {
-        "kind": "click",
-        "target": {
-          "role": "button",
-          "name": "Log in"
-        }
+        "kind": "press",
+        "key": "Enter"
       },
       "checkpoints": [],
-      "intent": "Sign in as me",
+      "intent": "submit login",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\041.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\362.png"
       }
     },
     {
       "id": "s7",
       "action": {
-        "kind": "goto",
-        "path": "/login"
+        "kind": "scroll",
+        "direction": "down"
       },
       "checkpoints": [],
+      "intent": "find login button under the fold",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\042.png"
-      }
-    },
-    {
-      "id": "s8",
-      "action": {
-        "kind": "fill",
-        "target": {
-          "role": "textbox",
-          "name": "Email, username, or phone"
-        },
-        "text": {
-          "param": "WAT_SKIP_EMAIL"
-        }
-      },
-      "checkpoints": [],
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\043.png"
-      }
-    },
-    {
-      "id": "s9",
-      "action": {
-        "kind": "fill",
-        "target": {
-          "text": "Password"
-        },
-        "text": {
-          "param": "WAT_SKIP_PASSWORD"
-        }
-      },
-      "checkpoints": [],
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\044.png"
-      }
-    },
-    {
-      "id": "s10",
-      "action": {
-        "kind": "click",
-        "target": {
-          "label": "Password"
-        }
-      },
-      "checkpoints": [],
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\047.png"
-      }
-    },
-    {
-      "id": "s11",
-      "action": {
-        "kind": "click",
-        "target": {
-          "role": "button",
-          "name": "Log in"
-        }
-      },
-      "checkpoints": [
-        {
-          "id": "s11-visible-1",
-          "check": {
-            "kind": "visible",
-            "target": {
-              "text": "Refresh feed"
-            }
-          }
-        },
-        {
-          "id": "s11-visible-2",
-          "check": {
-            "kind": "visible",
-            "target": {
-              "text": "For You"
-            }
-          }
-        },
-        {
-          "id": "s11-url-3",
-          "check": {
-            "kind": "url",
-            "path": "/"
-          }
-        }
-      ],
-      "intent": "Sign in as me",
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\050.png"
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\363.png"
       }
     }
   ],
@@ -220,7 +129,7 @@
     "origin": "http://localhost:3100"
   },
   "provenance": {
-    "exploredAt": "2026-12-21T01:08:02.168Z",
+    "exploredAt": "2026-12-23T23:06:08.989Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

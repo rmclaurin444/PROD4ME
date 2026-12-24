@@ -1,0 +1,824 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-ines-producer-notifications",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_INES_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_ines"
+    },
+    {
+      "name": "WAT_PROFILE_INES_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_ines"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\121.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\122.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_INES_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\123.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\125.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\164.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 3
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir Dashboard para entrar a Inbox",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\165.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 9+"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir Inbox",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\166.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Ver el resto de notificaciones",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\167.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Aria Stone shared ines owner Beat 1. 1h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de Aria Stone",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\168.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "back"
+      },
+      "checkpoints": [],
+      "intent": "Volver al Inbox tras abrir la notificacion",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\169.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard 3"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Volver al panel para seguir con Inbox",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\171.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\172.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Aria Stone and Benji Cole started following you. 1h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de nuevos seguidores",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\173.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Volver a Inbox",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\174.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dex Rivers commented on ines owner Beat 1. 1h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de comentario",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\175.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\176.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "$30"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\177.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Expires in 48h",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de beat guardado",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\179.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\180.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir Inbox de nuevo",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\181.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Cleo Hart saved ines owner Beat 1. 1h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de Cleo Hart guardo el beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\182.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\183.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\184.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\185.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Benji Cole and Aria Stone liked ines owner Beat 1. 1h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de me gusta",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\186.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\187.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\188.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\189.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Someone claimed a free license for ines owner Beat 1. 3h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de licencia gratuita reclamada",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\190.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\191.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\192.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\193.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Someone claimed a free license for ines owner Beat 1. 3h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de licencia gratuita",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\194.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\195.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\196.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\197.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\198.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Someone claimed a free license for ines owner Beat 1. 3h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de licencia gratuita reclamada",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\199.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\200.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\201.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\202.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\203.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Benji Cole accepted your counter on ines owner Beat 2 — awaiting payment. 3h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de contraoferta aceptada",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\204.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\205.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\206.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\207.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\208.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Aria Stone paid $36 for ines owner Beat 2. 9h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de pago de Aria Stone",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\209.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\210.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\211.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\212.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\213.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Cleo Hart declined your counter on ines owner Beat 1. 13h"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Abrir notificacion de contraoferta rechazada",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\214.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\215.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\216.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Inbox 3"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\217.png"
+      }
+    },
+    {
+      "id": "s57",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\218.png"
+      }
+    },
+    {
+      "id": "s58",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "$20 is on its way to your bank ending in 4242. 17h"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s58-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Your playlists · 1"
+            }
+          }
+        }
+      ],
+      "intent": "Abrir notificacion de transferencia bancaria",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\ines\\219.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:25:39.467Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

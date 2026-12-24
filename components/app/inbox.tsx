@@ -89,16 +89,16 @@ export function InboxView({
   }, [tab])
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+    <div className="mx-auto flex h-dvh min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-5 pb-24 pt-20 sm:pt-24 md:px-12">
       {header}
       <div className="flex items-end justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-brand">Your activity</p>
-          <h1 className="mt-2 text-4xl font-black">Inbox</h1>
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl">Inbox</h1>
         </div>
       </div>
 
-      <div className="mt-8 flex gap-2 rounded-xl bg-surface p-1">
+      <div className="mt-5 flex gap-2 rounded-xl bg-surface p-1 sm:mt-8">
         <button
           onClick={() => setTab('notifications')}
           className={`flex-1 rounded-lg px-4 py-3 text-sm font-black ${
@@ -106,7 +106,7 @@ export function InboxView({
           }`}
         >
           <Bell className="mr-2 inline" size={16} /> Notifications{' '}
-          {unread > 0 && <span className="ml-1 rounded-full bg-surface px-2 py-0.5 text-xs">{unread}</span>}
+          {unread > 0 && <span className="ml-1 rounded-full bg-surface px-2 py-0.5 text-xs text-foreground">{unread}</span>}
         </button>
         <button
           onClick={() => setTab('messages')}
@@ -116,46 +116,48 @@ export function InboxView({
         >
           <MessageCircle className="mr-2 inline" size={16} /> Messages{' '}
           {(messagesUnread ?? 0) > 0 && (
-            <span className="ml-1 rounded-full bg-surface px-2 py-0.5 text-xs">{messagesUnread}</span>
+            <span className="ml-1 rounded-full bg-surface px-2 py-0.5 text-xs text-foreground">{messagesUnread}</span>
           )}
         </button>
       </div>
 
       {tab === 'notifications' ? (
-        notificationsLoading && notifications.length === 0 ? (
-          <p className="mt-4 flex items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="animate-spin" size={16} /> Loading notifications…
-          </p>
-        ) : notifications.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-border bg-surface p-6 text-center">
-            <p className="font-black">You&apos;re all caught up</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Engagement on your beats and offer activity will show up here.
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-4">
+          {notificationsLoading && notifications.length === 0 ? (
+            <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="animate-spin" size={16} /> Loading notifications…
             </p>
-          </div>
-        ) : (
-          <div className="mt-4 flex flex-col gap-2">
-            {notifications.map(item => {
-              const Icon = NOTIFICATION_ICONS[item.type] ?? Bell
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onOpenNotification(item)}
-                  className={`flex items-center gap-4 rounded-2xl border p-4 text-left hover:bg-surface-2 ${
-                    item.unread ? 'border-brand/20 bg-brand/[.05]' : 'border-border bg-surface'
-                  }`}
-                >
-                  <Icon className="shrink-0 text-brand" size={20} />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold">{item.text}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{timeAgo(item.createdAt)}</p>
-                  </div>
-                  {item.unread && <span className="size-2 rounded-full bg-brand" />}
-                </button>
-              )
-            })}
-          </div>
-        )
+          ) : notifications.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-surface p-6 text-center">
+              <p className="font-black">You&apos;re all caught up</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Engagement on your beats and offer activity will show up here.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {notifications.map(item => {
+                const Icon = NOTIFICATION_ICONS[item.type] ?? Bell
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onOpenNotification(item)}
+                    className={`flex items-center gap-4 rounded-2xl border p-4 text-left hover:bg-surface-2 ${
+                      item.unread ? 'border-brand/30 bg-brand/[.08]' : 'border-border bg-surface'
+                    }`}
+                  >
+                    <Icon className="shrink-0 text-brand" size={20} />
+                    <div className="flex-1">
+                      <p className={`text-sm ${item.unread ? 'font-bold' : 'font-semibold'}`}>{item.text}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{timeAgo(item.createdAt)}</p>
+                    </div>
+                    {item.unread && <span className="size-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
       ) : (
         <MessagesView
           meId={meId}

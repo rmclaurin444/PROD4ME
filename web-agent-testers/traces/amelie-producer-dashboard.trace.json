@@ -1,0 +1,471 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-producer-dashboard",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_TARGET_AMELIE_EMAIL",
+      "secret": true,
+      "description": "the email of the test account target_amelie"
+    },
+    {
+      "name": "WAT_TARGET_AMELIE_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account target_amelie"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\149.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\150.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_TARGET_AMELIE_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\151.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_TARGET_AMELIE_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\152.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\155.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "button",
+          "name": "Follow dev_producer_5",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\156.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "button",
+          "name": "Follow dev_producer_13"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\157.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "text": "D6"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\158.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\204.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "1 Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Ouvrir mon tableau de bord",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\205.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "textbox",
+          "name": "Search people"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir la suite du tableau de bord",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\206.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "$0.00",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir les offres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\207.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Completed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir les offres terminees",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\208.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Closed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir les offres fermees",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\209.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Waiting"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Revenir aux offres en attente",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\211.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Set pricing for amelie target Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Modifier le prix de mon beat",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\212.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price At most $600 You'll earn $2200.00 after the 12% PROD4ME fee."
+        },
+        "text": "700"
+      },
+      "checkpoints": [],
+      "intent": "Tester un prix au-dessus du maximum",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\215.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Non-exclusive price At most $600 You'll earn $616.00 after the 12% PROD4ME fee."
+        },
+        "text": "600"
+      },
+      "checkpoints": [],
+      "intent": "Mettre un prix valide",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\218.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+a"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\219.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Backspace"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\221.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Fermer sans enregistrer",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\223.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "dialog",
+        "answer": "dismiss"
+      },
+      "checkpoints": [],
+      "intent": "Annuler la suppression",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\224.png",
+        "dialog": {
+          "type": "confirm",
+          "message": "Delete \"amelie target Beat 2\" permanently? This also removes its audio and artwork from storage."
+        }
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Delete amelie target Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir la confirmation de suppression",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\226.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "heading",
+          "name": "Offers"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Voir le reste du tableau de bord",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\227.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit playlist amelie target Test Pack"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Modifier ma playlist",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\229.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "1 Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Retour au tableau de bord",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\230.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "textbox",
+          "name": "Search people"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Aller aux offres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\231.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Jump to the offers section"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s28-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Offers",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s28-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "COUNTERED"
+            }
+          }
+        }
+      ],
+      "intent": "Utiliser le raccourci vers les offres",
+      "evidence": {
+        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\amelie\\233.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3100"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-23T23:10:21.301Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

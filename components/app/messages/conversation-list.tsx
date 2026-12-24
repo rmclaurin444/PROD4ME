@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { timeAgo } from './time'
@@ -19,6 +20,7 @@ export function ConversationList({
   meId,
   onOpen,
   onNewMessage,
+  focusTick = 0,
 }: {
   conversations: ConversationSummary[]
   loading: boolean
@@ -26,10 +28,18 @@ export function ConversationList({
   meId: string
   onOpen: (id: string) => void
   onNewMessage: () => void
+  /** Increment to move focus back to the list's first control (after Back/Delete). */
+  focusTick?: number
 }) {
+  const newMessageRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focusTick > 0) newMessageRef.current?.focus({ preventScroll: true })
+  }, [focusTick])
+
   return (
     <div className="flex flex-col gap-2">
       <button
+        ref={newMessageRef}
         onClick={onNewMessage}
         className="flex items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-black text-brand-foreground"
       >

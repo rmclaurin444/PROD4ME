@@ -1,12 +1,10 @@
 // Compiled by web-agent-testers from an Explore-Compile-Replay trace.
 // https://github.com/pierridotite/web-agent-testers
 // Trace: arjun-sign-in
-// Trace hash: sha256:ac5ebe0d8dc36916e3227a3a736c2c0fab95734693e59e35a215159ca7b9b414
+// Trace hash: sha256:4a08348af7573024d14d14b41f8ece922e13548d90a7e14d451ba7857815f5fb
 // Do not edit by hand. Change the trace and compile again.
-// Run: WAT_PRODUCER_EMAIL=... WAT_PRODUCER_PASSWORD=... BASE_URL=https://your.site npx playwright test <this file>
+// Run: WAT_PROFILE_ARJUN_EMAIL=... WAT_PROFILE_ARJUN_PASSWORD=... BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
-
-test.setTimeout(60000);
 
 test.use({
   ...devices["Galaxy S24"],
@@ -24,21 +22,16 @@ function param(name: string): string {
 
 test("arjun: Reach the main action of the site as fast as possible and report what slows him down.", async ({ page }) => {
   await test.step("s1: Open the site", async () => {
-    await page.goto("/");
-  });
-  await test.step("s2: sign in as the seeded producer", async () => {
     await page.goto("/login");
-    await page.waitForTimeout(500);
   });
-  await test.step("s3", async () => {
-    await page.getByRole("textbox", { name: "Email, username, or phone", exact: true }).fill(param("WAT_PRODUCER_EMAIL"));
+  await test.step("s2: my email", async () => {
+    await page.getByRole("textbox", { name: "Email, username, or phone", exact: true }).fill(param("WAT_PROFILE_ARJUN_EMAIL"));
   });
-  await test.step("s4", async () => {
-    await page.getByLabel("Password", { exact: true }).fill(param("WAT_PRODUCER_PASSWORD"));
+  await test.step("s3: my password", async () => {
+    await page.getByLabel("Password", { exact: true }).fill(param("WAT_PROFILE_ARJUN_PASSWORD"));
   });
-  await test.step("s5", async () => {
+  await test.step("s4: log in", async () => {
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await page.waitForTimeout(900);
-    await expect(page.getByText("Producer", { exact: true }).nth(1)).toBeVisible(); // s5-visible-1
+    await expect(page.getByText("Dashboard", { exact: true })).toBeVisible(); // s4-visible-1
   });
 });

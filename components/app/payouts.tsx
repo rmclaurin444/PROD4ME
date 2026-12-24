@@ -61,11 +61,29 @@ export function usePayouts() {
   return { info, error, refresh, loaded: info !== null || error !== '' }
 }
 
+/**
+ * Make the current history entry deep-link back to the producer dashboard.
+ * Stripe-hosted onboarding / Express dashboard / bank update open in this
+ * tab; without this, browser Back reloads `/` and lands on the Discover feed
+ * instead of the dashboard the producer came from.
+ */
+function rememberDashboardRoute() {
+  try {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('user')
+    url.searchParams.set('view', 'dashboard')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}`)
+  } catch {
+    // history unavailable — nothing to preserve
+  }
+}
+
 /** Starts (or continues) Stripe-hosted onboarding: POST /api/payouts/onboard → redirect. */
 export async function startPayoutsOnboarding(): Promise<void> {
   const res = await fetch('/api/payouts/onboard', { method: 'POST' })
   const data = await res.json()
   if (!res.ok || !data.url) throw new Error(data.error ?? 'Could not start payout setup')
+  rememberDashboardRoute()
   window.location.assign(data.url)
 }
 
@@ -214,6 +232,7 @@ export function PayoutsCard({ returning = false, openBankLink = false }: { retur
         return
       }
       if (!res.ok || !data.url) throw new Error(data.error ?? 'Could not open the Stripe dashboard')
+      rememberDashboardRoute()
       window.location.assign(data.url)
     } catch (err) {
       setDashboardError(err instanceof Error ? err.message : 'Could not open the Stripe dashboard')
@@ -226,7 +245,7 @@ export function PayoutsCard({ returning = false, openBankLink = false }: { retur
   const badge = BADGE[status]
 
   return (
-    <section className="mt-8 rounded-3xl border border-border bg-surface p-5">
+    <section id="payouts-card" className="mt-8 scroll-mt-24 rounded-3xl border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Landmark size={16} className="text-brand" />
@@ -392,6 +411,7 @@ export async function startBankUpdate(): Promise<void> {
   const res = await fetch('/api/payouts/bank-link', { method: 'POST' })
   const data = await res.json()
   if (!res.ok || !data.url) throw new Error(data.error ?? 'Could not start the bank update')
+  rememberDashboardRoute()
   window.location.assign(data.url)
 }
 

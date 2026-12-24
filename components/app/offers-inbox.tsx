@@ -28,15 +28,28 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolean }) {
+export function OffersInbox({
+  role,
+  isArtist,
+  filter: controlledFilter,
+  onFilterChange,
+}: {
+  role: string
+  isArtist: boolean
+  filter?: 'waiting' | 'completed' | 'closed'
+  onFilterChange?: (filter: 'waiting' | 'completed' | 'closed') => void
+}) {
   const [offers, setOffers] = useState<ShapedOffer[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [counterFor, setCounterFor] = useState<string | null>(null)
   const [counterAmount, setCounterAmount] = useState('')
   const [counterMessage, setCounterMessage] = useState('')
+  const [counterSubmitError, setCounterSubmitError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<'waiting' | 'completed' | 'closed'>('waiting')
+  const [localFilter, setLocalFilter] = useState<'waiting' | 'completed' | 'closed'>('waiting')
+  const filter = controlledFilter ?? localFilter
+  const setFilter = onFilterChange ?? setLocalFilter
 
   // Prompt 19: live fee for the producer's earnings previews
   const fees = useProducerFees()
@@ -78,6 +91,7 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
   async function act(id: string, action: string, extra: Record<string, unknown> = {}) {
     setBusyId(id)
     setError('')
+    setCounterSubmitError('')
     try {
       const res = await fetch(`/api/offers/${id}`, {
         method: 'PATCH',
@@ -90,8 +104,11 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
       setCounterFor(null)
       setCounterAmount('')
       setCounterMessage('')
+      setCounterSubmitError('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed')
+      const message = err instanceof Error ? err.message : 'Action failed'
+      if (action === 'counter') setCounterSubmitError(message)
+      else setError(message)
     } finally {
       setBusyId(null)
     }
@@ -115,16 +132,22 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
     }
   }
 
-  const counterError = (() => {
+  const counterErrorFor = (offer: ShapedOffer): string => {
     if (!counterAmount.trim()) return ''
-    const cents = dollarsToCents(Number(counterAmount))
-    if (!Number.isFinite(cents) || cents < MIN_PURCHASE_CENTS) return 'Minimum $0.50'
-    // Prompt 19: counters must meet the minimum paid price too
-    if (cents < fees.minPaidPriceCents) {
-      return `Counters must be at least ${formatMoney(fees.minPaidPriceCents)}.`
+    const amount = Number(counterAmount)
+    const cents = dollarsToCents(amount)
+    if (!Number.isFinite(amount) || !Number.isFinite(cents)) return 'Enter a valid amount'
+    // Counters must meet both Stripe's minimum charge and the configured
+    // minimum paid price — report one consistent minimum.
+    const minimumCents = Math.max(MIN_PURCHASE_CENTS, fees.minPaidPriceCents)
+    if (cents < minimumCents) {
+      return `Counters must be at least ${formatMoney(minimumCents)}.`
+    }
+    if (cents > offer.listingPriceCents) {
+      return `Counter cannot exceed the listing price (${formatMoney(offer.listingPriceCents)}).`
     }
     return ''
-  })()
+  }
 
   return (
     <div className="mt-4 flex flex-col gap-3">
@@ -175,6 +198,8 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
         const waiting = offer.status === 'PENDING' || offer.status === 'COUNTERED' || offer.status === 'AWAITING_PAYMENT'
         const expired = offer.status === 'EXPIRED'
         const isProducer = role === 'PRODUCER'
+        const agreedCents = offer.agreedAmountCents ?? offer.amountCents
+        const counterValidation = counterErrorFor(offer)
 
         return (
           <div
@@ -214,6 +239,15 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                     (your offer {formatMoney(offer.amountCents)})
                   </span>
                 </p>
+              ) : (offer.status === 'AWAITING_PAYMENT' || offer.status === 'PAID') ? (
+                <p className="font-black">
+                  {formatMoney(agreedCents)}{' '}
+                  {agreedCents !== offer.amountCents && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      (your offer {formatMoney(offer.amountCents)})
+                    </span>
+                  )}
+                </p>
               ) : (
                 <p className="font-black">{formatMoney(offer.amountCents)}</p>
               )}
@@ -225,7 +259,10 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
             {/* Prompt 19: what the producer earns if they accept this offer */}
             {isProducer && (offer.status === 'PENDING' || offer.status === 'AWAITING_PAYMENT') && (
               <p className="mt-1 text-xs font-semibold text-brand">
-                <EarningsPreview amountCents={offer.amountCents} feePercent={fees.feePercent} />
+                <EarningsPreview
+                  amountCents={offer.status === 'AWAITING_PAYMENT' ? agreedCents : offer.amountCents}
+                  feePercent={fees.feePercent}
+                />
               </p>
             )}
 
@@ -255,6 +292,7 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                     setCounterFor(counterFor === offer.id ? null : offer.id)
                     setCounterAmount('')
                     setCounterMessage('')
+                    setCounterSubmitError('')
                   }}
                   disabled={busyId === offer.id}
                   className="rounded-full border border-border px-4 py-1.5 text-[10px] font-black disabled:opacity-40"
@@ -277,15 +315,22 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                   Counter amount
                   <input
                     value={counterAmount}
-                    onChange={e => setCounterAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+                    onChange={e => {
+                      setCounterAmount(e.target.value.replace(/[^0-9.]/g, ''))
+                      setCounterSubmitError('')
+                    }}
                     className="input mt-2"
                     placeholder={`up to ${formatMoney(offer.listingPriceCents)}`}
                     inputMode="decimal"
                     disabled={busyId === offer.id}
                   />
                 </label>
-                {counterError ? <p className="mt-1 text-xs font-semibold text-error">{counterError}</p> : null}
-                {Number(counterAmount) > 0 && (
+                {(counterValidation || counterSubmitError) ? (
+                  <p className="mt-1 text-xs font-semibold text-error" role="alert">
+                    {counterValidation || counterSubmitError}
+                  </p>
+                ) : null}
+                {Number(counterAmount) > 0 && !counterValidation && !counterSubmitError && (
                   <p className="mt-1 text-xs font-semibold text-brand">
                     You&apos;ll earn {formatMoney(earningsCents(dollarsToCents(Number(counterAmount)), fees.feePercent))}{' '}
                     after the {fees.feePercent.toLocaleString(undefined, { maximumFractionDigits: 2 })}% PROD4ME fee.
@@ -309,13 +354,16 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                         counterMessage: counterMessage.trim() || undefined,
                       })
                     }}
-                    disabled={busyId === offer.id || !counterAmount || !!counterError}
+                    disabled={busyId === offer.id || !counterAmount.trim() || !!counterValidation}
                     className="rounded-full bg-brand px-4 py-1.5 text-[10px] font-black text-brand-foreground disabled:opacity-40"
                   >
                     Send counter
                   </button>
                   <button
-                    onClick={() => setCounterFor(null)}
+                    onClick={() => {
+                      setCounterFor(null)
+                      setCounterSubmitError('')
+                    }}
                     disabled={busyId === offer.id}
                     className="rounded-full border border-border px-4 py-1.5 text-[10px] font-black disabled:opacity-40"
                   >
@@ -354,7 +402,7 @@ export function OffersInbox({ role, isArtist }: { role: string; isArtist: boolea
                   {busyId === offer.id ? 'OPENING CHECKOUT…' : 'PAY NOW'}
                 </button>
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  Agreed at {formatMoney(offer.agreedAmountCents ?? offer.amountCents)}
+                  Agreed at {formatMoney(agreedCents)}
                 </p>
                 <StripeTestNotice className="mt-2" />
               </div>

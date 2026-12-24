@@ -105,10 +105,10 @@ export function FollowListModal({
                   onClick={() => onOpenProfile(user.username)}
                   className="flex items-center gap-3 rounded-xl p-3 text-left hover:bg-surface-2"
                 >
-                  <Avatar text={user.name} src={user.avatarUrl} />
+                  <Avatar text={user.username} src={user.avatarUrl} />
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate text-sm">{user.name}</b>
-                    <small className="text-muted-foreground">@{user.username}</small>
+                    <b className="block truncate text-sm">@{user.username}</b>
+                    <small className="block truncate text-muted-foreground">{user.name}</small>
                   </span>
                   {user.isFollowing && (
                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-black text-muted-foreground">

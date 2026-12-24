@@ -37,6 +37,7 @@ export function MessagesView({
   const [activeOther, setActiveOther] = useState<ConversationUser | null>(null)
   const [newMessageOpen, setNewMessageOpen] = useState(false)
   const [startError, setStartError] = useState('')
+  const [focusListTick, setFocusListTick] = useState(0)
 
   const load = useCallback(async () => {
     try {
@@ -90,7 +91,7 @@ export function MessagesView({
   const active = activeId ? (conversations.find(c => c.id === activeId) ?? null) : null
 
   return (
-    <div className="mt-4 flex min-h-96 flex-col">
+    <div className="mt-4 flex min-h-0 flex-1 flex-col">
       {activeId && (active?.other ?? activeOther) ? (
         <Thread
           key={activeId}
@@ -100,6 +101,7 @@ export function MessagesView({
           onBack={() => {
             setActiveId(null)
             setActiveOther(null)
+            setFocusListTick(tick => tick + 1)
             void load()
           }}
           onOpenProfile={onOpenProfile}
@@ -107,31 +109,51 @@ export function MessagesView({
           onDeleted={() => {
             setActiveId(null)
             setActiveOther(null)
+            setFocusListTick(tick => tick + 1)
             void load()
           }}
         />
       ) : newMessageOpen ? (
-        <div>
-          <p className="mb-3 text-sm font-black">Start a conversation</p>
-          <UserSearch onSelect={startWithUser} placeholder="Search producers and artists" />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-sm font-black">Start a conversation</p>
+            <button
+              type="button"
+              onClick={() => {
+                setNewMessageOpen(false)
+                setStartError('')
+              }}
+              className="rounded-full border border-border px-3 py-1 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            >
+              Cancel
+            </button>
+          </div>
+          <UserSearch
+            onSelect={startWithUser}
+            placeholder="Search producers and artists"
+            autoFocus
+          />
           {startError && <p className="mt-2 text-xs font-semibold text-error">{startError}</p>}
         </div>
       ) : (
-        <ConversationList
-          conversations={conversations}
-          loading={loading}
-          activeId={activeId}
-          meId={meId}
-          onOpen={id => {
-            setActiveId(id)
-            setActiveOther(conversations.find(c => c.id === id)?.other ?? null)
-            setNewMessageOpen(false)
-          }}
-          onNewMessage={() => {
-            setStartError('')
-            setNewMessageOpen(true)
-          }}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+          <ConversationList
+            conversations={conversations}
+            loading={loading}
+            activeId={activeId}
+            meId={meId}
+            focusTick={focusListTick}
+            onOpen={id => {
+              setActiveId(id)
+              setActiveOther(conversations.find(c => c.id === id)?.other ?? null)
+              setNewMessageOpen(false)
+            }}
+            onNewMessage={() => {
+              setStartError('')
+              setNewMessageOpen(true)
+            }}
+          />
+        </div>
       )}
     </div>
   )

@@ -121,12 +121,13 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
       producerId: true,
       audioKey: true,
       artKey: true,
+      exclusiveSold: true,
       _count: { select: { licenses: true, payments: true } },
     },
   })
   if (!beat) return bad('Beat not found', 404)
   if (beat.producerId !== session.user.id) return bad('You can only delete your own beats', 403)
-  if (beat._count.licenses > 0 || beat._count.payments > 0) {
+  if (beat._count.licenses > 0 || beat._count.payments > 0 || beat.exclusiveSold) {
     return bad(
       'This beat has been sold or licensed — deletion is disabled to protect purchase history',
       409

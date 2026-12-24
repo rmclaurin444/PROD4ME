@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, Ellipsis, Loader2 } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 import { formatMoney } from '@/lib/money'
 import { BeatCover } from '@/components/app/beat-cover'
 import type { ShapedMessageBeat } from '@/lib/messaging'
@@ -84,6 +85,53 @@ function BeatCard({
   )
 }
 
+function MenuConfirm({
+  label,
+  children,
+  confirmLabel,
+  confirmClassName,
+  onConfirm,
+  onCancel,
+}: {
+  label: string
+  children: ReactNode
+  confirmLabel: string
+  confirmClassName: string
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDialogFocus(ref, onCancel)
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={label}
+      className="p-2 outline-none"
+    >
+      {children}
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex-1 rounded-lg bg-surface-2 px-2 py-1.5 text-[10px] font-black"
+        >
+          CANCEL
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className={`flex-1 rounded-lg px-2 py-1.5 text-[10px] font-black ${confirmClassName}`}
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function Thread({
   conversationId,
   other,
@@ -104,10 +152,14 @@ export function Thread({
   const [messages, setMessages] = useState<ThreadMessage[] | null>(null)
   const [hasMore, setHasMore] = useState(false)
   const [blocked, setBlocked] = useState(false)
+  const [blockedByMe, setBlockedByMe] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
+  const backRef = useRef<HTMLButtonElement>(null)
+  const optionsRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const prependHeightRef = useRef<number | null>(null)
   const stickToBottomRef = useRef(true)
@@ -120,7 +172,7 @@ export function Thread({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not load messages')
-      return data as { messages: ThreadMessage[]; hasMore: boolean; blocked: boolean }
+      return data as { messages: ThreadMessage[]; hasMore: boolean; blocked: boolean; blockedByMe?: boolean }
     },
     [conversationId]
   )
@@ -130,9 +182,12 @@ export function Thread({
     setMessages(null)
     setHasMore(false)
     setBlocked(false)
+    setBlockedByMe(false)
     setConfirmBlock(false)
+    setConfirmDelete(false)
     setMenuOpen(false)
     stickToBottomRef.current = true
+    const focusFrame = window.requestAnimationFrame(() => backRef.current?.focus({ preventScroll: true }))
     let cancelled = false
     load()
       .then(data => {
@@ -140,12 +195,14 @@ export function Thread({
         setMessages(data.messages)
         setHasMore(data.hasMore)
         setBlocked(data.blocked)
+        setBlockedByMe(Boolean(data.blockedByMe))
       })
       .catch(() => {
         if (!cancelled) setMessages([])
       })
     return () => {
       cancelled = true
+      window.cancelAnimationFrame(focusFrame)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId])
@@ -257,6 +314,16 @@ export function Thread({
     void send(message.body, message)
   }
 
+  const focusOptions = () => {
+    window.requestAnimationFrame(() => optionsRef.current?.focus({ preventScroll: true }))
+  }
+
+  const closeConfirm = () => {
+    setConfirmBlock(false)
+    setConfirmDelete(false)
+    focusOptions()
+  }
+
   const blockUser = async () => {
     setConfirmBlock(false)
     setMenuOpen(false)
@@ -266,9 +333,20 @@ export function Thread({
       body: JSON.stringify({ userId: other.id }),
     }).catch(() => {})
     setBlocked(true)
+    setBlockedByMe(true)
+    focusOptions()
+  }
+
+  const unblockUser = async () => {
+    setMenuOpen(false)
+    await fetch(`/api/blocks/${other.id}`, { method: 'DELETE' }).catch(() => {})
+    setBlocked(false)
+    setBlockedByMe(false)
+    focusOptions()
   }
 
   const deleteConversation = async () => {
+    setConfirmDelete(false)
     setMenuOpen(false)
     await fetch(`/api/conversations/${conversationId}`, { method: 'DELETE' }).catch(() => {})
     onDeleted()
@@ -357,6 +435,7 @@ export function Thread({
     <div id="conversation-thread" className="flex min-h-0 flex-1 scroll-mt-4 flex-col">
       <div className="flex items-center gap-3 border-b border-border pb-4">
         <button
+          ref={backRef}
           type="button"
           onClick={onBack}
           aria-label="Back to conversations"
@@ -376,6 +455,7 @@ export function Thread({
         </button>
         <div className="relative">
           <button
+            ref={optionsRef}
             onClick={() => setMenuOpen(open => !open)}
             aria-label="Conversation options"
             className="grid size-9 place-items-center rounded-full hover:bg-surface-2"
@@ -384,39 +464,54 @@ export function Thread({
           </button>
           {menuOpen && (
             <div className="absolute right-0 top-10 z-30 w-48 rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-2xl">
-              {confirmBlock ? (
-                <div className="p-2">
+              {confirmDelete ? (
+                <MenuConfirm
+                  label="Delete conversation?"
+                  confirmLabel="DELETE"
+                  confirmClassName="bg-error text-error-foreground"
+                  onConfirm={() => void deleteConversation()}
+                  onCancel={closeConfirm}
+                >
+                  <p className="text-xs font-bold">Delete this conversation?</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    It disappears for you until a new message arrives.
+                  </p>
+                </MenuConfirm>
+              ) : confirmBlock ? (
+                <MenuConfirm
+                  label={`Block ${other.username}?`}
+                  confirmLabel="BLOCK"
+                  confirmClassName="bg-error text-error-foreground"
+                  onConfirm={() => void blockUser()}
+                  onCancel={closeConfirm}
+                >
                   <p className="text-xs font-bold">Block {other.username}?</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     You won&apos;t be able to message each other.
                   </p>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      onClick={blockUser}
-                      className="flex-1 rounded-lg bg-error px-2 py-1.5 text-[10px] font-black text-error-foreground"
-                    >
-                      BLOCK
-                    </button>
-                    <button
-                      onClick={() => setConfirmBlock(false)}
-                      className="flex-1 rounded-lg bg-surface-2 px-2 py-1.5 text-[10px] font-black"
-                    >
-                      CANCEL
-                    </button>
-                  </div>
-                </div>
+                </MenuConfirm>
               ) : (
                 <>
+                  {blockedByMe ? (
+                    <button
+                      type="button"
+                      onClick={() => void unblockUser()}
+                      className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold hover:bg-surface-2"
+                    >
+                      Unblock
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmBlock(true)}
+                      className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold text-error hover:bg-surface-2"
+                    >
+                      Block
+                    </button>
+                  )}
                   <button
-                    onClick={() => {
-                      setConfirmBlock(true)
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold text-error hover:bg-surface-2"
-                  >
-                    Block
-                  </button>
-                  <button
-                    onClick={deleteConversation}
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
                     className="w-full rounded-lg px-3 py-2 text-left text-sm font-bold hover:bg-surface-2"
                   >
                     Delete conversation
@@ -435,7 +530,7 @@ export function Thread({
           stickToBottomRef.current =
             el.scrollHeight - el.scrollTop - el.clientHeight < 120
         }}
-        className="min-h-40 flex-1 overflow-y-auto py-4 sm:min-h-80"
+        className="min-h-0 flex-1 overflow-y-auto py-4"
       >
         {messages === null ? (
           <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">

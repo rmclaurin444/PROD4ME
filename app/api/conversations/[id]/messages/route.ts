@@ -76,6 +76,17 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     where: { conversationId: id, userId: { not: me } },
     select: { userId: true },
   })
+  const blocked =
+    otherParticipant !== null ? await blockedEitherDirection(me, otherParticipant.userId) : false
+  const blockedByMe =
+    otherParticipant !== null
+      ? Boolean(
+          await prisma.block.findUnique({
+            where: { blockerId_blockedId: { blockerId: me, blockedId: otherParticipant.userId } },
+            select: { blockerId: true },
+          })
+        )
+      : false
 
   return NextResponse.json({
     messages: page.map(message => ({
@@ -97,8 +108,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
         : null,
     })),
     hasMore,
-    blocked:
-      otherParticipant !== null ? await blockedEitherDirection(me, otherParticipant.userId) : false,
+    blocked,
+    blockedByMe,
   })
 }
 

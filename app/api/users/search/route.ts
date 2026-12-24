@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       ],
     },
     select: { id: true, name: true, username: true, role: true, avatar: true },
-    orderBy: { name: 'asc' },
+    orderBy: { username: 'asc' },
     take: SEARCH_MAX_RESULTS,
   })
 

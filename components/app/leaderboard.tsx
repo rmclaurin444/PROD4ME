@@ -176,7 +176,7 @@ export function LeaderboardView({
           </div>
           <h2 className="mt-5 text-2xl font-black">No standings yet this week</h2>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Streams, likes, saves, comments, shares and sales all earn points. Play something to get the board moving.
+            Play something to get the board moving.
           </p>
         </div>
       ) : data && (

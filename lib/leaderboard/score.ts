@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.ts'
-import { LEADERBOARD_TOP_N, LEADERBOARD_WEIGHTS } from './constants.ts'
+import { LEADERBOARD_SALES_POINTS_CAP, LEADERBOARD_TOP_N, LEADERBOARD_WEIGHTS } from './constants.ts'
 
 /**
  * Weekly scoring, written as SQL aggregations (one per shape — beats and
@@ -12,8 +12,9 @@ import { LEADERBOARD_TOP_N, LEADERBOARD_WEIGHTS } from './constants.ts'
  *    week ended — NOT week-scoped: a like keeps earning while it exists
  *  - saves: distinct users with a SAVE event that week
  *  - comments / shares: distinct users that week
- *  - purchases: licenses created that week with a SUCCEEDED payment (10 pts);
- *    free claims (license without payment) count 2
+ *  - purchases / free claims: licenses created that week with a SUCCEEDED
+ *    payment (2 pts) or without a payment (2 pts), sharing one pool capped at
+ *    10 points per beat per week
  *  - excluded everywhere: the beat's own producer acting on their own beat,
  *    accounts younger than 24h at the moment of the event, and dev-* seeded
  *    accounts in production (they stay included in development so the demo
@@ -136,7 +137,10 @@ function sharedCtes(weekStart: Date, weekEnd: Date, excludeDev: boolean) {
           COALESCE(s.n, 0) * ${W.stream} + COALESCE(lk.n, 0) * ${W.like} +
           COALESCE(sv.n, 0) * ${W.save} + COALESCE(cm.n, 0) * ${W.comment} +
           COALESCE(sh.n, 0) * ${W.share} +
-          COALESCE(wl.paid, 0) * ${W.purchase} + COALESCE(wl.free, 0) * ${W.freeClaim}
+          LEAST(
+            COALESCE(wl.paid, 0) * ${W.purchase} + COALESCE(wl.free, 0) * ${W.freeClaim},
+            ${LEADERBOARD_SALES_POINTS_CAP}
+          )
         )::float AS score
       FROM "Beat" b
       LEFT JOIN streams s ON s.beat_id = b.id

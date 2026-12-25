@@ -4,14 +4,17 @@
  * vectors.
  */
 export const LEADERBOARD_WEIGHTS = {
-  stream: 0.2,
+  stream: 1,
   like: 3,
   comment: 4,
-  share: 4,
-  save: 2,
-  purchase: 10,
+  share: 3,
+  save: 4,
+  purchase: 2,
   freeClaim: 2,
 } as const
+
+/** Paid purchases and free claims share one pool, capped per beat per week. */
+export const LEADERBOARD_SALES_POINTS_CAP = 10
 
 export const LEADERBOARD_TOP_N = 50
 

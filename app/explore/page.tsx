@@ -47,6 +47,7 @@ export default async function ExplorePage() {
           likes: entry.breakdown.likes,
           comments: entry.breakdown.comments,
           shares: entry.breakdown.shares,
+          saves: entry.breakdown.saves,
           streams: entry.breakdown.streams,
         }
       })

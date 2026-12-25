@@ -24,6 +24,7 @@ export type GuestLeaderRow = {
   likes: number
   comments: number
   shares: number
+  saves: number
   streams: number
 }
 
@@ -262,9 +263,6 @@ export function GuestExplore({
       ) : (
         <div className="mx-auto w-full max-w-2xl px-5 pb-28 pt-6">
           <h1 className="text-2xl font-black">This week&apos;s top beats</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Ranked by likes, comments and shares — not raw streams.
-          </p>
           {leaderboard.length === 0 ? (
             <p className="mt-8 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground">
               The race is on — no ranked beats this week yet. Play, like and share once you
@@ -283,7 +281,7 @@ export function GuestExplore({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-black">{row.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      by {row.producer} · {row.likes} likes · {row.comments} comments · {row.shares} shares
+                      by {row.producer} · {row.streams} streams · {row.likes} likes · {row.saves} saves · {row.comments} comments · {row.shares} shares
                     </p>
                   </div>
                   <span className="shrink-0 text-sm font-black text-brand">{row.score}</span>

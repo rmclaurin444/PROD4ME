@@ -133,8 +133,8 @@ export function InsightsPanel({
   }, [open, load])
 
   const shareLink = () => {
-    // public beat page (works for signed-out recipients too)
-    const url = `${window.location.origin}/beats/${encodeURIComponent(beatId)}`
+    // the deep-link handler reads /?open=beat&id=<beatId> (app-shell)
+    const url = `${window.location.origin}/?open=beat&id=${encodeURIComponent(beatId)}`
     void navigator.clipboard.writeText(url).then(
       () => {
         setCopied(true)

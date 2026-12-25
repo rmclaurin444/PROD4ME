@@ -6,7 +6,6 @@ import { getBeat } from '@/lib/beats'
 import { formatMoney, dollarsToCents } from '@/lib/money'
 import { BeatCover } from '@/components/app/beat-cover'
 import { BeatPreviewAudio } from '@/components/app/beat-preview-audio'
-import { StoryShareButton } from '@/components/app/story-share-button'
 
 export const dynamic = 'force-dynamic'
 
@@ -96,11 +95,6 @@ export default async function BeatPage({ params }: BeatPageProps) {
                   Preview
                 </p>
                 <BeatPreviewAudio src={beat.audioUrl} title={beat.title} />
-                {loggedIn && (
-                  <div className="mt-3">
-                    <StoryShareButton beat={beat} />
-                  </div>
-                )}
               </div>
 
               <p className="mt-6 rounded-2xl border border-border bg-surface-2/60 p-4 text-sm text-muted-foreground">

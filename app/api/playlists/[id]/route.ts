@@ -6,7 +6,6 @@ import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { BUCKET_ARTWORK, deleteObject, keyBelongsTo, objectExists } from '@/lib/storage'
-import { clearPlaylistStoryClips } from '@/lib/stories'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -248,9 +247,6 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     where: { id },
     include: { beats: { orderBy: [{ playlistPosition: 'asc' }, { createdAt: 'asc' }], select: { id: true } } },
   })
-  if (body.artKey !== undefined || body.artPreset !== undefined) {
-    await clearPlaylistStoryClips(id, true)
-  }
 
   return NextResponse.json({ playlist: updated })
 }
@@ -266,7 +262,6 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   const loaded = await loadOwnedPlaylist(id, session.user.id)
   if (loaded.error) return loaded.error
 
-  await clearPlaylistStoryClips(id, true)
   await prisma.playlist.delete({ where: { id } })
 
   // Delete the playlist cover object after the DB delete succeeds. Log, don't

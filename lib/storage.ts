@@ -276,14 +276,6 @@ export async function listObjectEntries(
   return out
 }
 
-/** Server-side object bytes (Story renders, downloads). */
-export async function getObjectBytes(bucket: string, key: string): Promise<Buffer> {
-  const res = await getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }))
-  const bytes = await res.Body?.transformToByteArray()
-  if (!bytes) throw new Error(`Object has no body: ${key}`)
-  return Buffer.from(bytes)
-}
-
 export async function deleteObject(options: { bucket: string; key: string }) {
   return getClient().send(new DeleteObjectCommand({ Bucket: options.bucket, Key: options.key }))
 }

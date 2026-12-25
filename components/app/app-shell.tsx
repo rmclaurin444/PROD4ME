@@ -89,10 +89,33 @@ function shuffleRestored<T>(items: T[]): T[] {
   return next
 }
 
+async function fetchBeatsByIds(ids: string[]): Promise<ShapedBeat[]> {
+  const unique = Array.from(new Set(ids)).slice(0, 500)
+  const byId = new Map<string, ShapedBeat>()
+  try {
+    for (let i = 0; i < unique.length; i += 100) {
+      const chunk = unique.slice(i, i + 100)
+      const res = await fetch('/api/beats/by-ids?ids=' + encodeURIComponent(chunk.join(',')), {
+        cache: 'no-store',
+      })
+      if (!res.ok) continue
+      const data = (await res.json()) as { beats?: ShapedBeat[] }
+      for (const beat of data.beats ?? []) byId.set(beat.id, beat)
+    }
+  } catch {
+    // caller keeps whatever rows were resolved
+  }
+  return ids.map(id => byId.get(id)).filter((beat): beat is ShapedBeat => Boolean(beat))
+}
+
 type AppHistoryEntry = {
   view: View
   user: string | null
-  overlay: { mode: 'owner' | 'visitor'; beatId: string } | null
+  overlay: {
+    mode: 'owner' | 'visitor'
+    beatId: string
+    source?: 'profile' | 'saved' | 'library'
+  } | null
   depth: number
 }
 
@@ -249,6 +272,10 @@ export function AppShell({
   })
   const [purchase, setPurchase] = useState<{ mode: PurchaseMode } | null>(null)
   const [libraryState, setLibraryState] = useState<ShapedLicense[]>(library)
+  const [savedBeats, setSavedBeats] = useState<ShapedBeat[]>(() =>
+    beats.filter(b => initialSaved.includes(b.id))
+  )
+  const [libraryBeats, setLibraryBeats] = useState<ShapedBeat[]>([])
   const [editPriceBeat, setEditPriceBeat] = useState<ShapedBeat | null>(null)
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
   const [commentsOpen, setCommentsOpen] = useState(false)
@@ -297,6 +324,7 @@ export function AppShell({
     beats: ShapedBeat[]
     index: number
     mode: 'owner' | 'visitor'
+    source: 'profile' | 'saved' | 'library'
   } | null>(null)
   /** Prompt 13: paged follower/following list opened from a profile */
   const [followList, setFollowList] = useState<{ username: string; list: 'followers' | 'following' } | null>(null)
@@ -309,6 +337,38 @@ export function AppShell({
   useEffect(() => {
     setOwnPlaylists(playlists)
   }, [playlists])
+
+  // Owner Saved Beats: resolve every saved ID (even outside the recent feed).
+  useEffect(() => {
+    let cancelled = false
+    const ids = Array.from(new Set(saved))
+    if (ids.length === 0) {
+      setSavedBeats([])
+      return
+    }
+    void fetchBeatsByIds(ids).then(rows => {
+      if (!cancelled) setSavedBeats(rows)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [saved])
+
+  // Owner My Library: full shaped beats (with preview audio) for licensed IDs.
+  useEffect(() => {
+    let cancelled = false
+    const ids = libraryState.map(license => license.beat.id)
+    if (ids.length === 0) {
+      setLibraryBeats([])
+      return
+    }
+    void fetchBeatsByIds(ids).then(rows => {
+      if (!cancelled) setLibraryBeats(rows)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [libraryState])
 
   useEffect(() => {
     setOwnProfileBeats(myBeatsProp ?? beats.filter(b => b.producerId === user.id))
@@ -1171,7 +1231,12 @@ export function AppShell({
   }, [user.username])
 
   const openProfilePreview = useCallback(
-    (mode: 'owner' | 'visitor', list: ShapedBeat[], startIndex: number) => {
+    (
+      mode: 'owner' | 'visitor',
+      list: ShapedBeat[],
+      startIndex: number,
+      source: 'profile' | 'saved' | 'library' = 'profile'
+    ) => {
       const target = list[startIndex]
       if (!target) return
       const entry = readAppHistoryEntry()
@@ -1180,14 +1245,35 @@ export function AppShell({
         {
           view: entry.view,
           user: entry.user,
-          overlay: { mode, beatId: target.id },
+          overlay: { mode, beatId: target.id, source },
           depth: entry.depth + 1,
         },
         window.location.href
       )
-      setPreview({ beats: list, index: startIndex, mode })
+      setPreview({ beats: list, index: startIndex, mode, source })
     },
     [writeHistory]
+  )
+
+  const openCollectionPreview = useCallback(
+    async (source: 'saved' | 'library', beatId: string) => {
+      const ids =
+        source === 'saved'
+          ? Array.from(new Set(saved))
+          : libraryState.map(license => license.beat.id)
+      if (ids.length === 0) return
+      let list = source === 'saved' ? savedBeats : libraryBeats
+      if (!list.some(beat => beat.id === beatId)) {
+        const fetched = await fetchBeatsByIds(ids)
+        if (!fetched.some(beat => beat.id === beatId)) return
+        list = fetched
+        if (source === 'saved') setSavedBeats(fetched)
+        else setLibraryBeats(fetched)
+      }
+      const index = list.findIndex(beat => beat.id === beatId)
+      if (index >= 0) openProfilePreview('visitor', list, index, source)
+    },
+    [libraryBeats, libraryState, openProfilePreview, saved, savedBeats]
   )
 
   const closePreviewOverlay = useCallback(() => {
@@ -1234,10 +1320,18 @@ export function AppShell({
         return
       }
       if (app?.overlay) {
-        const list = app.overlay.mode === 'owner' ? ownProfileBeats : profileBeats
+        const source = app.overlay.source ?? 'profile'
+        const list =
+          source === 'saved'
+            ? savedBeats
+            : source === 'library'
+              ? libraryBeats
+              : app.overlay.mode === 'owner'
+                ? ownProfileBeats
+                : profileBeats
         const index = list.findIndex(b => b.id === app.overlay!.beatId)
         if (index >= 0) {
-          setPreview({ beats: list, index, mode: app.overlay.mode })
+          setPreview({ beats: list, index, mode: app.overlay.mode, source })
         }
         return
       }
@@ -1268,7 +1362,7 @@ export function AppShell({
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [fetchProfile, ownProfileBeats, preview, profileBeats, profileUser, user.username, view])
+  }, [fetchProfile, libraryBeats, ownProfileBeats, preview, profileBeats, profileUser, savedBeats, user.username, view])
 
   const handleShare = (targetBeatId: string, isOwn: boolean) => {
     if (!targetBeatId) return
@@ -1713,6 +1807,7 @@ export function AppShell({
         key={`${inOverlay ? 'overlay-' : ''}${bId}`}
         beat={b}
         active={opts.active}
+        paused={Boolean(purchase)}
         onPlaybackChange={ownerPreview ? undefined : handlePlaybackChange}
         onTag={ownerPreview || inOverlay ? noOp : handleFeedTagTap}
         saved={ownerPreview ? false : saved.includes(bId)}
@@ -2230,6 +2325,9 @@ export function AppShell({
                 saved={saved}
                 beats={beats}
                 library={libraryState}
+                savedBeats={savedBeats}
+                onOpenSavedBeat={id => void openCollectionPreview('saved', id)}
+                onOpenLibraryBeat={id => void openCollectionPreview('library', id)}
                 onPost={() => setPostOpen(true)}
                 onEdit={() => setEdit(true)}
                 offersFilter={offersFilter}
@@ -2264,6 +2362,8 @@ export function AppShell({
                 onEditBeat={b => setEditPriceBeat(b)}
                 onEditPlaylist={p => setEditingPlaylist(p)}
                 playlists={ownPlaylists}
+                savedBeats={savedBeats}
+                onOpenSavedBeat={id => void openCollectionPreview('saved', id)}
                 followerCount={user.followerCount ?? 0}
                 followingCount={user.followingCount ?? 0}
                 onOpenBeat={beatId => {

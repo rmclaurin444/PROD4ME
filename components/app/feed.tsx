@@ -171,6 +171,7 @@ export function Feed({
    *  peak fetching and engagement tracking so off-screen cards stay idle. */
   active = true,
   onPlaybackChange,
+  paused = false,
 }: {
   beat: any
   onTag: (tag: string) => void
@@ -212,6 +213,8 @@ export function Feed({
   active?: boolean
   /** Reports whether this card's audio is actively playing (for stream timing). */
   onPlaybackChange?: (beatId: string, playing: boolean) => void
+  /** Temporarily pause/restore playback (e.g. while a purchase modal is open). */
+  paused?: boolean
 }) {
   const [copied, setCopied] = useState(false)
   const [shareMenuOpen, setShareMenuOpen] = useState(false)
@@ -261,10 +264,16 @@ export function Feed({
   const [duration, setDuration] = useState(0)
   const [fallbackPeaks, setFallbackPeaks] = useState<number[] | null>(null)
   const onPlaybackChangeRef = useRef(onPlaybackChange)
+  const pausedRef = useRef(paused)
+  const resumeAfterPauseRef = useRef(false)
 
   useEffect(() => {
     onPlaybackChangeRef.current = onPlaybackChange
   }, [onPlaybackChange])
+
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
 
   // engagement tracking state — reset once per beat view (each play cycle)
   const firedListen = useRef(false)
@@ -289,9 +298,16 @@ export function Feed({
 
     if (!a) return
     if (!active) {
+      resumeAfterPauseRef.current = false
       a.pause()
       a.currentTime = 0
       setSoundOn(false)
+      return
+    }
+    if (pausedRef.current) {
+      // The purchase dialog was already open when this card mounted; start
+      // after it closes instead of playing behind it.
+      resumeAfterPauseRef.current = true
       return
     }
 
@@ -344,8 +360,44 @@ export function Feed({
     }
   }, [beat.id, active, beat.peaks, beat.audioUrl])
 
+  // Purchase dialog: pause immediately while open, then restore playback from
+  // the same position/sound state only if the card was actively playing.
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a) return
+    if (!active) {
+      resumeAfterPauseRef.current = false
+      return
+    }
+    if (paused) {
+      if (!a.paused && !a.ended) {
+        resumeAfterPauseRef.current = true
+        a.pause()
+      }
+      return
+    }
+    if (!resumeAfterPauseRef.current) return
+    resumeAfterPauseRef.current = false
+    if (!beat.audioUrl || a.error) return
+    const wasMuted = a.muted
+    a.play()
+      .then(() => setSoundOn(!wasMuted))
+      .catch(() => {
+        if (a.error) {
+          setAudioFailed(true)
+          return
+        }
+        // Unmuted resume can still be blocked if the dialog closed without a
+        // user gesture; fall back to muted playback rather than staying stuck.
+        a.muted = true
+        a.play()
+          .then(() => setSoundOn(false))
+          .catch(() => {})
+      })
+  }, [active, beat.audioUrl, paused])
+
   const audioIsPlaying = Boolean(
-    active && audioPlaying && !audioFailed && beat.audioUrl && !previewMode
+    active && !paused && audioPlaying && !audioFailed && beat.audioUrl && !previewMode
   )
 
   useEffect(() => {

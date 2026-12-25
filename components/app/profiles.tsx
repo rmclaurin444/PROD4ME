@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Download, ListMusic, Pencil, Plus, Link2 } from 'lucide-react'
+import { ArrowLeft, Download, ListMusic, Pencil, Play, Plus, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/app/ui'
 import { formatMoney } from '@/lib/money'
@@ -31,6 +31,8 @@ export function ProducerProfile({
   onDeleteBeat,
   onEditBeat,
   onEditPlaylist,
+  savedBeats,
+  onOpenSavedBeat,
   /** visitor mode (viewing someone else's profile): Follow/Message instead of Edit */
   isOwner = true,
   following = false,
@@ -62,6 +64,9 @@ export function ProducerProfile({
   onEditBeat?: (beat: ShapedBeat) => void
   /** owner-only playlist editor */
   onEditPlaylist?: (playlist: ShapedPlaylist) => void
+  /** owner-only saved beats (click opens the profile beat overlay) */
+  savedBeats?: ShapedBeat[]
+  onOpenSavedBeat?: (beatId: string) => void
   /** visitor mode flags */
   isOwner?: boolean
   following?: boolean
@@ -315,6 +320,41 @@ export function ProducerProfile({
         <p className="mt-4 text-sm text-muted-foreground">No playlists yet.</p>
       )}
 
+      {isOwner && savedBeats !== undefined && (
+        <section className="mt-10">
+          <h2 className="text-xl font-black">Saved Beats · {savedBeats.length}</h2>
+          {savedBeats.length === 0 ? (
+            <p className="mt-3 rounded-2xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+              No saved beats yet.
+            </p>
+          ) : (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {savedBeats.map(beat => (
+                <button
+                  type="button"
+                  key={beat.id}
+                  onClick={() => onOpenSavedBeat?.(beat.id)}
+                  aria-label={`Preview ${beat.title}`}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-left transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  <BeatCover
+                    artUrl={beat.artUrl}
+                    artPreset={beat.artPreset}
+                    title={beat.title}
+                    className="relative size-14 shrink-0 rounded-xl"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-black">{beat.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{beat.producer}</span>
+                  </span>
+                  <Play size={14} className="shrink-0 text-brand" fill="currentColor" />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {purchase && (
         <PurchaseModal
           beat={purchase.beat}
@@ -349,6 +389,9 @@ export function ArtistProfile({
   onFollow,
   onMessage,
   onOpenBeat,
+  savedBeats,
+  onOpenSavedBeat,
+  onOpenLibraryBeat,
   onOpenFollowList,
   offersFilter,
   onOffersFilterChange,
@@ -374,6 +417,10 @@ export function ArtistProfile({
   onFollow?: () => void
   onMessage?: () => void
   onOpenBeat?: (beatId: string) => void
+  /** owner-only saved/licensed beat previews */
+  savedBeats?: ShapedBeat[]
+  onOpenSavedBeat?: (beatId: string) => void
+  onOpenLibraryBeat?: (beatId: string) => void
   onOpenFollowList?: (list: 'followers' | 'following') => void
   offersFilter?: 'waiting' | 'completed' | 'closed'
   onOffersFilterChange?: (filter: 'waiting' | 'completed' | 'closed') => void
@@ -529,19 +576,27 @@ export function ArtistProfile({
             key={license.id}
             className="flex items-center gap-3 rounded-2xl border border-brand/20 bg-brand/[.05] p-3"
           >
-            <BeatCover
-              artUrl={license.beat.artUrl}
-              artPreset={license.beat.artPreset}
-              title={license.beat.title}
-              className="relative size-14 rounded-xl"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="font-black">{license.beat.title}</p>
-              <p className="text-xs text-muted-foreground">
-                {license.licenseType === 'EXCLUSIVE' ? 'Exclusive' : 'Non-exclusive'} license
-                {license.pricePaidCents > 0 ? ` · paid ${formatMoney(license.pricePaidCents)}` : ' · free'}
-              </p>
-            </div>
+            <button
+              type="button"
+              onClick={() => onOpenLibraryBeat?.(license.beat.id)}
+              aria-label={`Preview ${license.beat.title}`}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <BeatCover
+                artUrl={license.beat.artUrl}
+                artPreset={license.beat.artPreset}
+                title={license.beat.title}
+                className="relative size-14 shrink-0 rounded-xl"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-black">{license.beat.title}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {license.licenseType === 'EXCLUSIVE' ? 'Exclusive' : 'Non-exclusive'} license
+                  {license.pricePaidCents > 0 ? ` · paid ${formatMoney(license.pricePaidCents)}` : ' · free'}
+                </span>
+              </span>
+              <Play size={14} className="shrink-0 text-brand" fill="currentColor" />
+            </button>
             <button
               onClick={() => downloadLicense(license.id)}
               disabled={downloading === license.id}
@@ -555,25 +610,36 @@ export function ArtistProfile({
       </div>
       {downloadError && <p className="mt-2 text-sm font-semibold text-error">{downloadError}</p>}
 
-      <h2 className="mt-10 text-xl font-black">Saved Beats · {saved.length}</h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {saved.map((id: string) => {
-          const b = beats.find(x => x.id === id)
-          if (!b) return null
-          return (
-            <div
-              key={id}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3"
+      <h2 className="mt-10 text-xl font-black">Saved Beats · {(savedBeats ?? []).length}</h2>
+      {(savedBeats ?? []).length === 0 ? (
+        <p className="mt-3 rounded-2xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+          No saved beats yet.
+        </p>
+      ) : (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {(savedBeats ?? []).map(beat => (
+            <button
+              type="button"
+              key={beat.id}
+              onClick={() => onOpenSavedBeat?.(beat.id)}
+              aria-label={`Preview ${beat.title}`}
+              className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-left transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              {b.artUrl && <img src={b.artUrl} alt="" className="size-14 rounded-xl object-cover" />}
-              <div>
-                <p className="font-black">{b.title}</p>
-                <p className="text-xs text-muted-foreground">{b.producer}</p>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+              <BeatCover
+                artUrl={beat.artUrl}
+                artPreset={beat.artPreset}
+                title={beat.title}
+                className="relative size-14 shrink-0 rounded-xl"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-black">{beat.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{beat.producer}</span>
+              </span>
+              <Play size={14} className="shrink-0 text-brand" fill="currentColor" />
+            </button>
+          ))}
+        </div>
+      )}
         </>
       )}
     </div>

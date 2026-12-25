@@ -285,7 +285,7 @@ export function AppShell({
   // the comments modal opens; a freshly posted comment is appended without a
   // refetch. Keyed by beat id.
   const [comments, setComments] = useState<
-    Record<string, { id: string; name: string; avatar: string; text: string }[]>
+    Record<string, { id: string; username: string; avatar: string; text: string }[]>
   >({})
   const [edit, setEdit] = useState(false)
   const [theme, setTheme] = useState(initialTheme)

@@ -4,15 +4,15 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 
 const MAX_LENGTH = 300
 
-function initials(name: string) {
-  return name.slice(0, 2).toUpperCase()
+function initials(username: string) {
+  return username.slice(0, 2).toUpperCase()
 }
 
-function shape(comment: { id: string; text: string; author: { name: string } }) {
+function shape(comment: { id: string; text: string; author: { username: string } }) {
   return {
     id: comment.id,
-    name: comment.author.name,
-    avatar: initials(comment.author.name),
+    username: comment.author.username,
+    avatar: initials(comment.author.username),
     text: comment.text,
   }
 }
@@ -31,7 +31,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ beatId: st
   const rows = await prisma.comment.findMany({
     where: { beatId },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, text: true, author: { select: { name: true } } },
+    select: { id: true, text: true, author: { select: { username: true } } },
     take: 200,
   })
   return NextResponse.json({ comments: rows.map(shape) })
@@ -66,7 +66,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ beatId: st
   const created = await prisma.$transaction([
     prisma.comment.create({
       data: { beatId, authorId: verified.userId, text },
-      select: { id: true, text: true, author: { select: { name: true } } },
+      select: { id: true, text: true, author: { select: { username: true } } },
     }),
     prisma.beat.update({ where: { id: beatId }, data: { comments: { increment: 1 } } }),
   ])

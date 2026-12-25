@@ -38,10 +38,10 @@ export function Comments({ beat, comments, draft, setDraft, error, onPost, onClo
             <p className="text-sm text-muted-foreground">No comments yet — be the first.</p>
           ) : (
             comments.map((comment: any, i: number) => (
-              <div key={comment.id ?? `${comment.name}-${i}`} className="flex gap-3">
+              <div key={comment.id ?? `${comment.username}-${i}`} className="flex gap-3">
                 <Avatar text={comment.avatar} />
                 <div className="rounded-2xl bg-surface-2 px-4 py-3">
-                  <p className="text-xs font-black">{comment.name}</p>
+                  <p className="text-xs font-black">@{comment.username}</p>
                   <p className="mt-1 text-sm text-foreground/80">{comment.text}</p>
                 </div>
               </div>

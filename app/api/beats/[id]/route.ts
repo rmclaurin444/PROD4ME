@@ -15,6 +15,7 @@ import {
   objectExists,
 } from '@/lib/storage'
 import { beatInclude, getBeat, shapeBeat } from '@/lib/beats'
+import { clearBeatStoryClips } from '@/lib/stories'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
 
 function bad(error: string, status = 400) {
@@ -302,6 +303,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       console.error(`Could not delete old audio ${beat.audioKey}:`, error)
     )
   }
+  await clearBeatStoryClips(id)
 
   return NextResponse.json({ beat: await shapeBeat(updated) })
 }
@@ -344,6 +346,7 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
   }
 
   await prisma.beat.delete({ where: { id } })
+  await clearBeatStoryClips(id)
 
   for (const [bucket, key, prefix] of [
     [BUCKET_AUDIO, beat.audioKey, 'audio'],

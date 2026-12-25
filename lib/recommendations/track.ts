@@ -12,7 +12,12 @@ import type { EventTypeName } from './constants'
 
 const EVENTS_API_PATH = '/api/events'
 
-export type TrackMetadata = { feed?: 'foryou' | 'following'; listenPct?: number }
+export type TrackMetadata = {
+  feed?: 'foryou' | 'following'
+  listenPct?: number
+  /** Optional channel for share events (e.g. instagram_story). */
+  channel?: string
+}
 
 export function trackEvent(beatId: string, type: EventTypeName, metadata?: TrackMetadata): void {
   if (typeof fetch === 'undefined') return

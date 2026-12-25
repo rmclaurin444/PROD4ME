@@ -83,6 +83,12 @@ Browsers upload directly to the buckets (presigned PUT) and play audio from them
 
 ---
 
+## 2c. Install ffmpeg for Instagram Story video renders
+
+The **Share to Instagram Story** flow renders a 9:16 MP4 (H.264/AAC) on the web service and caches it in the private R2 bucket under `stories/<beatId>/`. The server needs `ffmpeg` available on `PATH` or via `FFMPEG_PATH` (for example `/usr/bin/ffmpeg`). `nixpacks.toml` installs the Debian `ffmpeg` package on Railway's Nixpacks builds; a custom Docker image should include ffmpeg too, or set `FFMPEG_PATH` to a static Linux binary. The Story font is bundled at `assets/fonts/Geist-Regular.ttf`; override with `STORY_FONT_PATH` if needed.
+
+Story clips are generated on demand, cached per beat + duration + content hash, and cleared automatically when the beat is edited/deleted or inherited playlist cover art changes. No extra bucket or database migration is required.
+
 ## 3. Create the web service
 
 ### 3a. Deploy from GitHub

@@ -9,6 +9,7 @@ import { BeatCover } from '@/components/app/beat-cover'
 import { Waveform } from '@/components/app/waveform'
 import { computePeaksFromBuffer } from '@/lib/upload-client'
 import { trackEvent } from '@/lib/recommendations/track'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { LISTEN_MIN_SECONDS, LISTEN_PCT_BUCKET_SIZE, REPLAY_MAX_PER_VIEW, REPLAY_WRAP_EPSILON_SECONDS } from '@/lib/recommendations/constants'
 import { formatMoney } from '@/lib/money'
 import { STUDIO_ENABLED } from '@/lib/studio/flags'
@@ -144,6 +145,7 @@ export function Feed({
   shareCount,
   onShare,
   onShareMessage,
+  onInstagramStory,
   onOffer,
   onBuy,
   owned,
@@ -187,6 +189,8 @@ export function Feed({
   onShare: () => void
   /** opens the "Send in a message" picker (Prompt 9) */
   onShareMessage?: () => void
+  /** opens the Instagram Story video share flow */
+  onInstagramStory?: () => void
   onOffer: () => void
   onBuy: () => void
   owned: ('NON_EXCLUSIVE' | 'EXCLUSIVE')[]
@@ -367,17 +371,23 @@ export function Feed({
     if (!a) return
     if (!active) {
       resumeAfterPauseRef.current = false
+      delete a.dataset.p4mSuspended
       return
     }
     if (paused) {
-      if (!a.paused && !a.ended) {
+      if (!a.paused || a.ended) {
         resumeAfterPauseRef.current = true
+        a.dataset.p4mSuspended = '1'
         a.pause()
       }
       return
     }
     if (!resumeAfterPauseRef.current) return
     resumeAfterPauseRef.current = false
+    delete a.dataset.p4mSuspended
+    // A modal close handler can resume playback synchronously inside the user
+    // gesture (preserving unmuted state); avoid starting it a second time.
+    if (!a.paused) return
     if (!beat.audioUrl || a.error) return
     const wasMuted = a.muted
     a.play()
@@ -387,8 +397,7 @@ export function Feed({
           setAudioFailed(true)
           return
         }
-        // Unmuted resume can still be blocked if the dialog closed without a
-        // user gesture; fall back to muted playback rather than staying stuck.
+        // Only fall back to muted if a non-gesture state change is blocked.
         a.muted = true
         a.play()
           .then(() => setSoundOn(false))
@@ -570,7 +579,7 @@ export function Feed({
 
   const handleShare = async () => {
     if (previewMode) return
-    const shareUrl = `${window.location.origin}/?open=beat&id=${encodeURIComponent(beat.id)}`
+    const shareUrl = `${window.location.origin}/beats/${encodeURIComponent(beat.id)}`
     const shareData = {
       title: beat.title,
       text: `Check out ${beat.title} by ${beat.producer}`,
@@ -588,12 +597,13 @@ export function Feed({
     }
 
     try {
-      await navigator.clipboard.writeText(shareUrl)
+      const copied = await copyTextToClipboard(shareUrl)
+      if (!copied) return
       onShare()
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     } catch {
-      onShare()
+      // leave the share count untouched if the clipboard write failed
     }
   }
 
@@ -949,55 +959,70 @@ export function Feed({
               <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
             </ActionButton>
 
-            <div ref={shareMenuRef} className="relative flex flex-col items-center gap-1">
-              <ActionButton
-                label="Share beat"
-                count={shareCount}
-                onClick={() => {
-                  if (previewMode) return
-                  setShareMenuOpen(open => !open)
-                }}
-              >
-                <Share2 size={24} />
-              </ActionButton>
-              {copied && (
-                <span className="absolute -top-8 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[10px] font-black text-black">
-                  Link copied!
-                </span>
-              )}
-              {shareMenuOpen && (
-                <>
-                  {/* click-away backdrop */}
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setShareMenuOpen(false)}
-                    aria-hidden
-                  />
-                  <div className="absolute bottom-0 right-0 z-20 w-52 overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-sm font-bold text-white backdrop-blur">
-                    {onShareMessage && (
+            {!previewMode && (
+              <div ref={shareMenuRef} className="relative flex flex-col items-center gap-1">
+                <ActionButton
+                  label="Share beat"
+                  count={shareCount}
+                  onClick={() => setShareMenuOpen(open => !open)}
+                >
+                  <Share2 size={24} />
+                </ActionButton>
+                {copied && (
+                  <span className="absolute -top-8 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[10px] font-black text-black">
+                    Link copied!
+                  </span>
+                )}
+                {shareMenuOpen && (
+                  <>
+                    {/* click-away backdrop */}
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setShareMenuOpen(false)}
+                      aria-hidden
+                    />
+                    <div className="absolute bottom-0 right-0 z-20 w-56 overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-sm font-bold text-white backdrop-blur">
+                      {onShareMessage && (
+                        <button
+                          onClick={() => {
+                            setShareMenuOpen(false)
+                            onShareMessage()
+                          }}
+                          className="w-full px-4 py-3 text-left hover:bg-white/10"
+                        >
+                          Send in a message
+                        </button>
+                      )}
+                      {onInstagramStory && beat.visibility !== 'PRIVATE' && (
+                        <button
+                          onClick={() => {
+                            setShareMenuOpen(false)
+                            shareMenuRef.current
+                              ?.querySelector<HTMLButtonElement>('button[aria-label^="Share beat"]')
+                              ?.focus()
+                            onInstagramStory()
+                          }}
+                          className="w-full px-4 py-3 text-left hover:bg-white/10"
+                        >
+                          Share to Instagram Story
+                        </button>
+                      )}
                       <button
                         onClick={() => {
                           setShareMenuOpen(false)
-                          onShareMessage()
+                          void handleShare()
                         }}
                         className="w-full px-4 py-3 text-left hover:bg-white/10"
                       >
-                        Send in a message
+                        {typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+                          ? 'Share via…'
+                          : 'Copy link'}
                       </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        setShareMenuOpen(false)
-                        void handleShare()
-                      }}
-                      className="w-full px-4 py-3 text-left hover:bg-white/10"
-                    >
-                      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? 'Share via…' : 'Copy link'}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             {onNotInterested && !isOwnBeat && (
               <div ref={beatMenuRef} className="relative flex flex-col items-center gap-1">

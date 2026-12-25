@@ -21,6 +21,7 @@ import { EditProfile } from '@/components/app/edit-profile'
 import { resolveTheme, getInitials } from '@/components/app/data'
 import type { SearchedUser } from '@/components/app/messages/user-search'
 import { ShareBeatModal } from '@/components/app/messages/share-beat-modal'
+import { ShareStoryModal } from '@/components/app/share-story-modal'
 import { usePoll } from '@/components/app/messages/use-poll'
 import { MESSAGES_UNREAD_POLL_MS } from '@/lib/messaging/constants'
 import type { ShapedBeat } from '@/lib/beats'
@@ -34,6 +35,7 @@ import { SettingsView } from '@/components/app/settings'
 import { PreviewOverlay } from '@/components/app/preview-overlay'
 import type { View } from '@/components/app/nav'
 import { trackEvent } from '@/lib/recommendations/track'
+import { resumeSuspendedAudioNow } from '@/lib/media-playback'
 import {
   claimRestore,
   claimTagChange,
@@ -319,6 +321,8 @@ export function AppShell({
   const [messagesUnread, setMessagesUnread] = useState(0)
   /** beat queued for the "Send in a message" modal */
   const [shareBeat, setShareBeat] = useState<ShapedBeat | null>(null)
+  /** beat queued for the Instagram Story video share modal */
+  const [storyBeat, setStoryBeat] = useState<ShapedBeat | null>(null)
   /** owner preview overlay (Prompt 10): the producer's own beats in grid order */
   const [preview, setPreview] = useState<{
     beats: ShapedBeat[]
@@ -1364,12 +1368,17 @@ export function AppShell({
     return () => window.removeEventListener('popstate', onPopState)
   }, [fetchProfile, libraryBeats, ownProfileBeats, preview, profileBeats, profileUser, savedBeats, user.username, view])
 
-  const handleShare = (targetBeatId: string, isOwn: boolean) => {
+  const handleShare = (targetBeatId: string, isOwn: boolean, channel?: 'instagram_story') => {
     if (!targetBeatId) return
     setShareCounts(c => ({ ...c, [targetBeatId]: (c[targetBeatId] ?? 0) + 1 }))
     // engagement: a share is a real signal — weight 3 (navigator share,
     // clipboard copy, and message shares all route through here)
-    if (!isOwn) trackEvent(targetBeatId, 'SHARE', { feed: feedMode })
+    if (!isOwn) {
+      trackEvent(targetBeatId, 'SHARE', {
+        feed: feedMode,
+        ...(channel ? { channel } : {}),
+      })
+    }
   }
 
   // Real comments only — no demo data. The list comes from
@@ -1807,7 +1816,7 @@ export function AppShell({
         key={`${inOverlay ? 'overlay-' : ''}${bId}`}
         beat={b}
         active={opts.active}
-        paused={Boolean(purchase)}
+        paused={Boolean(purchase || storyBeat)}
         onPlaybackChange={ownerPreview ? undefined : handlePlaybackChange}
         onTag={ownerPreview || inOverlay ? noOp : handleFeedTagTap}
         saved={ownerPreview ? false : saved.includes(bId)}
@@ -1828,6 +1837,9 @@ export function AppShell({
         shareCount={shareCounts[bId] ?? b.shares ?? 0}
         onShare={ownerPreview ? noOp : () => handleShare(bId, bOwn)}
         onShareMessage={ownerPreview ? undefined : () => setShareBeat(b)}
+        onInstagramStory={
+          ownerPreview || b.visibility !== 'PUBLIC' ? undefined : () => setStoryBeat(b)
+        }
         onOffer={
           ownerPreview
             ? noOp
@@ -2379,7 +2391,10 @@ export function AppShell({
               beat={beat}
               mode={purchase.mode}
               owned={[...ownedForBeat]}
-              onClose={() => setPurchase(null)}
+              onClose={() => {
+                resumeSuspendedAudioNow()
+                setPurchase(null)
+              }}
               onObtained={licenseType => {
                 setLibraryState(prev => [
                   ...prev,
@@ -2472,6 +2487,20 @@ export function AppShell({
               beat={shareBeat}
               onClose={() => setShareBeat(null)}
               onSent={() => handleShare(shareBeat.id, shareBeat.producerId === user.id)}
+            />
+          )}
+
+          {storyBeat && (
+            <ShareStoryModal
+              key={storyBeat.id}
+              beat={storyBeat}
+              onClose={() => {
+                resumeSuspendedAudioNow()
+                setStoryBeat(null)
+              }}
+              onShared={() =>
+                handleShare(storyBeat.id, storyBeat.producerId === user.id, 'instagram_story')
+              }
             />
           )}
 

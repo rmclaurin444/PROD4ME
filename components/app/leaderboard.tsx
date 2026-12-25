@@ -21,7 +21,7 @@ type LeaderEntry = {
     audioUrl: string
     durationSec: number | null
   }
-  producer?: { id: string; name: string; avatar: string }
+  producer?: { id: string; name: string; username: string; avatar: string }
 }
 
 type Payload = {
@@ -212,7 +212,7 @@ export function LeaderboardView({
                     <>
                       <Avatar text={entry.producer.avatar} size="size-14" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-black">{entry.producer.name}</p>
+                        <p className="truncate text-sm font-black">@{entry.producer.username}</p>
                         <p className="text-xs text-muted-foreground">Producer</p>
                       </div>
                     </>
@@ -269,7 +269,7 @@ export function LeaderboardView({
                     title="Open the producer's profile"
                   >
                     <Avatar text={entry.producer.avatar} />
-                    <span className="block truncate text-sm font-black">{entry.producer.name}</span>
+                    <span className="block truncate text-sm font-black">@{entry.producer.username}</span>
                   </button>
                 ) : null}
                 <Breakdown data={entry.breakdown} />

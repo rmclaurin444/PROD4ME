@@ -33,7 +33,7 @@ type LeaderEntry = {
   score: number
   breakdown: { streams: number; likes: number; comments: number; shares: number; saves: number; purchases: number }
   beat: ShapedBeat | null
-  producer: { id: string; name: string; avatar: string } | null
+  producer: { id: string; name: string; username: string; avatar: string } | null
 }
 
 export async function GET(request: Request) {
@@ -94,7 +94,7 @@ export async function GET(request: Request) {
       const top = score.producers.slice(0, 50)
       const producerRows = await prisma.user.findMany({
         where: { id: { in: top.map(entry => entry.producerId) } },
-        select: { id: true, name: true, avatar: true },
+        select: { id: true, name: true, username: true, avatar: true },
       })
       const rowsById = new Map(producerRows.map(row => [row.id, row]))
       entries = top
@@ -109,6 +109,7 @@ export async function GET(request: Request) {
             producer: {
               id: row.id,
               name: row.name,
+              username: row.username,
               avatar: row.avatar ?? getInitials(row.name),
             },
           }
@@ -168,7 +169,7 @@ export async function GET(request: Request) {
       const producerRows = producerIds.length
         ? await prisma.user.findMany({
             where: { id: { in: producerIds } },
-            select: { id: true, name: true, avatar: true },
+            select: { id: true, name: true, username: true, avatar: true },
           })
         : []
       const rowsById = new Map(producerRows.map(row => [row.id, row]))
@@ -181,7 +182,7 @@ export async function GET(request: Request) {
             breakdown: row.breakdown as LeaderEntry['breakdown'],
             beat: null,
             producer: user
-              ? { id: user.id, name: user.name, avatar: user.avatar ?? getInitials(user.name) }
+              ? { id: user.id, name: user.name, username: user.username, avatar: user.avatar ?? getInitials(user.name) }
               : null,
           }
           return result

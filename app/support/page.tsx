@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowUpRight, Mail, ShieldCheck, Music2, CreditCard, UserRound, LifeBuoy, LockKeyhole, Zap } from 'lucide-react'
+import { ShieldCheck, Music2, CreditCard, UserRound, LifeBuoy, LockKeyhole, Zap } from 'lucide-react'
+import { SupportForm } from '@/components/support/support-form'
 
 export const metadata: Metadata = {
   title: 'Support',
@@ -55,34 +56,10 @@ export default function SupportPage() {
 
         <h1 className="text-3xl font-black tracking-tight">Support</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Need help with PROD4ME? Email our support team and we will get back to you. We aim to respond within 1–2 business days.
+          Need help with PROD4ME? Send our support team a message and we will get back to you. We aim to respond within 1–2 business days.
         </p>
 
-        <section className="mt-8 rounded-3xl border border-border bg-surface p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-brand-foreground">
-                <Mail size={18} />
-              </span>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Email support</p>
-                <a href="mailto:support@prod4me.com" className="mt-1 inline-flex items-center gap-1 text-lg font-black underline underline-offset-4 hover:text-brand">
-                  support@prod4me.com
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-            <a
-              href="mailto:support@prod4me.com"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-black text-brand-foreground transition hover:opacity-90"
-            >
-              Email us
-            </a>
-          </div>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Include the email address or username on your account, what happened, and any relevant order or beat details. For security, never send your password, full card number, or verification codes by email.
-          </p>
-        </section>
+        <SupportForm />
 
         <section className="mt-10">
           <h2 className="text-lg font-black">Common topics</h2>

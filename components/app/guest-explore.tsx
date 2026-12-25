@@ -280,9 +280,14 @@ export function GuestExplore({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-black">{row.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      by {row.producer} · {row.streams} streams · {row.likes} likes · {row.saves} saves · {row.comments} comments · {row.shares} shares
-                    </p>
+                    <p className="truncate text-xs text-muted-foreground">by {row.producer}</p>
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-bold text-muted-foreground">
+                      <span title="streams" aria-label={`${row.streams} streams`} className="tabular-nums">{row.streams}▶</span>
+                      <span title="likes" aria-label={`${row.likes} likes`} className="tabular-nums">{row.likes}♥</span>
+                      <span title="saves" aria-label={`${row.saves} saves`} className="tabular-nums">{row.saves}🔖</span>
+                      <span title="comments" aria-label={`${row.comments} comments`} className="tabular-nums">{row.comments}💬</span>
+                      <span title="shares" aria-label={`${row.shares} shares`} className="tabular-nums">{row.shares}↗</span>
+                    </span>
                   </div>
                   <span className="shrink-0 text-sm font-black text-brand">{row.score}</span>
                 </li>

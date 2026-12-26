@@ -4,6 +4,7 @@ import type Stripe from 'stripe'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUserStrict } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { getStripe, stripeConfigError } from '@/lib/stripe'
 import { finalizeCheckoutSession } from '@/lib/finalize'
 import {
@@ -89,12 +90,13 @@ export async function POST(request: Request) {
   let offerExpiresAt: Date | null = null
 
   if (body.offerId) {
-    const offer = await prisma.offer.findUnique({ include: { beat: true }, where: { id: body.offerId } })
+    const offer = await prisma.offer.findUnique({ include: { beat: true, producer: { select: { suspendedAt: true } } }, where: { id: body.offerId } })
     if (!offer || offer.artistId !== session.user.id) return bad('Offer not found', 404)
     if (offer.status === 'EXPIRED') return bad('This offer has expired', 409)
     if (offer.status !== 'AWAITING_PAYMENT' || offer.agreedAmountCents === null) {
       return bad(`Offer is ${offer.status.toLowerCase()} — nothing to pay yet`, 409)
     }
+    if (offer.beat.removedAt || offer.producer.suspendedAt) return bad('This beat is no longer available', 409)
     if (offer.licenseType === 'EXCLUSIVE' && offer.beat.exclusiveSold) {
       await prisma.offer.update({ where: { id: offer.id }, data: { status: 'DECLINED', expiresAt: null } })
       return bad('The exclusive license has already sold', 409)
@@ -116,8 +118,8 @@ export async function POST(request: Request) {
     if (body.licenseType !== 'NON_EXCLUSIVE' && body.licenseType !== 'EXCLUSIVE') {
       return bad('Choose a license type')
     }
-    const beat = await prisma.beat.findUnique({ where: { id: body.beatId } })
-    if (!beat || beat.visibility === 'PRIVATE') return bad('Beat not found', 404)
+    const beat = await prisma.beat.findFirst({ where: { id: body.beatId, ...publicBeatWhere } })
+    if (!beat) return bad('Beat not found', 404)
     if (beat.producerId === session.user.id) return bad('You cannot purchase your own beat', 403)
 
     // double-sale protection at checkout creation

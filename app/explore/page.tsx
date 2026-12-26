@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { scoreWeek } from '@/lib/leaderboard/score'
 import { weekStartFor } from '@/lib/leaderboard/week'
 import { GuestExplore, type GuestLeaderRow } from '@/components/app/guest-explore'
@@ -31,7 +32,7 @@ export default async function ExplorePage() {
     const top = score.beats.slice(0, 10)
     const rows = top.length
       ? await prisma.beat.findMany({
-          where: { id: { in: top.map(entry => entry.beatId) }, visibility: 'PUBLIC' },
+          where: { id: { in: top.map(entry => entry.beatId) }, ...publicBeatWhere },
           select: { id: true, title: true, producer: { select: { username: true } } },
         })
       : []

@@ -16,7 +16,48 @@ type CheckoutSessionLike = Pick<Stripe.Checkout.Session, 'id' | 'payment_status'
 
 function paymentIntentId(intent: Stripe.Checkout.Session['payment_intent']): string | null {
   if (typeof intent === 'string') return intent
-  return null
+  return intent?.id ?? null
+}
+
+/**
+ * Gives the buyer their money back for a paid session that could not be
+ * fulfilled. The payment is parked as FAILED first, so if Stripe rejects the
+ * refund (or the process dies) the redelivered webhook lands here again.
+ * `retry: true` tells the webhook to answer with an error so Stripe redelivers.
+ */
+async function refundUnfulfilled(
+  payment: { id: string; producerId: string | null },
+  intentId: string | null,
+  reason: string,
+) {
+  // never step over a payment that was fulfilled or refunded in the meantime
+  const parked = await prisma.payment.updateMany({
+    where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] } },
+    data: { status: 'FAILED', ...(intentId ? { stripePaymentIntentId: intentId } : {}) },
+  })
+  if (parked.count === 0) return { handled: true, idempotent: true }
+
+  try {
+    const stripe = getStripe()
+    if (!stripe || !intentId) throw new Error('No Stripe client or payment intent to refund')
+    // No fixed idempotency key: Stripe replays the stored result for a repeated
+    // key, failures included, which would defeat the retry. A full refund can
+    // only succeed once per payment intent anyway.
+    await stripe.refunds.create(
+      refundParams({ stripePaymentIntentId: intentId, producerId: payment.producerId }),
+    )
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'charge_already_refunded') {
+      console.error(`Refund failed for payment ${payment.id}:`, error)
+      return { handled: true, refunded: false, retry: true, reason }
+    }
+  }
+
+  await prisma.payment.updateMany({
+    where: { id: payment.id, status: 'FAILED' },
+    data: { status: 'REFUNDED', refundedAt: new Date() },
+  })
+  return { handled: true, refunded: true, reason }
 }
 
 export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
@@ -35,6 +76,15 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
     afterResponse(() => sendPaymentEmails(payment.id))
     return { handled: true, idempotent: true }
   }
+  // Paid, but parked as FAILED: an earlier refund didn't go through, or the
+  // session was replaced while the buyer was paying. Either way they are owed.
+  if (payment.status === 'FAILED' && session.payment_status === 'paid') {
+    return refundUnfulfilled(
+      payment,
+      paymentIntentId(session.payment_intent) ?? payment.stripePaymentIntentId,
+      'Payment could not be fulfilled',
+    )
+  }
   if (payment.status !== 'PENDING') {
     return { handled: false, reason: `payment-already-${payment.status.toLowerCase()}` }
   }
@@ -42,20 +92,24 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
   const intentId = paymentIntentId(session.payment_intent)
 
   try {
-    let granted = false
     /** open offers closed because this purchase sold the exclusive */
     let closedByExclusive: string[] = []
-    await prisma.$transaction(async tx => {
-      const beat = await tx.beat.findUnique({ where: { id: payment.beatId } })
-      if (!beat) throw new UnpurchaseableError('Beat no longer exists')
-      if (payment.licenseType === 'EXCLUSIVE' && beat.exclusiveSold) {
-        throw new UnpurchaseableError('Exclusive license already sold')
-      }
-
-      await tx.payment.update({
-        where: { id: payment.id },
+    const claimed = await prisma.$transaction(async tx => {
+      // Conditional updates, not read-then-write: the row lock makes a
+      // simultaneous finalization wait, then match zero rows.
+      const paid = await tx.payment.updateMany({
+        where: { id: payment.id, status: 'PENDING' },
         data: { status: 'SUCCEEDED', stripePaymentIntentId: intentId },
       })
+      if (paid.count === 0) return false // the webhook and success page raced
+
+      if (payment.licenseType === 'EXCLUSIVE') {
+        const sold = await tx.beat.updateMany({
+          where: { id: payment.beatId, exclusiveSold: false },
+          data: { exclusiveSold: true },
+        })
+        if (sold.count === 0) throw new UnpurchaseableError('Exclusive license already sold')
+      }
 
       try {
         await tx.license.create({
@@ -68,11 +122,12 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
             offerId: payment.offerId,
           },
         })
-        granted = true
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-          // artist already owns this license (paid twice for the same type)
-          return
+          // The artist already owns this license (paid twice for the same
+          // type). A failed statement aborts the whole Postgres transaction,
+          // so roll back and refund the second payment.
+          throw new UnpurchaseableError('License already owned')
         }
         throw error
       }
@@ -85,7 +140,6 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
       }
 
       if (payment.licenseType === 'EXCLUSIVE') {
-        await tx.beat.update({ where: { id: payment.beatId }, data: { exclusiveSold: true } })
         const closed = await tx.offer.updateManyAndReturn({
           where: {
             beatId: payment.beatId,
@@ -97,7 +151,9 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
         })
         closedByExclusive = closed.map(offer => offer.id)
       }
+      return true
     })
+    if (!claimed) return { handled: true, idempotent: true }
 
     // Prompt 15: emails go out after the transaction commits and never affect
     // the result (receipt + sale notice send once, even on redelivery)
@@ -109,34 +165,12 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
 
     // engagement: library addition, recorded server-side so it also covers
     // grants delivered through the webhook while the artist is away.
-    if (granted) {
-      void recordEngagementEvent(payment.artistId, payment.beatId, 'BUY').catch(err =>
-        console.warn('BUY event record failed', err)
-      )
-    }
+    void recordEngagementEvent(payment.artistId, payment.beatId, 'BUY').catch(err =>
+      console.warn('BUY event record failed', err)
+    )
     return { handled: true }
   } catch (error) {
-    if (error instanceof UnpurchaseableError) {
-      await prisma.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } })
-      const stripe = getStripe()
-      if (stripe && intentId) {
-        try {
-          // Prompt 17: a destination charge also reverses the producer's
-          // transfer and refunds the platform fee
-          await stripe.refunds.create(refundParams({ stripePaymentIntentId: intentId, producerId: payment.producerId }), {
-            idempotencyKey: `refund_${payment.id}`,
-          })
-          await prisma.payment.update({
-            where: { id: payment.id },
-            data: { status: 'REFUNDED', refundedAt: new Date() },
-          })
-        } catch (refundError) {
-          console.error('Refund failed:', refundError)
-          return { handled: true, refunded: false, reason: error.message }
-        }
-      }
-      return { handled: true, refunded: true, reason: error.message }
-    }
+    if (error instanceof UnpurchaseableError) return refundUnfulfilled(payment, intentId, error.message)
     throw error
   }
 }

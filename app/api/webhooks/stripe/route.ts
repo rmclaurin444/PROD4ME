@@ -35,6 +35,10 @@ export async function POST(request: Request) {
       const checkoutSession = event.data.object
       const result = await finalizeCheckoutSession(checkoutSession)
       if (!result.handled) console.warn('checkout.session.completed ignored:', result)
+      // the buyer is still owed a refund: a non-2xx makes Stripe redeliver
+      if ('retry' in result && result.retry) {
+        return NextResponse.json({ error: 'Refund pending, retry' }, { status: 500 })
+      }
       break
     }
     case 'checkout.session.expired': {

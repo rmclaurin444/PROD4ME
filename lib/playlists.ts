@@ -33,7 +33,7 @@ export async function getProducerPlaylists(
     orderBy: { createdAt: 'desc' },
     include: {
       beats: {
-        where: includePrivate ? undefined : { visibility: 'PUBLIC' as const },
+        where: { removedAt: null, ...(includePrivate ? {} : { visibility: 'PUBLIC' as const }) },
         orderBy: [{ playlistPosition: 'asc' }, { createdAt: 'asc' }],
         include: {
           producer: { select: { name: true, stripeAccountId: true, payoutsStatus: true } },

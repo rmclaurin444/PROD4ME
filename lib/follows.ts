@@ -1,4 +1,5 @@
 import { prisma } from './prisma.ts'
+import { publicBeatWhere } from './beat-visibility.ts'
 import { avatarUrl, blockedEitherDirection } from './messaging.ts'
 import { rebuildUserVector } from './recommendations/vectors.ts'
 import { checkRateLimit } from './rate-limit.ts'
@@ -36,7 +37,7 @@ export async function followUser(followerId: string, followingId: string): Promi
   // recommendation signal: one FOLLOW_PRODUCER event on the producer's most
   // recent live beat (the event needs a beatId). No beat → no event.
   const latestBeat = await prisma.beat.findFirst({
-    where: { producerId: followingId, visibility: 'PUBLIC', exclusiveSold: false },
+    where: { producerId: followingId, ...publicBeatWhere, exclusiveSold: false },
     orderBy: { createdAt: 'desc' },
     select: { id: true },
   })

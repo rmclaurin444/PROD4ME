@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.ts'
 import { beatInclude, shapeBeat } from '../beats.ts'
+import { publicBeatSql, publicBeatWhere } from '../beat-visibility.ts'
 import type { ShapedBeat } from '../beats.ts'
 import {
   COLD_POPULARITY_WEIGHT,
@@ -61,8 +62,8 @@ function decodeCursor(cursor: string | null | undefined): string[] {
  *  delivered in this session (cursor). */
 function exclusionsWhere(userId: string, excludedIds: string[], since: Date) {
   return {
+    ...publicBeatWhere,
     producerId: { not: userId },
-    visibility: 'PUBLIC' as const,
     exclusiveSold: false,
     id: { notIn: excludedIds },
     events: {
@@ -132,7 +133,7 @@ async function similarityToVector(
     SELECT b.id, 1 - (b."tagVector" <=> ${vector}::vector) AS sim
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
-      AND b."visibility" = 'PUBLIC'
+      AND ${publicBeatSql}
       AND b.id IN (${sqlIdList(ids)})`
   const map = new Map<string, number>()
   for (const row of rows) {
@@ -202,7 +203,7 @@ async function fetchBeatRows(ids: string[]) {
   const rows = await prisma.beat.findMany({
     where: {
       id: { in: ids },
-      visibility: 'PUBLIC',
+      ...publicBeatWhere,
     },
     include: beatInclude,
   })
@@ -264,7 +265,7 @@ async function exploreBeats(
     SELECT b.id, b."producerId" AS "producerId"
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
-      AND b."visibility" = 'PUBLIC'
+      AND ${publicBeatSql}
       AND b."producerId" <> ${userId}
       AND NOT b."exclusiveSold"
       AND b.id NOT IN (
@@ -343,8 +344,8 @@ export async function getFollowingPage(
 
   const rows = await prisma.beat.findMany({
     where: {
+      ...publicBeatWhere,
       producerId: { in: followedIds },
-      visibility: 'PUBLIC',
       exclusiveSold: false,
       ...(keyset
         ? {
@@ -462,7 +463,7 @@ export async function getFeedPage(
         SELECT b.id, 1 - (b."tagVector" <=> u."tasteVector") AS sim
         FROM "Beat" b CROSS JOIN "User" u
         WHERE u.id = ${userId} AND u."tasteVector" IS NOT NULL
-          AND b."visibility" = 'PUBLIC'
+          AND ${publicBeatSql}
           AND b.id IN (${sqlIdList(ids)})`
       const simMap = new Map(simRows.map(row => [row.id, Number(row.sim)]))
 
@@ -674,8 +675,8 @@ export async function getFeedPage(
  *  explicitly marked NOT_INTERESTED. */
 function fallbackWhere(userId: string, excludedIds: string[]) {
   return {
+    ...publicBeatWhere,
     producerId: { not: userId },
-    visibility: 'PUBLIC' as const,
     exclusiveSold: false,
     id: { notIn: excludedIds },
     events: { none: { userId, type: 'NOT_INTERESTED' as const } },

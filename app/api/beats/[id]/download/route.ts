@@ -25,16 +25,16 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   const { id } = await ctx.params
   const beat = await prisma.beat.findUnique({
     where: { id },
-    select: { audioKey: true, title: true, price: true, producerId: true, visibility: true },
+    select: { audioKey: true, title: true, price: true, producerId: true, visibility: true, removedAt: true, producer: { select: { suspendedAt: true } } },
   })
   if (!beat) {
     return NextResponse.json({ error: 'Beat not found' }, { status: 404 })
   }
 
   const isProducer = beat.producerId === userId
-  // Private beats cannot be downloaded just because they are free; existing
+  // Private or removed beats cannot be downloaded just because they are free; existing
   // license holders and the producer keep access.
-  const isFree = beat.price === 0 && (beat.visibility === 'PUBLIC' || isProducer)
+  const isFree = beat.price === 0 && ((beat.visibility === 'PUBLIC' && !beat.removedAt && !beat.producer.suspendedAt) || isProducer)
   let hasLicense = false
   if (!isProducer && !isFree) {
     const license = await prisma.license.findFirst({

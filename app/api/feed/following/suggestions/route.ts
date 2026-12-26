@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { avatarUrl } from '@/lib/messaging'
 import { publicUrl, BUCKET_ARTWORK } from '@/lib/storage'
 
@@ -36,7 +37,7 @@ export async function GET() {
     if (ids.length === 0) return []
 
     const producers = await prisma.user.findMany({
-      where: { id: { in: ids }, role: 'PRODUCER' },
+      where: { id: { in: ids }, role: 'PRODUCER', suspendedAt: null },
       select: { id: true, name: true, username: true, avatar: true },
     })
     const byId = new Map(producers.map(p => [p.id, p]))
@@ -52,7 +53,7 @@ export async function GET() {
       const producer = byId.get(id)
       if (!producer) continue
       const latestBeat = await prisma.beat.findFirst({
-        where: { producerId: id, visibility: 'PUBLIC' },
+        where: { producerId: id, ...publicBeatWhere },
         orderBy: { createdAt: 'desc' },
         select: {
           artKey: true,

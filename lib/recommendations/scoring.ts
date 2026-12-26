@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.ts'
+import { publicBeatSql, publicBeatWhere } from '../beat-visibility.ts'
 import { CANDIDATE_LIMIT, DECAY_HALF_LIFE_DAYS, EVENT_WINDOW_DAYS, EVENT_WEIGHTS, FOLLOW_BONUS, PRODUCER_AFFINITY_MAX, PRODUCER_AFFINITY_MIN, RECENCY_ZERO_DAYS, SCORE_WEIGHTS, SEEN_EXCLUSION_DAYS, type EventTypeName } from './constants.ts'
 
 export type Candidate = { beatId: string; similarity: number }
@@ -96,7 +97,7 @@ export async function getCandidates(
            1 - (b."tagVector" <=> ${taste}::vector) AS sim
     FROM "Beat" b
     WHERE b."tagVector" IS NOT NULL
-      AND b."visibility" = 'PUBLIC'
+      AND ${publicBeatSql}
       AND b."producerId" <> ${userId}
       AND NOT b."exclusiveSold"
       AND b.id NOT IN (
@@ -237,7 +238,7 @@ export async function rankCandidates(
   if (candidates.length === 0) return []
 
   const beats = await prisma.beat.findMany({
-    where: { id: { in: candidates.map(candidate => candidate.beatId) }, visibility: 'PUBLIC' },
+    where: { id: { in: candidates.map(candidate => candidate.beatId) }, ...publicBeatWhere },
     select: {
       id: true,
       title: true,

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { ALL_EVENT_TYPES, type EventTypeName } from '@/lib/recommendations/constants'
 import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
 
@@ -94,12 +95,12 @@ export async function POST(request: Request) {
     if (Object.keys(safe).length > 0) metadata = safe
   }
 
-  const beat = await prisma.beat.findUnique({
-    where: { id: beatId },
-    select: { id: true, producerId: true, visibility: true },
+  const beat = await prisma.beat.findFirst({
+    where: { id: beatId, ...publicBeatWhere },
+    select: { id: true, producerId: true },
   })
 
-  if (!beat || beat.visibility === 'PRIVATE') {
+  if (!beat) {
     return NextResponse.json({ error: 'Beat not found' }, { status: 400 })
   }
 

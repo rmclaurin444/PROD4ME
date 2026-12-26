@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { requireVerifiedUserStrict } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { recordEngagementEvent } from '@/lib/recommendations/record.ts'
 import { afterResponse } from '@/lib/emails/after'
 import { sendFreeClaimEmail } from '@/lib/emails/send'
@@ -24,8 +25,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'beatId is required' }, { status: 400 })
   }
 
-  const beat = await prisma.beat.findUnique({ where: { id: body.beatId } })
-  if (!beat || beat.visibility === 'PRIVATE') {
+  const beat = await prisma.beat.findFirst({ where: { id: body.beatId, ...publicBeatWhere } })
+  if (!beat) {
     return NextResponse.json({ error: 'Beat not found' }, { status: 404 })
   }
   if (beat.producerId === session.user.id) {

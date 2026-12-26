@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 import { blockedEitherDirection, getParticipant, sendRateLimited } from '@/lib/messaging'
 import { publicUrl, BUCKET_ARTWORK } from '@/lib/storage'
 import { MESSAGE_MAX_CHARS, MESSAGES_PER_PAGE } from '@/lib/messaging/constants'
@@ -158,13 +159,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     return bad('You are sending messages too quickly. Try again in a moment.', 429)
   }
 
-  let beat: { id: string; visibility: string } | null = null
+  let beat: { id: string } | null = null
   if (beatId) {
-    beat = await prisma.beat.findUnique({
-      where: { id: beatId },
-      select: { id: true, visibility: true },
+    beat = await prisma.beat.findFirst({
+      where: { id: beatId, ...publicBeatWhere },
+      select: { id: true },
     })
-    if (!beat || beat.visibility === 'PRIVATE') return bad('Beat not found', 404)
+    if (!beat) return bad('Beat not found', 404)
   }
 
   const otherParticipant = await prisma.conversationParticipant.findFirst({

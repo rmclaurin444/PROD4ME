@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { publicBeatWhere } from '@/lib/beat-visibility'
 
 /**
  * GET /api/feed/following/has-new — whether any followed producer posted a
@@ -28,7 +29,7 @@ export async function GET() {
   const newer = await prisma.beat.count({
     where: {
       producerId: { in: followed.map(row => row.followingId) },
-      visibility: 'PUBLIC',
+      ...publicBeatWhere,
       ...(seenAt ? { createdAt: { gt: seenAt } } : {}),
     },
   })

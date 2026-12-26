@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Flame, LifeBuoy, Mic2, Trophy, Zap } from 'lucide-react'
+import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
 import { Feed, FeedChrome } from '@/components/app/feed'
 import { FeedScroller } from '@/components/app/feed-scroller'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
-import { FeedbackButton } from '@/components/app/feedback'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import type { ShapedBeat } from '@/lib/beats'
 
@@ -190,13 +189,11 @@ export function GuestExplore({
           </div>
           <Link
             href="/support"
-            aria-label="Get support"
-            title="Support"
-            className="grid size-9 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            aria-label="Support"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-border px-2 text-xs font-bold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
           >
-            <LifeBuoy size={16} />
+            Support
           </Link>
-          <FeedbackButton className="hidden rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground sm:inline-flex" />
           {signedIn ? (
             <Link
               href="/"

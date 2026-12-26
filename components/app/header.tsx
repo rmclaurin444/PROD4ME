@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { LifeBuoy, Search, Settings } from 'lucide-react'
+import { Search, Settings } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { searchUsers, type SearchedUser } from '@/components/app/messages/user-search'
@@ -148,11 +148,10 @@ export function Header({
         <ThemeToggleCompact />
         <Link
           href="/support"
-          aria-label="Get support"
-          title="Support"
-          className="grid size-9 place-items-center rounded-full border border-white/15 bg-black/30 text-white backdrop-blur transition hover:bg-black/50"
+          aria-label="Support"
+          className="inline-flex min-h-9 items-center rounded-full border border-white/15 bg-black/30 px-3 text-xs font-black text-white backdrop-blur transition hover:bg-black/50"
         >
-          <LifeBuoy size={16} />
+          Support
         </Link>
         <button
           onClick={onOpenSettings}

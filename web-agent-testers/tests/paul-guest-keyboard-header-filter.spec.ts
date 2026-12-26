@@ -42,7 +42,7 @@ test("paul: Reach and finish the main action with the keyboard alone, noting whe
   await test.step("s5", async () => {
     await page.keyboard.press("Tab");
   });
-  await test.step("s6: Next header link after Feedback should be Log in", async () => {
+  await test.step("s6: Next header link after Support should be Log in", async () => {
     await page.keyboard.press("Tab");
     // Known bug s6-focused-1: this check was false when the path was recorded.
     await knownBug("s6-focused-1", async () => {

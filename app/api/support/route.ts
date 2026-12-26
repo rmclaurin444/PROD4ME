@@ -21,8 +21,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * POST /api/support — the support-page contact form. Works for GUESTS (no
  * session) and logged-in users alike.
  *
- * Mirrors /api/feedback: a honeypot "website" field (filled → silent fake
- * 200), a per-user/IP hourly rate limit, and the row is stored BEFORE the
+ * Uses a honeypot "website" field (filled → silent fake 200), a
+ * per-user/IP hourly rate limit, and the row is stored BEFORE the
  * notification email so a failed send never loses the message. The request
  * is recorded as a Feedback row with source "SUPPORT"; the sender's name
  * goes in `fromAddress` and `topic` is stored separately for triage/search.

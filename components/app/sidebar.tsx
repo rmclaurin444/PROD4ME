@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { Zap, LifeBuoy, ShieldCheck, AudioLines } from 'lucide-react'
+import { Zap, ShieldCheck, AudioLines } from 'lucide-react'
 import { getNav, type View } from '@/components/app/nav'
 import { ThemeToggle } from '@/components/app/theme-toggle'
-import { FeedbackButton } from '@/components/app/feedback'
 
 export function Sidebar({
   view,
@@ -74,7 +73,6 @@ export function Sidebar({
           href="/support"
           className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-muted-foreground hover:bg-surface-2"
         >
-          <LifeBuoy size={19} />
           Support
         </Link>
         {isStaff && (
@@ -96,7 +94,6 @@ export function Sidebar({
         <div className="mt-3">
           <ThemeToggle />
         </div>
-        <FeedbackButton className="mt-3 w-full rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold text-left hover:bg-brand hover:text-brand-foreground" />
         <button
           onClick={onSignOut}
           className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-surface-2 px-3 py-2 text-xs font-bold"

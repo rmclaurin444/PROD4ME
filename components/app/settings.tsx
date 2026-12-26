@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, KeyRound, LifeBuoy, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
+import { Check, KeyRound, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { signOut } from 'next-auth/react'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
@@ -343,9 +343,8 @@ export function SettingsView({
         </Link>
         <Link
           href="/support"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
+          className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
         >
-          <LifeBuoy size={14} />
           Support
         </Link>
         {isStaff && (

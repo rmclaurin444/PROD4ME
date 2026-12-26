@@ -364,7 +364,7 @@ function SearchPanel({ role, initialUserId }: { role: StaffRole; initialUserId?:
             )}
             {results.feedback.length > 0 && (
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Support & feedback</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Support requests</h3>
                 <div className="mt-2 grid gap-2">
                   {results.feedback.map(row => (
                     <button
@@ -647,7 +647,7 @@ function UserDetailPanel({ userId, role, onClose }: { userId: string; role: Staf
               ))}
             </ListCard>
 
-            <ListCard title={`Support & feedback (${detail.feedback.length})`}>
+            <ListCard title={`Support requests (${detail.feedback.length})`}>
               {detail.feedback.length === 0 && <Empty />}
               {detail.feedback.map(row => (
                 <div key={row.id} className="rounded-xl border border-border p-3 text-xs">

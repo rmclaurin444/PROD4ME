@@ -125,9 +125,6 @@ export function BulkUploadView() {
   // Prompt 19: live fee + minimum paid price for the earnings previews
   const fees = useProducerFees()
 
-  const rowArtworkInputRef = useRef<HTMLInputElement>(null)
-  const rowArtworkTargetRef = useRef<string | null>(null)
-
   useEffect(() => {
     let cancelled = false
     fetch('/api/playlists/options')
@@ -392,19 +389,17 @@ export function BulkUploadView() {
     )
   }
 
-  const pickRowArtwork = (rowId: string) => {
-    rowArtworkTargetRef.current = rowId
-    rowArtworkInputRef.current?.click()
-  }
-
-  const handleRowArtwork = (file: File) => {
-    const rowId = rowArtworkTargetRef.current
-    if (!rowId) return
+  const handleRowArtwork = (rowId: string, file: File) => {
     if (file.size > ARTWORK_MAX) {
       updateRow(rowId, { error: 'Artwork is larger than 20MB' })
       return
     }
-    updateRow(rowId, { artworkFile: file, artworkPreview: URL.createObjectURL(file), artworkPreset: null })
+    updateRow(rowId, {
+      artworkFile: file,
+      artworkPreview: URL.createObjectURL(file),
+      artworkPreset: null,
+      error: null,
+    })
   }
 
   const setRowArtworkPreset = (rowId: string, presetId: string) => {
@@ -891,34 +886,49 @@ export function BulkUploadView() {
                       {index + 1}
                     </span>
 
-                    {/* artwork chip */}
-                    <button
-                      onClick={() => pickRowArtwork(row.id)}
-                      disabled={busy || row.status === 'done'}
-                      aria-label={
-                        hasOwnArtwork
-                          ? `Change artwork for ${row.title}`
-                          : `Add artwork for ${row.title}`
-                      }
+                    {/* artwork chip — each row owns its file input */}
+                    <label
                       title={
                         hasOwnArtwork
                           ? 'Change this beat\'s own artwork'
                           : 'Add artwork for this beat (optional — otherwise it inherits the playlist artwork)'
                       }
-                      className="size-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2"
+                      className={`relative size-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2 focus-within:ring-2 focus-within:ring-brand ${
+                        busy || row.status === 'done' ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                      }`}
                     >
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,.mov"
+                        aria-label={
+                          hasOwnArtwork
+                            ? `Change artwork for ${row.title}`
+                            : `Add artwork for ${row.title}`
+                        }
+                        className="absolute inset-0 z-[1] size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                        disabled={busy || row.status === 'done'}
+                        onChange={e => {
+                          const picked = e.target.files?.[0]
+                          if (picked) handleRowArtwork(row.id, picked)
+                          e.target.value = ''
+                        }}
+                      />
                       {row.artworkPreview ? (
-                        <img src={row.artworkPreview} alt="" className="size-full object-cover" />
+                        <img
+                          src={row.artworkPreview}
+                          alt=""
+                          className="pointer-events-none size-full object-cover"
+                        />
                       ) : row.artworkPreset ? (
-                        <span className="grid size-full place-items-center text-[9px] font-black text-brand">
+                        <span className="pointer-events-none grid size-full place-items-center text-[9px] font-black text-brand">
                           {row.artworkPreset.slice(0, 4)}
                         </span>
                       ) : (
-                        <span className="grid size-full place-items-center text-[8px] font-bold text-muted-foreground">
+                        <span className="pointer-events-none grid size-full place-items-center text-[8px] font-bold text-muted-foreground">
                           Add
                         </span>
                       )}
-                    </button>
+                    </label>
 
                     <input
                       value={row.title}
@@ -1241,19 +1251,6 @@ export function BulkUploadView() {
           </div>
         </div>
       )}
-
-      {/* hidden input for per-row artwork */}
-      <input
-        ref={rowArtworkInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,.mov"
-        className="hidden"
-        onChange={e => {
-          const picked = e.target.files?.[0]
-          if (picked) handleRowArtwork(picked)
-          e.target.value = ''
-        }}
-      />
     </div>
   )
 }

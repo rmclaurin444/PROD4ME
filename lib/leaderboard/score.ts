@@ -198,17 +198,26 @@ export async function scoreWeek(
       SELECT (SELECT "producerId" FROM "Beat" WHERE "id" = l."beatId") AS "producerId", l."artistId"
       FROM week_licenses wl
       JOIN "License" l ON l."beatId" = wl.beat_id
+    ),
+    all_listeners AS (
+      SELECT "producerId", COUNT(DISTINCT user_id)::int AS n
+      FROM (
+        SELECT b."producerId" AS "producerId", e.user_id
+        FROM eligible e JOIN "Beat" b ON b.id = e.beat_id
+        UNION
+        SELECT ll."producerId", ll."artistId" AS user_id
+        FROM license_listeners ll
+      ) unioned
+      GROUP BY "producerId"
     )
     SELECT pa."producerId", pa.score, pa.streams, pa.likes, pa.saves, pa.comments, pa.shares, pa.purchases, pa."createdAt",
-      (SELECT COUNT(DISTINCT user_id)::int FROM (
-        SELECT e.user_id FROM eligible e JOIN "Beat" b ON b.id = e.beat_id WHERE b."producerId" = pa."producerId"
-        UNION
-        SELECT ll."artistId" FROM license_listeners ll WHERE ll."producerId" = pa."producerId"
-      ) t) AS listeners
+      COALESCE(al.n, 0)::int AS listeners
     FROM producer_agg pa
+    LEFT JOIN all_listeners al ON al."producerId" = pa."producerId"
+    LEFT JOIN producer_listeners pl ON pl."producerId" = pa."producerId"
     WHERE pa.score > 0
     ORDER BY pa.score DESC,
-             (SELECT COALESCE(MAX(n), 0) FROM producer_listeners pl WHERE pl."producerId" = pa."producerId") DESC,
+             COALESCE(pl.n, 0) DESC,
              pa."createdAt" ASC`
 
   const [beatRows, producerRows] = await prisma.$transaction([

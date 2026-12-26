@@ -10,6 +10,7 @@ export const QUEUE_NAMES = {
   email: 'email',
   refundRetry: 'refund-retry',
   beatStatsRefresh: 'beat-stats-refresh',
+  leaderboardRefresh: 'leaderboard-refresh',
 } as const
 
 export const REFUND_RETRY_LIMIT = 8
@@ -96,6 +97,16 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     },
     {
       name: QUEUE_NAMES.beatStatsRefresh,
+      options: {
+        policy: 'exclusive' as const,
+        retryLimit: 2,
+        retryDelay: 60,
+        expireInSeconds: 900,
+        deleteAfterSeconds: 3600,
+      },
+    },
+    {
+      name: QUEUE_NAMES.leaderboardRefresh,
       options: {
         policy: 'exclusive' as const,
         retryLimit: 2,

@@ -11,9 +11,11 @@ import { createBoss, ensureQueues, QUEUE_NAMES } from '../lib/jobs/queue.ts'
 import {
   handleBeatStatsRefresh,
   handleEmailJob,
+  handleLeaderboardRefresh,
   handleRefundRetry,
   handleTasteRebuild,
 } from '../lib/jobs/handlers.ts'
+import { hasCurrentWeekLeaderboard } from '../lib/leaderboard/live.ts'
 import { isBeatStatsReady } from '../lib/recommendations/stats.ts'
 import { prisma } from '../lib/prisma.ts'
 
@@ -34,11 +36,18 @@ async function main() {
   await boss.work(QUEUE_NAMES.beatStatsRefresh, async () => {
     await handleBeatStatsRefresh()
   })
+  await boss.work(QUEUE_NAMES.leaderboardRefresh, async () => {
+    await handleLeaderboardRefresh()
+  })
 
-  // Refresh feed stats every 5 minutes.
+  // Refresh feed stats every 5 minutes and the live leaderboard every 10.
   await boss.schedule(QUEUE_NAMES.beatStatsRefresh, '*/5 * * * *')
+  await boss.schedule(QUEUE_NAMES.leaderboardRefresh, '*/10 * * * *')
   if (!(await isBeatStatsReady())) {
     await boss.send(QUEUE_NAMES.beatStatsRefresh, {})
+  }
+  if (!(await hasCurrentWeekLeaderboard())) {
+    await boss.send(QUEUE_NAMES.leaderboardRefresh, {})
   }
 
   console.log('PROD4ME worker started; queues:', Object.values(QUEUE_NAMES).join(', '))

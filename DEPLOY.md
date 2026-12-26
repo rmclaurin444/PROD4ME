@@ -219,12 +219,11 @@ Railway runs cron jobs as **separate services** that start on a schedule (in UTC
 |---|---|
 | `GET /api/cron/expire-offers` | Marks overdue offers `EXPIRED` and deletes rate-limit rows older than 24h |
 | `GET /api/cron/leaderboard` | Saves last week's top 50 beats and producers (does nothing if already saved) |
-| `GET /api/cron/live-leaderboard` | Recomputes the current-week leaderboard into `LiveLeaderboardEntry` atomically for Explore and `/api/leaderboard` |
-| `GET /api/cron/alerts` | Checks database connection usage, pg-boss job backlog and failed refund jobs, posting alerts to `ALERT_WEBHOOK_URL` |
+| `GET /api/cron/alerts` | Checks database connection usage and pg-boss job backlog, posting alerts to `ALERT_WEBHOOK_URL` |
 
 Overdue offers are treated as expired at read time (`offerExpired` in `lib/offers.ts`), and checkout still expires them opportunistically. The hourly job is the writing backstop, not the only check.
 
-Create four services. For each one:
+Create three services. For each one:
 
 1. **+ Create → Docker Image**, enter `curlimages/curl`. There's no repo and no build.
 2. Rename it (see the names below).
@@ -242,10 +241,6 @@ Create four services. For each one:
      ```
      sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/leaderboard"'
      ```
-   - `cron-live-leaderboard`:
-     ```
-     sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/live-leaderboard"'
-     ```
    - `cron-alerts`:
      ```
      sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/alerts"'
@@ -253,7 +248,6 @@ Create four services. For each one:
 5. **Settings → Cron Schedule**:
    - `cron-expire-offers`: `0 * * * *` (every hour, on the hour)
    - `cron-leaderboard`: `5 5 * * 1` (Mondays 05:05 UTC, which is 00:05 Eastern in winter and 01:05 in summer, after the Monday–Sunday week has ended either way)
-   - `cron-live-leaderboard`: `*/10 * * * *` (every 10 minutes)
    - `cron-alerts`: `*/5 * * * *` (every 5 minutes)
 
 `curl -f` exits with an error on any non-2xx response, so failed runs show up as failed in the service's cron history. Each run's output (e.g. `{"expired":0,"rateLimitsDeleted":12}`) is in its logs.
@@ -273,7 +267,9 @@ The app writes jobs to the Postgres-backed `pg-boss` schema (`lib/jobs/queue.ts`
 a **separate Railway worker service** consumes them. Jobs: deduplicated taste
 vector rebuilds (at most once per user per 30 seconds), transactional emails
 (send-once guards stay in `lib/emails/send.ts`), failed-refund retries with
-backoff and alerting, and the feed `BeatStats` refresh every 5 minutes.
+backoff and alerting, the feed `BeatStats` refresh every 5 minutes, and the
+current-week live leaderboard refresh every 10 minutes (queued once at startup
+when the current week has no rows).
 
 1. **+ Create → GitHub Repo**, same repository as the web service.
 2. Name it `prod4me-worker`.

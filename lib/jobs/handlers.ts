@@ -11,6 +11,7 @@ import {
 import { retryRefundPayment } from '../finalize.ts'
 import { rebuildUserVector } from '../recommendations/vectors.ts'
 import { refreshBeatStats } from '../recommendations/stats.ts'
+import { refreshLiveLeaderboard } from '../leaderboard/live.ts'
 import { REFUND_RETRY_LIMIT, type EmailJob } from './queue.ts'
 
 export async function handleTasteRebuild(job: Job<{ userId: string }>): Promise<void> {
@@ -62,4 +63,8 @@ export async function handleRefundRetry(job: Job<{ paymentId: string }>): Promis
 
 export async function handleBeatStatsRefresh(): Promise<void> {
   await refreshBeatStats()
+}
+
+export async function handleLeaderboardRefresh(): Promise<void> {
+  await refreshLiveLeaderboard()
 }

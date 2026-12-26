@@ -65,6 +65,15 @@ export async function refreshLiveLeaderboard(
   }
 }
 
+export async function hasCurrentWeekLeaderboard(now: Date = new Date()): Promise<boolean> {
+  const weekStart = weekStartFor(now)
+  const row = await prisma.liveLeaderboardEntry.findFirst({
+    where: { weekStart },
+    select: { id: true },
+  })
+  return row !== null
+}
+
 export async function getLiveLeaderboard(
   weekStart: Date,
   kind: 'BEAT' | 'PRODUCER',

@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { getAppUrl } from './app-url.ts'
+import { MAX_IMPORT_SOURCE_BYTES } from './youtube/limits.ts'
 
 // ─── Cloudflare R2 — the only storage backend (S3-compatible) ─────────────────
 // SERVER-ONLY module: the S3 client holds the R2 credentials, so this file
@@ -99,7 +100,7 @@ interface UploadRule {
   producersOnly: boolean
 }
 
-export type UploadKind = 'audio' | 'artwork' | 'avatar' | 'banner'
+export type UploadKind = 'audio' | 'artwork' | 'avatar' | 'banner' | 'import-source'
 
 export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
   audio: {
@@ -129,6 +130,13 @@ export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
     mimes: ['image/jpeg', 'image/png', 'image/webp'],
     maxBytes: 5 * 1024 * 1024,
     producersOnly: false,
+  },
+  'import-source': {
+    get bucket() { return BUCKET_AUDIO },
+    prefix: 'imports',
+    mimes: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'video/mp4'],
+    maxBytes: MAX_IMPORT_SOURCE_BYTES,
+    producersOnly: true,
   },
 }
 
@@ -279,6 +287,30 @@ export async function listObjectEntries(
 
 export async function deleteObject(options: { bucket: string; key: string }) {
   return getClient().send(new DeleteObjectCommand({ Bucket: options.bucket, Key: options.key }))
+}
+
+/** HeadObject metadata — used to check a staged upload's size/type. */
+export async function headObject(
+  bucket: string,
+  key: string,
+): Promise<{ size: number; contentType: string } | null> {
+  try {
+    const res = await getClient().send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+    return {
+      size: res.ContentLength ?? 0,
+      contentType: res.ContentType ?? '',
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Download a private object into memory (worker fallback extraction). */
+export async function getObjectBuffer(bucket: string, key: string): Promise<Buffer> {
+  const res = await getClient().send(new GetObjectCommand({ Bucket: bucket, Key: key }))
+  if (!res.Body) throw new Error('Object body is empty')
+  const bytes = await res.Body.transformToByteArray()
+  return Buffer.from(bytes)
 }
 
 /** HeadObject — used to verify an uploaded object exists before saving its key. */

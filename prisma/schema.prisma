@@ -79,6 +79,15 @@ enum TagType {
   STYLE
 }
 
+enum YouTubeImportStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FALLBACK_REQUIRED
+  FAILED
+  EXPIRED
+}
+
 enum EngagementEventType {
   PLAY_50
   PLAY_COMPLETE
@@ -162,6 +171,7 @@ model User {
   payouts   Payout[]
   comments  Comment[]
   feedback  Feedback[]
+  youtubeImports YouTubeImport[]
 
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_name_trgm_idx")
   @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
@@ -195,6 +205,8 @@ model Beat {
 
   exclusivePriceCents Int?  @map("exclusivePriceCents")
   exclusiveSold       Boolean @default(false) @map("exclusiveSold")
+  youtubeVideoId      String?
+  youtubeImport       YouTubeImport?
   playlistId          String?
   playlist            Playlist? @relation(fields: [playlistId], references: [id], onDelete: SetNull)
   playlistPosition    Int?
@@ -216,6 +228,7 @@ model Beat {
   @@index([producerId])
   @@index([createdAt])
   @@index([playlistId])
+  @@index([producerId, youtubeVideoId])
 }
 
 /// Real comments on a beat, written from the comments modal. The
@@ -614,4 +627,35 @@ model AdminAction {
   @@index([targetUserId, createdAt])
   @@index([createdAt])
   @@index([action])
+}
+
+/// One YouTube video selected for import into the producer's upload form.
+/// Files are staged in R2 under the producer's keys and removed after 24h if
+/// no published Beat references them. The access token is never stored here.
+model YouTubeImport {
+  id                String               @id @default(cuid())
+  producerId        String
+  producer          User                 @relation(fields: [producerId], references: [id], onDelete: Cascade)
+  youtubeVideoId    String
+  channelId         String?
+  title             String
+  thumbnailUrl      String?
+  status            YouTubeImportStatus  @default(QUEUED)
+  errorCode         String?
+  errorMessage      String?
+  audioKey          String?
+  artKey            String?
+  sourceKey         String?
+  peaks             Json?
+  durationSec       Int?
+  rightsConfirmedAt DateTime
+  expiresAt         DateTime
+  beatId            String?              @unique
+  beat              Beat?                @relation(fields: [beatId], references: [id], onDelete: SetNull)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([producerId, youtubeVideoId])
+  @@index([producerId, createdAt])
+  @@index([status, expiresAt])
 }

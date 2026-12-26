@@ -16,6 +16,8 @@ import {
   handleLeaderboardRefresh,
   handleRefundRetry,
   handleTasteRebuild,
+  handleYouTubeImport,
+  handleYouTubeImportCleanup,
 } from '../lib/jobs/handlers.ts'
 import { hasCurrentWeekLeaderboard } from '../lib/leaderboard/live.ts'
 import { isBeatStatsReady } from '../lib/recommendations/stats.ts'
@@ -46,6 +48,16 @@ async function main() {
   await boss.work(QUEUE_NAMES.leaderboardRefresh, async () => {
     await handleLeaderboardRefresh()
   })
+  await boss.work<{ importId: string }>(
+    QUEUE_NAMES.youtubeImport,
+    { localConcurrency: 2, batchSize: 1 },
+    async jobs => {
+      for (const job of jobs) await handleYouTubeImport(job)
+    },
+  )
+  await boss.work(QUEUE_NAMES.youtubeImportCleanup, async () => {
+    await handleYouTubeImportCleanup()
+  })
   await boss.work(QUEUE_NAMES.deadLetter, { includeMetadata: true }, async jobs => {
     for (const job of jobs) await handleDeadLetterJob(job)
   })
@@ -53,6 +65,8 @@ async function main() {
   // Refresh feed stats every 5 minutes and the live leaderboard every 10.
   await boss.schedule(QUEUE_NAMES.beatStatsRefresh, '*/5 * * * *')
   await boss.schedule(QUEUE_NAMES.leaderboardRefresh, '*/10 * * * *')
+  // Delete unpublished YouTube import files after 24 hours.
+  await boss.schedule(QUEUE_NAMES.youtubeImportCleanup, '0 * * * *')
   if (!(await isBeatStatsReady())) {
     await boss.send(QUEUE_NAMES.beatStatsRefresh, {})
   }

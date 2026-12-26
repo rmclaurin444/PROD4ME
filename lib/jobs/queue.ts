@@ -11,6 +11,8 @@ export const QUEUE_NAMES = {
   refundRetry: 'refund-retry',
   beatStatsRefresh: 'beat-stats-refresh',
   leaderboardRefresh: 'leaderboard-refresh',
+  youtubeImport: 'youtube-import',
+  youtubeImportCleanup: 'youtube-import-cleanup',
   deadLetter: 'dead-letter',
 } as const
 
@@ -129,6 +131,26 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
         deleteAfterSeconds: 3600,
       },
     },
+    {
+      name: QUEUE_NAMES.youtubeImport,
+      options: {
+        policy: 'standard' as const,
+        retryLimit: 1,
+        retryDelay: 60,
+        expireInSeconds: 1200,
+        deleteAfterSeconds: 86400,
+      },
+    },
+    {
+      name: QUEUE_NAMES.youtubeImportCleanup,
+      options: {
+        policy: 'exclusive' as const,
+        retryLimit: 2,
+        retryDelay: 60,
+        expireInSeconds: 600,
+        deleteAfterSeconds: 3600,
+      },
+    },
   ]
   for (const definition of definitions) {
     await boss.createQueue(definition.name, definition.options)
@@ -204,6 +226,21 @@ export async function enqueueRefundRetry(paymentId: string): Promise<void> {
       retryDelayMax: 3600,
       expireInSeconds: 120,
       deleteAfterSeconds: 604800,
+    },
+  )
+}
+
+/** One background import job per selected video. Payload is only the row id. */
+export async function enqueueYouTubeImport(importId: string): Promise<void> {
+  const boss = await getProducerBoss()
+  await boss.send(
+    QUEUE_NAMES.youtubeImport,
+    { importId },
+    {
+      retryLimit: 1,
+      retryDelay: 60,
+      expireInSeconds: 1200,
+      deleteAfterSeconds: 86400,
     },
   )
 }

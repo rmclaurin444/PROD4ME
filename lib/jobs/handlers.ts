@@ -12,6 +12,8 @@ import { retryRefundPayment } from '../finalize.ts'
 import { rebuildUserVector } from '../recommendations/vectors.ts'
 import { refreshBeatStats } from '../recommendations/stats.ts'
 import { refreshLiveLeaderboard } from '../leaderboard/live.ts'
+import { processYouTubeImport } from '../youtube/processor.ts'
+import { cleanupExpiredYouTubeImports } from '../youtube/cleanup.ts'
 import { QUEUE_NAMES, type EmailJob } from './queue.ts'
 
 export async function handleTasteRebuild(job: Job<{ userId: string }>): Promise<void> {
@@ -74,4 +76,12 @@ export async function handleBeatStatsRefresh(): Promise<void> {
 
 export async function handleLeaderboardRefresh(): Promise<void> {
   await refreshLiveLeaderboard()
+}
+
+export async function handleYouTubeImport(job: Job<{ importId: string }>): Promise<void> {
+  await processYouTubeImport(job.data.importId)
+}
+
+export async function handleYouTubeImportCleanup(): Promise<void> {
+  await cleanupExpiredYouTubeImports()
 }

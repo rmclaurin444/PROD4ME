@@ -10,6 +10,11 @@ import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
+import {
+  PlaylistFullError,
+  PlaylistNotFoundError,
+  reservePlaylistSlotForNewBeat,
+} from '@/lib/playlists'
 
 function slugify(value: string) {
   return value
@@ -86,7 +91,6 @@ export async function POST(request: Request) {
     peaks?: number[]
     durationSec?: number | null
     playlistId?: string | null
-    playlistPosition?: number | null
     visibility?: string
   }
 
@@ -107,23 +111,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Title is required' }, { status: 400 })
   }
 
-  // Optional playlist assignment: the playlist must belong to this producer.
-  // (Bulk upload flow — the playlist is created before its beats.)
+  // Optional playlist assignment: the playlist must belong to this producer,
+  // have room under the cap, and the beat appends to its tail server-side.
   let playlistId: string | null = null
-  let playlistPosition: number | null = null
-  if (body.playlistId) {
-    const playlist = await prisma.playlist.findUnique({
-      where: { id: body.playlistId },
-      select: { id: true, producerId: true },
-    })
-    if (!playlist || playlist.producerId !== session.user.id) {
+  if (body.playlistId !== undefined && body.playlistId !== null && body.playlistId !== '') {
+    if (typeof body.playlistId !== 'string') {
       return NextResponse.json({ error: 'Playlist not found' }, { status: 400 })
     }
-    playlistId = playlist.id
-    playlistPosition =
-      typeof body.playlistPosition === 'number' && Number.isFinite(body.playlistPosition)
-        ? Math.floor(body.playlistPosition)
-        : null
+    playlistId = body.playlistId
   }
 
   if (!audioKey) {
@@ -222,32 +217,38 @@ export async function POST(request: Request) {
   )
 
   try {
-    const beat = await prisma.beat.create({
-      data: {
-        title: title.trim(),
-        bpm: typeof bpm === 'number' ? bpm : null,
-        musicalKey: musicalKey?.trim() || null,
-        price,
-        exclusivePriceCents,
-        audioKey,
-        artKey: artKey ?? null,
-        artUrl: null,
-        artPreset: artPreset ?? null,
-        visibility,
-        peaks: isValidPeaks(peaks) ? peaks : Prisma.JsonNull,
-        durationSec: typeof durationSec === 'number' ? durationSec : null,
-        playlistId,
-        playlistPosition,
-        producerId: session.user.id,
-        tags: {
-          connect: existingTags.map(tag => ({ id: tag.id })),
-          create: tagsToCreate.map(tag => ({
-            name: tag.name,
-            slug: tag.slug,
-          })),
+    const beat = await prisma.$transaction(async tx => {
+      let playlistPosition: number | null = null
+      if (playlistId) {
+        playlistPosition = await reservePlaylistSlotForNewBeat(tx, playlistId, session.user.id)
+      }
+      return tx.beat.create({
+        data: {
+          title: title.trim(),
+          bpm: typeof bpm === 'number' ? bpm : null,
+          musicalKey: musicalKey?.trim() || null,
+          price,
+          exclusivePriceCents,
+          audioKey,
+          artKey: artKey ?? null,
+          artUrl: null,
+          artPreset: artPreset ?? null,
+          visibility,
+          peaks: isValidPeaks(peaks) ? peaks : Prisma.JsonNull,
+          durationSec: typeof durationSec === 'number' ? durationSec : null,
+          playlistId,
+          playlistPosition,
+          producerId: session.user.id,
+          tags: {
+            connect: existingTags.map(tag => ({ id: tag.id })),
+            create: tagsToCreate.map(tag => ({
+              name: tag.name,
+              slug: tag.slug,
+            })),
+          },
         },
-      },
-      include: beatInclude,
+        include: beatInclude,
+      })
     })
 
     const createdTags = await prisma.tag.findMany({
@@ -273,6 +274,12 @@ export async function POST(request: Request) {
       { status: 201 }
     )
   } catch (error) {
+    if (error instanceof PlaylistFullError) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
+    if (error instanceof PlaylistNotFoundError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error('Beat create error:', error)
     return NextResponse.json({ error: 'Could not save beat' }, { status: 500 })
   }

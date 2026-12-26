@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
@@ -11,9 +11,17 @@ import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { TagInput } from '@/components/app/tag-input'
 import { computePeaks, readAudioDuration, uploadWithProgress } from '@/lib/upload-client'
+import { MAX_BEATS_PER_PLAYLIST } from '@/lib/playlist-limits'
 
 const AUDIO_MAX = 250 * 1024 * 1024
 const ARTWORK_MAX = 20 * 1024 * 1024
+
+type PlaylistOption = {
+  id: string
+  title: string
+  beatCount: number
+  isFull: boolean
+}
 
 async function presignUpload(kind: 'audio' | 'artwork', file: File) {
   const res = await fetch('/api/uploads/sign', {
@@ -46,6 +54,16 @@ export function BeatEditor({
   )
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(beat.visibility ?? 'PUBLIC')
 
+  const [playlistOptions, setPlaylistOptions] = useState<PlaylistOption[]>([])
+  const [playlistOptionsLoading, setPlaylistOptionsLoading] = useState(true)
+  const [playlistOptionsError, setPlaylistOptionsError] = useState('')
+  const [playlistChoice, setPlaylistChoice] = useState<string>(beat.playlistId ?? '')
+  const [newPlaylistTitle, setNewPlaylistTitle] = useState('')
+  const [newPlaylistDescription, setNewPlaylistDescription] = useState('')
+  const [newPlaylistArtFile, setNewPlaylistArtFile] = useState<File | null>(null)
+  const [newPlaylistArtPreview, setNewPlaylistArtPreview] = useState<string | null>(null)
+  const [newPlaylistArtPreset, setNewPlaylistArtPreset] = useState<string | null>('acid')
+
   // Artwork: keep (own or inherited), clear (inherit playlist/none), preset, or uploaded file.
   const ownArt = beat.artSource === 'beat'
   const inheritedArt = beat.artSource === 'playlist'
@@ -69,6 +87,25 @@ export function BeatEditor({
 
   const fees = useProducerFees()
   const sold = beat.exclusiveSold
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/playlists/options')
+      .then(async res => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? 'Could not load playlists')
+        if (!cancelled) setPlaylistOptions(data.playlists ?? [])
+      })
+      .catch(err => {
+        if (!cancelled) setPlaylistOptionsError(err instanceof Error ? err.message : 'Could not load playlists')
+      })
+      .finally(() => {
+        if (!cancelled) setPlaylistOptionsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const priceNum = Number(price)
   const priceError = (() => {
@@ -133,6 +170,17 @@ export function BeatEditor({
     setArtMode('clear')
   }
 
+  const handleNewPlaylistArtFile = (file: File) => {
+    setError('')
+    if (file.size > ARTWORK_MAX) {
+      setError('Playlist artwork is larger than 20MB')
+      return
+    }
+    setNewPlaylistArtFile(file)
+    setNewPlaylistArtPreview(URL.createObjectURL(file))
+    setNewPlaylistArtPreset(null)
+  }
+
   const artworkPreviewUrl =
     artMode === 'file'
       ? artPreview
@@ -152,6 +200,21 @@ export function BeatEditor({
       return
     }
     if (priceError || exclusiveError) return
+    if (playlistChoice === '__new__') {
+      const playlistTitle = newPlaylistTitle.trim()
+      if (!playlistTitle) {
+        setError('Playlist title is required')
+        return
+      }
+      if (playlistTitle.length > 80) {
+        setError('Playlist title is too long (max 80 characters)')
+        return
+      }
+      if (newPlaylistDescription.trim().length > 280) {
+        setError('Description is too long (max 280 characters)')
+        return
+      }
+    }
 
     setBusy(true)
     try {
@@ -194,6 +257,26 @@ export function BeatEditor({
         payload.audioKey = audioKey
         payload.durationSec = audioDuration
         payload.peaks = audioPeaks
+      }
+
+      if (playlistChoice === '__new__') {
+        let playlistArtKey: string | null = null
+        if (newPlaylistArtFile) {
+          const { uploadUrl, key } = await presignUpload('artwork', newPlaylistArtFile)
+          await uploadWithProgress(uploadUrl, newPlaylistArtFile, () => {})
+          playlistArtKey = key
+        }
+        payload.newPlaylist = {
+          title: newPlaylistTitle.trim(),
+          description: newPlaylistDescription.trim() || null,
+          artKey: playlistArtKey,
+          artPreset: playlistArtKey ? null : newPlaylistArtPreset,
+        }
+      } else {
+        const nextPlaylistId = playlistChoice || null
+        if (nextPlaylistId !== (beat.playlistId ?? null)) {
+          payload.playlistId = nextPlaylistId
+        }
       }
 
       const res = await fetch(`/api/beats/${beat.id}`, {
@@ -274,6 +357,88 @@ export function BeatEditor({
                 <p className="mb-2 text-xs font-bold text-muted-foreground">Tags</p>
                 <TagInput value={tags} onChange={setTags} max={8} suggestType="genre" />
               </div>
+
+              <div>
+                <label className="text-xs font-bold text-muted-foreground">
+                  Playlist
+                  <select
+                    value={playlistChoice}
+                    onChange={e => setPlaylistChoice(e.target.value)}
+                    className="input mt-2"
+                    disabled={busy || playlistOptionsLoading}
+                  >
+                    <option value="">No playlist</option>
+                    {playlistOptions
+                      .filter(option => !option.isFull || option.id === playlistChoice)
+                      .map(option => (
+                        <option key={option.id} value={option.id}>
+                          {option.title} ({option.beatCount}/{MAX_BEATS_PER_PLAYLIST}
+                          {option.isFull ? ' · Full' : ''})
+                        </option>
+                      ))}
+                    {playlistChoice !== '' &&
+                      playlistChoice !== '__new__' &&
+                      !playlistOptions.some(option => option.id === playlistChoice) && (
+                        <option value={playlistChoice}>Current playlist</option>
+                      )}
+                    <option value="__new__">+ New playlist…</option>
+                  </select>
+                </label>
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  One playlist per beat. Choosing a playlist adds the beat at its end; choosing another moves it.
+                </p>
+                {playlistOptionsLoading && (
+                  <p className="mt-1 text-[11px] text-muted-foreground">Loading playlists…</p>
+                )}
+                {playlistOptionsError && (
+                  <p className="mt-1 text-[11px] font-semibold text-error">{playlistOptionsError}</p>
+                )}
+              </div>
+
+              {playlistChoice === '__new__' && (
+                <div className="rounded-2xl border border-border bg-surface-2/40 p-3">
+                  <p className="text-xs font-bold text-muted-foreground">New playlist</p>
+                  <label className="mt-3 block text-xs font-bold text-muted-foreground">
+                    Playlist title
+                    <input
+                      value={newPlaylistTitle}
+                      onChange={e => setNewPlaylistTitle(e.target.value)}
+                      className="input mt-2"
+                      placeholder="e.g. November Tape Pack"
+                      disabled={busy}
+                    />
+                  </label>
+                  <label className="mt-3 block text-xs font-bold text-muted-foreground">
+                    Description (optional)
+                    <input
+                      value={newPlaylistDescription}
+                      onChange={e => setNewPlaylistDescription(e.target.value)}
+                      className="input mt-2"
+                      placeholder="What ties these beats together?"
+                      disabled={busy}
+                    />
+                  </label>
+                  <div className="mt-3">
+                    <ArtworkSlot
+                      file={newPlaylistArtFile}
+                      onFile={handleNewPlaylistArtFile}
+                      previewUrl={newPlaylistArtPreview}
+                      onClearFile={() => {
+                        setNewPlaylistArtFile(null)
+                        setNewPlaylistArtPreview(null)
+                        setNewPlaylistArtPreset('acid')
+                      }}
+                      presetId={newPlaylistArtFile ? null : newPlaylistArtPreset}
+                      onPreset={presetId => {
+                        setNewPlaylistArtFile(null)
+                        setNewPlaylistArtPreview(null)
+                        setNewPlaylistArtPreset(presetId)
+                      }}
+                      uploadLabel="Upload playlist cover artwork"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <p className="mb-2 text-xs font-bold text-muted-foreground">Visibility</p>

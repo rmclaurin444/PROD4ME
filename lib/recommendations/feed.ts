@@ -384,7 +384,7 @@ export async function getFeedPage(
       limit: 1,
     })
     return {
-      beats: await Promise.all(pageRows.map(shapeBeat)),
+      beats: await Promise.all(pageRows.map(beat => shapeBeat(beat))),
       nextCursor: hasMore ? encodeCursor(delivered) : null,
       coldStart,
       caughtUp: false,

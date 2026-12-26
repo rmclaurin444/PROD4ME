@@ -14,8 +14,13 @@ import {
   keyBelongsTo,
   objectExists,
 } from '@/lib/storage'
-import { beatInclude, getBeat, shapeBeat } from '@/lib/beats'
+import { beatInclude, getBeat, shapeBeat, type BeatWithRelations } from '@/lib/beats'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
+import {
+  PlaylistFullError,
+  PlaylistNotFoundError,
+  reservePlaylistSlotForNewBeat,
+} from '@/lib/playlists'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -71,6 +76,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     audioKey?: unknown
     durationSec?: unknown
     peaks?: unknown
+    playlistId?: unknown
+    newPlaylist?: unknown
   }
   try {
     body = await request.json()
@@ -261,14 +268,121 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     }
   }
 
-  let updated
+  // ── playlist assignment / creation ───────────────────────────────────────
+  type PlaylistAssignment =
+    | { kind: 'none' }
+    | { kind: 'remove' }
+    | { kind: 'existing'; playlistId: string }
+    | {
+        kind: 'new'
+        draft: {
+          title: string
+          description: string | null
+          artKey: string | null
+          artPreset: string | null
+        }
+      }
+  let playlistAssignment: PlaylistAssignment = { kind: 'none' }
+
+  if (body.newPlaylist !== undefined) {
+    if (body.playlistId !== undefined) {
+      return bad('Choose either an existing playlist or a new playlist, not both')
+    }
+    const raw = body.newPlaylist
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return bad('New playlist must be an object')
+    }
+    const draft = raw as Record<string, unknown>
+    if (typeof draft.title !== 'string' || !draft.title.trim()) {
+      return bad('Playlist title is required')
+    }
+    const playlistTitle = draft.title.trim()
+    if (playlistTitle.length > 80) return bad('Playlist title is too long (max 80 characters)')
+    if (
+      draft.description !== undefined &&
+      draft.description !== null &&
+      typeof draft.description !== 'string'
+    ) {
+      return bad('Description must be text')
+    }
+    const description =
+      typeof draft.description === 'string' ? draft.description.trim() || null : null
+    if (description && description.length > 280) {
+      return bad('Description is too long (max 280 characters)')
+    }
+    let playlistArtKey: string | null = null
+    let playlistArtPreset: string | null = null
+    if (typeof draft.artKey === 'string' && draft.artKey.trim()) {
+      playlistArtKey = draft.artKey.trim()
+      if (!keyBelongsTo(playlistArtKey, 'artwork', session.user.id)) {
+        return bad('Invalid artwork key')
+      }
+      if (!(await objectExists(BUCKET_ARTWORK, playlistArtKey))) {
+        return bad('Artwork upload not found — upload the file again')
+      }
+    } else if (typeof draft.artPreset === 'string' && draft.artPreset.trim()) {
+      const preset = draft.artPreset.trim()
+      if (!ARTWORK_PRESETS.has(preset)) return bad('Unknown artwork preset')
+      playlistArtPreset = preset
+    } else if (draft.artPreset !== undefined && draft.artPreset !== null && draft.artPreset !== '') {
+      return bad('Unknown artwork preset')
+    }
+    playlistAssignment = {
+      kind: 'new',
+      draft: {
+        title: playlistTitle,
+        description,
+        artKey: playlistArtKey,
+        artPreset: playlistArtKey ? null : playlistArtPreset,
+      },
+    }
+  } else if (body.playlistId !== undefined) {
+    if (body.playlistId === null || body.playlistId === '') {
+      if (beat.playlistId !== null) playlistAssignment = { kind: 'remove' }
+    } else if (typeof body.playlistId === 'string') {
+      if (body.playlistId !== beat.playlistId) {
+        playlistAssignment = { kind: 'existing', playlistId: body.playlistId }
+      }
+    } else {
+      return bad('Playlist not found')
+    }
+  }
+
+  let updated: BeatWithRelations
   try {
-    updated = await prisma.beat.update({
-      where: { id },
-      data,
-      include: beatInclude,
+    updated = await prisma.$transaction(async tx => {
+      const playlistFields: Prisma.BeatUpdateInput = {}
+      if (playlistAssignment.kind === 'remove') {
+        playlistFields.playlist = { disconnect: true }
+        playlistFields.playlistPosition = null
+      } else if (playlistAssignment.kind === 'existing') {
+        const position = await reservePlaylistSlotForNewBeat(
+          tx,
+          playlistAssignment.playlistId,
+          session.user.id,
+        )
+        playlistFields.playlist = { connect: { id: playlistAssignment.playlistId } }
+        playlistFields.playlistPosition = position
+      } else if (playlistAssignment.kind === 'new') {
+        const created = await tx.playlist.create({
+          data: {
+            producerId: session.user.id,
+            ...playlistAssignment.draft,
+            visibility: 'PUBLIC',
+          },
+        })
+        playlistFields.playlist = { connect: { id: created.id } }
+        playlistFields.playlistPosition = 0
+      }
+      return tx.beat.update({
+        where: { id },
+        data: { ...data, ...playlistFields },
+        include: beatInclude,
+      })
     })
   } catch (error) {
+    if (error instanceof PlaylistFullError) return bad(error.message, 409)
+    if (error instanceof PlaylistNotFoundError) return bad(error.message, 400)
     console.error('Beat update error:', error)
     return bad('Could not update beat', 500)
   }
@@ -303,7 +417,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     )
   }
 
-  return NextResponse.json({ beat: await shapeBeat(updated) })
+  return NextResponse.json({ beat: await shapeBeat(updated, { owner: true }) })
 }
 
 /**

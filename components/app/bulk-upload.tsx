@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Loader2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TagInput } from '@/components/app/tag-input'
@@ -10,6 +10,7 @@ import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/componen
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
+import { MAX_BEATS_PER_PLAYLIST } from '@/lib/playlist-limits'
 
 const AUDIO_MAX = 100 * 1024 * 1024
 const ARTWORK_MAX = 25 * 1024 * 1024
@@ -28,8 +29,35 @@ async function presign(kind: 'audio' | 'artwork', file: File) {
   return data as { uploadUrl: string; key: string }
 }
 
+type PlaylistOption = {
+  id: string
+  title: string
+  beatCount: number
+  isFull: boolean
+}
+
+type PlaylistDraft = {
+  id: string
+  title: string
+  description: string
+  artworkFile: File | null
+  artworkPreview: string | null
+  artworkPreset: string | null
+}
+
+type DraftDialog = {
+  draftId: string | null
+  targetRowId: string | null
+  title: string
+  description: string
+  artworkFile: File | null
+  artworkPreview: string | null
+  artworkPreset: string | null
+}
+
 type BulkRow = {
   id: string
+  playlistRef: string | null
   file: File
   title: string
   bpm: string
@@ -46,6 +74,12 @@ type BulkRow = {
   progress: number
   error: string | null
   beatId?: string
+}
+
+let bulkIdSeq = 0
+function nextBulkId(prefix: string): string {
+  bulkIdSeq += 1
+  return `${prefix}-${bulkIdSeq}`
 }
 
 function titleFromFile(name: string): string {
@@ -66,14 +100,18 @@ function rowError(row: BulkRow, minPaidPriceCents: number): string {
 }
 
 export function BulkUploadView() {
-  const [playlistTitle, setPlaylistTitle] = useState('')
-  const [playlistDescription, setPlaylistDescription] = useState('')
-  const [playlistArtworkFile, setPlaylistArtworkFile] = useState<File | null>(null)
-  const [playlistArtworkPreview, setPlaylistArtworkPreview] = useState<string | null>(null)
-  const [playlistArtworkPreset, setPlaylistArtworkPreset] = useState<string | null>('acid')
-
   const [rows, setRows] = useState<BulkRow[]>([])
   const [fileErrors, setFileErrors] = useState<string[]>([])
+
+  const [playlistOptions, setPlaylistOptions] = useState<PlaylistOption[]>([])
+  const [playlistOptionsLoading, setPlaylistOptionsLoading] = useState(true)
+  const [playlistOptionsError, setPlaylistOptionsError] = useState('')
+  const [drafts, setDrafts] = useState<PlaylistDraft[]>([])
+  const [sharedPlaylistRef, setSharedPlaylistRef] = useState('')
+  const [draftDialog, setDraftDialog] = useState<DraftDialog | null>(null)
+  const [draftDialogError, setDraftDialogError] = useState('')
+  const createdPlaylistIdsRef = useRef<Record<string, string>>({})
+  const [createdDraftIds, setCreatedDraftIds] = useState<Record<string, string>>({})
 
   const [pricingMode, setPricingMode] = useState<'same' | 'individual'>('same')
   const [sharedPrice, setSharedPrice] = useState(35)
@@ -81,7 +119,6 @@ export function BulkUploadView() {
   const [sharedTags, setSharedTags] = useState<string[]>([])
 
   const [publishing, setPublishing] = useState(false)
-  const [playlistId, setPlaylistId] = useState<string | null>(null)
   const [publishError, setPublishError] = useState('')
   const [publishDone, setPublishDone] = useState(false)
 
@@ -90,6 +127,173 @@ export function BulkUploadView() {
 
   const rowArtworkInputRef = useRef<HTMLInputElement>(null)
   const rowArtworkTargetRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/playlists/options')
+      .then(async res => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? 'Could not load playlists')
+        if (!cancelled) setPlaylistOptions(data.playlists ?? [])
+      })
+      .catch(err => {
+        if (!cancelled) {
+          setPlaylistOptionsError(err instanceof Error ? err.message : 'Could not load playlists')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPlaylistOptionsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const draftById = (id: string) => drafts.find(draft => draft.id === id)
+  const playlistTitleForRef = (ref: string | null): string => {
+    if (!ref) return 'No playlist'
+    const draft = draftById(ref)
+    if (draft) return draft.title.trim() || 'Untitled playlist'
+    return playlistOptions.find(option => option.id === ref)?.title ?? 'Playlist'
+  }
+
+  /** Slots used in this batch: existing playlists start at their loaded count. */
+  const usedSlots = (ref: string) => {
+    const rowsWithRef = rows.filter(row => row.playlistRef === ref).length
+    if (ref.startsWith('draft-')) return rowsWithRef
+    const option = playlistOptions.find(item => item.id === ref)
+    return (option?.beatCount ?? MAX_BEATS_PER_PLAYLIST) + rowsWithRef
+  }
+
+  const canAssignRow = (rowId: string, ref: string | null): boolean => {
+    if (!ref) return true
+    const row = rows.find(item => item.id === rowId)
+    const withoutRow = usedSlots(ref) - (row?.playlistRef === ref ? 1 : 0)
+    return withoutRow < MAX_BEATS_PER_PLAYLIST
+  }
+
+  const assignRowPlaylist = (rowId: string, ref: string | null) => {
+    setPublishError('')
+    if (!canAssignRow(rowId, ref)) {
+      setPublishError(`“${playlistTitleForRef(ref)}” is full (${MAX_BEATS_PER_PLAYLIST} beats).`)
+      return
+    }
+    updateRow(rowId, { playlistRef: ref })
+  }
+
+  const openNewDraftDialog = (targetRowId: string | null) => {
+    setDraftDialogError('')
+    setDraftDialog({
+      draftId: null,
+      targetRowId,
+      title: '',
+      description: '',
+      artworkFile: null,
+      artworkPreview: null,
+      artworkPreset: 'acid',
+    })
+  }
+
+  const openEditDraftDialog = (draft: PlaylistDraft) => {
+    if (createdDraftIds[draft.id]) return
+    setDraftDialogError('')
+    setDraftDialog({
+      draftId: draft.id,
+      targetRowId: null,
+      title: draft.title,
+      description: draft.description,
+      artworkFile: draft.artworkFile,
+      artworkPreview: draft.artworkPreview,
+      artworkPreset: draft.artworkPreset,
+    })
+  }
+
+  const saveDraftDialog = () => {
+    if (!draftDialog) return
+    const title = draftDialog.title.trim()
+    if (!title) {
+      setDraftDialogError('Playlist title is required')
+      return
+    }
+    if (title.length > 80) {
+      setDraftDialogError('Playlist title is too long (max 80 characters)')
+      return
+    }
+    if (draftDialog.description.trim().length > 280) {
+      setDraftDialogError('Description is too long (max 280 characters)')
+      return
+    }
+    if (draftDialog.draftId) {
+      setDrafts(prev =>
+        prev.map(draft =>
+          draft.id === draftDialog.draftId
+            ? {
+                ...draft,
+                title,
+                description: draftDialog.description.trim(),
+                artworkFile: draftDialog.artworkFile,
+                artworkPreview: draftDialog.artworkPreview,
+                artworkPreset: draftDialog.artworkPreset,
+              }
+            : draft,
+        ),
+      )
+    } else {
+      const draftId = nextBulkId('draft')
+      setDrafts(prev => [
+        ...prev,
+        {
+          id: draftId,
+          title,
+          description: draftDialog.description.trim(),
+          artworkFile: draftDialog.artworkFile,
+          artworkPreview: draftDialog.artworkPreview,
+          artworkPreset: draftDialog.artworkPreset,
+        },
+      ])
+      if (draftDialog.targetRowId) {
+        assignRowPlaylist(draftDialog.targetRowId, draftId)
+      } else {
+        setSharedPlaylistRef(draftId)
+      }
+    }
+    setPublishError('')
+    setDraftDialog(null)
+    setDraftDialogError('')
+  }
+
+  const deleteDraft = (draftId: string) => {
+    if (createdDraftIds[draftId]) return
+    setDrafts(prev => prev.filter(draft => draft.id !== draftId))
+    setRows(prev => prev.map(row => (row.playlistRef === draftId ? { ...row, playlistRef: null } : row)))
+    if (sharedPlaylistRef === draftId) setSharedPlaylistRef('')
+  }
+
+  const applyPlaylistToAll = () => {
+    setPublishError('')
+    if (!sharedPlaylistRef) {
+      setPublishError('Choose a playlist to apply to all rows.')
+      return
+    }
+    const activeRows = rows.filter(row => row.status !== 'done')
+    if (activeRows.length === 0) return
+    if (sharedPlaylistRef === '__none__') {
+      setRows(prev => prev.map(row => (row.status === 'done' ? row : { ...row, playlistRef: null })))
+      return
+    }
+    const alreadyUsing = activeRows.filter(row => row.playlistRef === sharedPlaylistRef).length
+    const usedWithoutTargets = usedSlots(sharedPlaylistRef) - alreadyUsing
+    const available = MAX_BEATS_PER_PLAYLIST - usedWithoutTargets
+    if (activeRows.length > available) {
+      setPublishError(
+        `“${playlistTitleForRef(sharedPlaylistRef)}” has only ${Math.max(0, available)} slot${available === 1 ? '' : 's'} left.`,
+      )
+      return
+    }
+    setRows(prev =>
+      prev.map(row => (row.status === 'done' ? row : { ...row, playlistRef: sharedPlaylistRef })),
+    )
+  }
 
   const busy = publishing
   const allValid = rows.length > 0 && rows.every(row => rowError(row, fees.minPaidPriceCents) === '')
@@ -119,12 +323,13 @@ export function BulkUploadView() {
         continue
       }
       if (rows.length + accepted.length >= MAX_FILES) {
-        errors.push(`“${file.name}” skipped — max ${MAX_FILES} files per playlist.`)
+        errors.push(`“${file.name}” skipped — max ${MAX_FILES} files per batch.`)
         continue
       }
       accepted.push({
-        id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`,
+        id: nextBulkId('row'),
         file,
+        playlistRef: null,
         title: titleFromFile(file.name),
         bpm: '',
         musicalKey: '',
@@ -213,7 +418,7 @@ export function BulkUploadView() {
     return key
   }
 
-  async function publishRow(row: BulkRow, playlistId: string, position: number) {
+  async function publishRow(row: BulkRow, playlistId: string | null) {
     updateRow(row.id, { status: 'uploading', progress: 0, error: null })
 
     const artKey = await uploadRowArtwork(row)
@@ -240,8 +445,7 @@ export function BulkUploadView() {
         artPreset: artKey ? null : row.artworkPreset,
         peaks: row.peaks,
         durationSec: row.duration,
-        playlistId,
-        playlistPosition: position,
+        ...(playlistId ? { playlistId } : {}),
       }),
     })
     const data = await res.json()
@@ -250,13 +454,40 @@ export function BulkUploadView() {
     updateRow(row.id, { status: 'done', progress: 100, beatId: data.beat?.id })
   }
 
+  async function ensureDraftPlaylist(draftId: string): Promise<string> {
+    const existingId = createdPlaylistIdsRef.current[draftId]
+    if (existingId) return existingId
+    const draft = drafts.find(item => item.id === draftId)
+    if (!draft) throw new Error('Playlist draft is missing')
+    const title = draft.title.trim()
+    if (!title) throw new Error('Playlist title is required')
+
+    let artKey: string | null = null
+    if (draft.artworkFile) {
+      const { uploadUrl, key } = await presign('artwork', draft.artworkFile)
+      await uploadWithProgress(uploadUrl, draft.artworkFile, () => {})
+      artKey = key
+    }
+    const res = await fetch('/api/playlists', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        description: draft.description.trim() || null,
+        artKey,
+        artPreset: artKey ? null : draft.artworkPreset,
+      }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error ?? 'Could not create playlist')
+    const playlistId = data.playlist.id as string
+    createdPlaylistIdsRef.current[draftId] = playlistId
+    setCreatedDraftIds(prev => ({ ...prev, [draftId]: playlistId }))
+    return playlistId
+  }
+
   async function publish(failedOnly = false) {
     setPublishError('')
-    if (!playlistTitle.trim()) {
-      setPublishError('Playlist title is required')
-      return
-    }
-
     const queue = rows.filter(row =>
       failedOnly ? row.status === 'error' : row.status !== 'done'
     )
@@ -268,42 +499,48 @@ export function BulkUploadView() {
 
     setPublishing(true)
     try {
-      // the playlist is created once, before its beats
-      let pid = playlistId
-      if (!pid) {
-        let artKey: string | null = null
-        let artPreset: string | null = playlistArtworkPreset
-        if (playlistArtworkFile) {
-          const { uploadUrl, key } = await presign('artwork', playlistArtworkFile)
-          await uploadWithProgress(uploadUrl, playlistArtworkFile, () => {})
-          artKey = key
-          artPreset = null
-        }
-        const res = await fetch('/api/playlists', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: playlistTitle.trim(),
-            description: playlistDescription.trim() || null,
-            artKey,
-            artPreset,
-          }),
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error ?? 'Could not create playlist')
-        pid = data.playlist.id
-        setPlaylistId(pid)
-      }
-      if (!pid) throw new Error('Could not create playlist')
-      const activePlaylistId: string = pid
-
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i]
-        if (row.status === 'done') continue
-        if (failedOnly && row.status !== 'error') continue
+      const draftErrors: Record<string, string> = {}
+      const usedDraftIds = Array.from(
+        new Set(
+          queue
+            .map(row => row.playlistRef)
+            .filter((ref): ref is string => Boolean(ref && ref.startsWith('draft-'))),
+        ),
+      )
+      for (const draftId of usedDraftIds) {
         try {
-          await publishRow(row, activePlaylistId, i)
+          await ensureDraftPlaylist(draftId)
         } catch (err) {
+          draftErrors[draftId] = err instanceof Error ? err.message : 'Could not create playlist'
+        }
+      }
+
+      let hadFailure = Object.keys(draftErrors).length > 0
+      for (const row of queue) {
+        const ref = row.playlistRef
+        let playlistId: string | null = null
+        if (ref) {
+          if (ref.startsWith('draft-')) {
+            const draftError = draftErrors[ref]
+            if (draftError) {
+              updateRow(row.id, { status: 'error', error: draftError })
+              hadFailure = true
+              continue
+            }
+            playlistId = createdPlaylistIdsRef.current[ref] ?? null
+            if (!playlistId) {
+              updateRow(row.id, { status: 'error', error: 'Could not create playlist' })
+              hadFailure = true
+              continue
+            }
+          } else {
+            playlistId = ref
+          }
+        }
+        try {
+          await publishRow(row, playlistId)
+        } catch (err) {
+          hadFailure = true
           updateRow(row.id, {
             status: 'error',
             error: err instanceof Error ? err.message : 'Upload failed',
@@ -311,8 +548,7 @@ export function BulkUploadView() {
         }
       }
 
-      const stillFailed = rows.some(row => row.status === 'error')
-      if (!stillFailed) setPublishDone(true)
+      if (!hadFailure) setPublishDone(true)
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : 'Publish failed')
     } finally {
@@ -324,15 +560,30 @@ export function BulkUploadView() {
   const doneCount = rows.filter(row => row.status === 'done').length
 
   if (publishDone) {
+    const doneRows = rows.filter(row => row.status === 'done')
+    const groups = new Map<string, number>()
+    for (const row of doneRows) {
+      const label = row.playlistRef ? playlistTitleForRef(row.playlistRef) : 'No playlist'
+      groups.set(label, (groups.get(label) ?? 0) + 1)
+    }
     return (
       <div className="mt-6 rounded-3xl border border-success/30 bg-success/10 p-8 text-center">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-brand text-brand-foreground">
           <Check size={28} />
         </div>
-        <h2 className="mt-5 text-2xl font-black">Playlist published</h2>
+        <h2 className="mt-5 text-2xl font-black">Beats published</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {doneCount} beat{doneCount === 1 ? '' : 's'} uploaded to “{playlistTitle.trim()}”. They are live in
-          the feed and in the playlist on your profile.
+          {doneCount} beat{doneCount === 1 ? '' : 's'} published and live in the feed.
+        </p>
+        {groups.size > 0 && (
+          <p className="mt-2 text-sm font-semibold text-foreground">
+            {Array.from(groups.entries())
+              .map(([label, count]) => `${count} to ${label}`)
+              .join(' · ')}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-muted-foreground">
+          You can move any beat to a playlist later from Edit beat.
         </p>
       </div>
     )
@@ -340,54 +591,11 @@ export function BulkUploadView() {
 
   return (
     <div className="mt-6 flex flex-col gap-6">
-      {/* ---- playlist details ---- */}
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <label className="text-xs font-bold text-muted-foreground">
-            Playlist title
-            <input
-              value={playlistTitle}
-              onChange={e => setPlaylistTitle(e.target.value)}
-              className="input mt-2"
-              placeholder="e.g. November Tape Pack"
-              disabled={busy}
-            />
-          </label>
-          <label className="text-xs font-bold text-muted-foreground">
-            Description (optional)
-            <input
-              value={playlistDescription}
-              onChange={e => setPlaylistDescription(e.target.value)}
-              className="input mt-2"
-              placeholder="What ties these beats together?"
-              disabled={busy}
-            />
-          </label>
-        </div>
-        <ArtworkSlot
-          file={playlistArtworkFile}
-          onFile={file => {
-            if (file.size > ARTWORK_MAX) {
-              setPublishError('Playlist artwork is larger than 20MB')
-              return
-            }
-            setPublishError('')
-            setPlaylistArtworkFile(file)
-            setPlaylistArtworkPreview(URL.createObjectURL(file))
-          }}
-          previewUrl={playlistArtworkPreview}
-          onClearFile={() => {
-            setPlaylistArtworkFile(null)
-            setPlaylistArtworkPreview(null)
-          }}
-          presetId={playlistArtworkFile ? null : playlistArtworkPreset}
-          onPreset={presetId => {
-            setPlaylistArtworkPreset(presetId)
-            setPlaylistArtworkFile(null)
-            setPlaylistArtworkPreview(null)
-          }}
-        />
-      </div>
+      {playlistOptionsError && (
+        <p className="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-xs font-semibold text-error">
+          {playlistOptionsError}
+        </p>
+      )}
 
       {/* ---- files ---- */}
       <div>
@@ -536,6 +744,44 @@ export function BulkUploadView() {
             </p>
           </div>
 
+          {drafts.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-4">
+              <p className="text-xs font-bold text-muted-foreground">New playlists in this batch</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {drafts.map(draft => {
+                  const created = Boolean(createdDraftIds[draft.id])
+                  return (
+                    <div
+                      key={draft.id}
+                      className="flex items-center gap-2 rounded-xl border border-border bg-surface-2/50 px-3 py-2"
+                    >
+                      <span className="text-xs font-black">
+                        {draft.title || 'Untitled'} · {usedSlots(draft.id)}/{MAX_BEATS_PER_PLAYLIST}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openEditDraftDialog(draft)}
+                        disabled={busy || created}
+                        className="text-[10px] font-black underline disabled:opacity-40"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDraft(draft.id)}
+                        disabled={busy || created}
+                        aria-label={`Delete draft playlist ${draft.title}`}
+                        className="text-muted-foreground hover:text-error disabled:opacity-40"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           {/* ---- review rows ---- */}
           <div className="flex flex-col gap-2">
             {rows.map((row, index) => {
@@ -591,7 +837,7 @@ export function BulkUploadView() {
                         </span>
                       ) : (
                         <span className="grid size-full place-items-center text-[8px] font-bold text-muted-foreground">
-                          playlist
+                          art
                         </span>
                       )}
                     </button>
@@ -666,20 +912,69 @@ export function BulkUploadView() {
                     {row.status === 'done' && <Check size={16} className="text-success" />}
                   </div>
 
-                  {/* tags row */}
-                  {row.status !== 'done' && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <TagInput
-                        value={row.tags}
-                        onChange={tags => updateRow(row.id, { tags })}
-                      />
-                      {pricingMode === 'individual' && (
-                        <span className="text-[11px] font-semibold text-brand">
-                          <EarningsPreview amountCents={row.price * 100} feePercent={fees.feePercent} />
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  {/* playlist + tags row */}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <select
+                      value={row.playlistRef ?? ''}
+                      onChange={e => {
+                        const value = e.target.value
+                        if (value === '__new__') {
+                          openNewDraftDialog(row.id)
+                          return
+                        }
+                        assignRowPlaylist(row.id, value || null)
+                      }}
+                      aria-label={`Playlist for ${row.title}`}
+                      className="input w-auto max-w-56 px-2 py-1.5 text-xs"
+                      disabled={busy || row.status === 'done'}
+                    >
+                      <option value="">No playlist</option>
+                      {playlistOptions
+                        .filter(option => !option.isFull || option.id === row.playlistRef)
+                        .map(option => (
+                          <option
+                            key={option.id}
+                            value={option.id}
+                            disabled={
+                              usedSlots(option.id) >= MAX_BEATS_PER_PLAYLIST &&
+                              option.id !== row.playlistRef
+                            }
+                          >
+                            {option.title} ({usedSlots(option.id)}/{MAX_BEATS_PER_PLAYLIST}
+                            {option.isFull ? ' · Full' : ''})
+                          </option>
+                        ))}
+                      {drafts.map(draft => {
+                        const slots = usedSlots(draft.id)
+                        const full = slots >= MAX_BEATS_PER_PLAYLIST && row.playlistRef !== draft.id
+                        return (
+                          <option key={draft.id} value={draft.id} disabled={full}>
+                            {draft.title || 'Untitled'} (new · {slots}/{MAX_BEATS_PER_PLAYLIST})
+                          </option>
+                        )
+                      })}
+                      {row.playlistRef &&
+                        row.playlistRef !== '__new__' &&
+                        !draftById(row.playlistRef) &&
+                        !playlistOptions.some(option => option.id === row.playlistRef) && (
+                          <option value={row.playlistRef}>Current playlist</option>
+                        )}
+                      <option value="__new__">+ New playlist…</option>
+                    </select>
+                    {row.status !== 'done' && (
+                      <>
+                        <TagInput
+                          value={row.tags}
+                          onChange={tags => updateRow(row.id, { tags })}
+                        />
+                        {pricingMode === 'individual' && (
+                          <span className="text-[11px] font-semibold text-brand">
+                            <EarningsPreview amountCents={row.price * 100} feePercent={fees.feePercent} />
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
 
                   {/* progress / error */}
                   {row.status === 'uploading' && (
@@ -711,6 +1006,43 @@ export function BulkUploadView() {
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p className="text-xs font-bold text-muted-foreground">Apply to all</p>
               <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={sharedPlaylistRef}
+                  onChange={e => setSharedPlaylistRef(e.target.value)}
+                  aria-label="Playlist to apply to all rows"
+                  className="input w-auto max-w-56 px-2 py-1.5 text-xs"
+                  disabled={busy || playlistOptionsLoading}
+                >
+                  <option value="">Choose playlist…</option>
+                  <option value="__none__">No playlist</option>
+                  {playlistOptions
+                    .filter(option => !option.isFull)
+                    .map(option => (
+                      <option key={option.id} value={option.id}>
+                        {option.title} ({usedSlots(option.id)}/{MAX_BEATS_PER_PLAYLIST})
+                      </option>
+                    ))}
+                  {drafts.map(draft => (
+                    <option key={draft.id} value={draft.id}>
+                      {draft.title || 'Untitled'} (new · {usedSlots(draft.id)}/{MAX_BEATS_PER_PLAYLIST})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={applyPlaylistToAll}
+                  disabled={busy}
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  APPLY PLAYLIST
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openNewDraftDialog(null)}
+                  disabled={busy}
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  NEW PLAYLIST
+                </button>
                 <TagInput value={sharedTags} onChange={setSharedTags} />
                 <button
                   onClick={applySharedTags}
@@ -722,19 +1054,19 @@ export function BulkUploadView() {
                 <button
                   onClick={applyPlaylistArtworkToAll}
                   disabled={busy}
-                  title="Clear every beat's custom artwork so they use the playlist cover"
+                  title="Clear every beat's custom artwork"
                   className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
                 >
-                  USE PLAYLIST ARTWORK
+                  CLEAR BEAT ARTWORK
                 </button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Beats without their own artwork automatically use the playlist cover.
+                Beats without their own artwork inherit the cover of the playlist they are added to.
               </p>
             </div>
             <Button
               onClick={() => void publish(false)}
-              disabled={busy || !allValid || !playlistTitle.trim() || paidBlocked}
+              disabled={busy || !allValid || paidBlocked}
               className="bg-brand font-black text-brand-foreground disabled:opacity-50"
             >
               {busy ? (
@@ -742,7 +1074,7 @@ export function BulkUploadView() {
                   <Loader2 className="mr-2 animate-spin" size={16} /> Publishing…
                 </>
               ) : (
-                `Publish playlist · ${rows.length} beat${rows.length === 1 ? '' : 's'}`
+                `Publish · ${rows.length} beat${rows.length === 1 ? '' : 's'}`
               )}
             </Button>
           </div>
@@ -756,6 +1088,124 @@ export function BulkUploadView() {
             </p>
           )}
         </>
+      )}
+
+      {draftDialog && (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-scrim p-4 pb-24 lg:pb-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={draftDialog.draftId ? 'Edit new playlist' : 'New playlist'}
+            className="flex max-h-[calc(100dvh-8rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface outline-none lg:max-h-[85vh]"
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-xl font-black">
+                {draftDialog.draftId ? 'Edit new playlist' : 'New playlist'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftDialog(null)
+                  setDraftDialogError('')
+                }}
+                aria-label="Close"
+                className="grid size-9 place-items-center rounded-full hover:bg-surface-2"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <label className="text-xs font-bold text-muted-foreground">
+                Playlist title
+                <input
+                  value={draftDialog.title}
+                  onChange={e =>
+                    setDraftDialog(prev => (prev ? { ...prev, title: e.target.value } : prev))
+                  }
+                  className="input mt-2"
+                  placeholder="e.g. November Tape Pack"
+                  disabled={busy}
+                />
+              </label>
+              <label className="mt-4 block text-xs font-bold text-muted-foreground">
+                Description (optional)
+                <input
+                  value={draftDialog.description}
+                  onChange={e =>
+                    setDraftDialog(prev => (prev ? { ...prev, description: e.target.value } : prev))
+                  }
+                  className="input mt-2"
+                  placeholder="What ties these beats together?"
+                  disabled={busy}
+                />
+              </label>
+              <div className="mt-4">
+                <ArtworkSlot
+                  file={draftDialog.artworkFile}
+                  onFile={file => {
+                    if (file.size > ARTWORK_MAX) {
+                      setDraftDialogError('Playlist artwork is larger than 20MB')
+                      return
+                    }
+                    setDraftDialogError('')
+                    setDraftDialog(prev =>
+                      prev
+                        ? {
+                            ...prev,
+                            artworkFile: file,
+                            artworkPreview: URL.createObjectURL(file),
+                            artworkPreset: null,
+                          }
+                        : prev,
+                    )
+                  }}
+                  previewUrl={draftDialog.artworkPreview}
+                  onClearFile={() =>
+                    setDraftDialog(prev =>
+                      prev
+                        ? { ...prev, artworkFile: null, artworkPreview: null, artworkPreset: 'acid' }
+                        : prev,
+                    )
+                  }
+                  presetId={draftDialog.artworkFile ? null : draftDialog.artworkPreset}
+                  onPreset={presetId =>
+                    setDraftDialog(prev =>
+                      prev
+                        ? { ...prev, artworkFile: null, artworkPreview: null, artworkPreset: presetId }
+                        : prev,
+                    )
+                  }
+                  uploadLabel="Upload playlist cover artwork"
+                />
+              </div>
+              {draftDialogError && (
+                <p role="alert" className="mt-3 text-xs font-semibold text-error">
+                  {draftDialogError}
+                </p>
+              )}
+            </div>
+            <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftDialog(null)
+                  setDraftDialogError('')
+                }}
+                disabled={busy}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
+              >
+                Cancel
+              </button>
+              <Button
+                onClick={saveDraftDialog}
+                disabled={busy}
+                className="bg-brand font-black text-brand-foreground disabled:opacity-50"
+              >
+                {draftDialog.draftId ? 'Save playlist' : 'Create playlist'}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* hidden input for per-row artwork */}

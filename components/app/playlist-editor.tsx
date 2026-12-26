@@ -9,6 +9,7 @@ import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/componen
 import { useDialogFocus } from '@/components/app/use-dialog-focus'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { uploadWithProgress } from '@/lib/upload-client'
+import { MAX_BEATS_PER_PLAYLIST } from '@/lib/playlist-limits'
 
 const ARTWORK_MAX = 20 * 1024 * 1024
 
@@ -150,6 +151,10 @@ export function PlaylistEditor({
   }
 
   async function addBeat(beat: ShapedBeat) {
+    if (beats.length >= MAX_BEATS_PER_PLAYLIST) {
+      setError(`Playlist is full (max ${MAX_BEATS_PER_PLAYLIST} beats)`)
+      return
+    }
     if (await patch({ addBeatIds: [beat.id] }, 'Beat added to the playlist.')) {
       setBeats(prev => [...prev, beat])
     }
@@ -201,7 +206,12 @@ export function PlaylistEditor({
   const artworkPreviewUrl = artMode === 'file' ? artPreview : artMode === 'keep' ? playlist.artUrl : null
   const artworkPresetId = artMode === 'keep' ? playlist.artPreset : artMode === 'preset' ? artPreset : null
   const canClearCover = artMode === 'file' || Boolean(playlist.artUrl || playlist.artPreset)
-  const availableBeats = allBeats.filter(beat => !beats.some(b => b.id === beat.id))
+  const isFull = beats.length >= MAX_BEATS_PER_PLAYLIST
+  const availableBeats = allBeats.filter(
+    beat =>
+      !beats.some(b => b.id === beat.id) &&
+      (!beat.playlistId || beat.playlistId === playlist.id),
+  )
 
   const handleArtworkFile = (file: File) => {
     setError('')
@@ -390,7 +400,7 @@ export function PlaylistEditor({
 
           {/* beats */}
           <h3 className="mt-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Beats · {beats.length}
+            Beats · {beats.length}/{MAX_BEATS_PER_PLAYLIST}
           </h3>
           <div className="mt-2 flex flex-col gap-2">
             {beats.map((beat, index) => (
@@ -452,7 +462,13 @@ export function PlaylistEditor({
             )}
           </div>
 
-          {availableBeats.length > 0 && (
+          {isFull && (
+            <p className="mt-3 rounded-xl border border-border bg-surface-2/40 px-3 py-2 text-xs text-muted-foreground">
+              Playlist is full ({beats.length}/{MAX_BEATS_PER_PLAYLIST}). Remove a beat to add another.
+            </p>
+          )}
+
+          {!isFull && availableBeats.length > 0 && (
             <div className="mt-5">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Add beats from your library
@@ -477,7 +493,7 @@ export function PlaylistEditor({
                     <button
                       type="button"
                       onClick={() => void addBeat(beat)}
-                      disabled={busy}
+                      disabled={busy || isFull}
                       aria-label={`Add ${beat.title} to playlist`}
                       className="flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
                     >

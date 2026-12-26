@@ -6,6 +6,11 @@ import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { BUCKET_ARTWORK, deleteObject, keyBelongsTo, objectExists } from '@/lib/storage'
+import {
+  appendBeatsToPlaylist,
+  PlaylistFullError,
+  PlaylistNotFoundError,
+} from '@/lib/playlists'
 
 function bad(error: string, status = 400) {
   return NextResponse.json({ error }, { status })
@@ -164,14 +169,14 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
         select: { id: true },
       })
       if (owned.length !== ids.length) return bad('One or more beats were not found')
-      let nextPos = Math.max(-1, ...playlist.beats.map(b => b.playlistPosition ?? -1)) + 1
-      const existingIds = new Set(playlist.beats.map(b => b.id))
-      for (const beatId of ids) {
-        if (existingIds.has(beatId)) continue
-        await prisma.beat.update({
-          where: { id: beatId },
-          data: { playlistId: id, playlistPosition: nextPos++ },
-        })
+      try {
+        await prisma.$transaction(tx =>
+          appendBeatsToPlaylist(tx, id, session.user.id, ids)
+        )
+      } catch (error) {
+        if (error instanceof PlaylistFullError) return bad(error.message, 409)
+        if (error instanceof PlaylistNotFoundError) return bad(error.message, 400)
+        throw error
       }
     }
   }

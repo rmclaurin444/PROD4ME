@@ -7,6 +7,8 @@ import { TagInput } from '@/components/app/tag-input'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { BulkUploadView } from '@/components/app/bulk-upload'
+import { BeatEditor } from '@/components/app/beat-editor'
+import type { ShapedBeat } from '@/lib/beats'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { EarningsPreview, useProducerFees, priceTooLowMessage, earningsCents } from '@/components/app/fees'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
@@ -66,6 +68,8 @@ export function UploadView() {
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+  const [uploadedBeat, setUploadedBeat] = useState<ShapedBeat | null>(null)
+  const [editingPlaylist, setEditingPlaylist] = useState(false)
 
   const busy = stage !== null
 
@@ -115,6 +119,8 @@ export function UploadView() {
     setArtworkPreset('acid')
     setProgress(0)
     setDone(false)
+    setUploadedBeat(null)
+    setEditingPlaylist(false)
   }
 
   const handlePublish = async () => {
@@ -173,6 +179,18 @@ export function UploadView() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Could not save beat')
 
+      if (data.beat?.id) {
+        try {
+          const beatRes = await fetch(`/api/beats/${data.beat.id}`)
+          if (beatRes.ok) {
+            const beatData = await beatRes.json()
+            if (beatData.beat) setUploadedBeat(beatData.beat)
+          }
+        } catch {
+          // Success screen still works; adding to a playlist is also available later.
+        }
+      }
+
       setStage(null)
       setDone(true)
     } catch (e: any) {
@@ -192,12 +210,27 @@ export function UploadView() {
           <p className="mt-2 text-sm text-muted-foreground">
             Your beat is now discoverable in the feed.
           </p>
-          <div className="mt-6 flex justify-center gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {uploadedBeat && (
+              <Button
+                onClick={() => setEditingPlaylist(true)}
+                className="border border-border bg-surface font-black text-foreground hover:bg-surface-2"
+              >
+                Add to playlist
+              </Button>
+            )}
             <Button onClick={reset} className="bg-brand font-black text-brand-foreground">
               Upload another
             </Button>
           </div>
         </div>
+        {uploadedBeat && editingPlaylist && (
+          <BeatEditor
+            beat={uploadedBeat}
+            onClose={() => setEditingPlaylist(false)}
+            onSaved={() => setEditingPlaylist(false)}
+          />
+        )}
       </div>
     )
   }

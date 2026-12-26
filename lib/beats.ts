@@ -40,6 +40,8 @@ export type ShapedBeat = {
   visibility: 'PUBLIC' | 'PRIVATE'
   peaks: number[] | null
   audioUrl: string
+  /** Owner-only: playlist this beat belongs to. Absent on public shapes. */
+  playlistId?: string | null
   /** Prompt 13: Following feed only — posted after the user's last visit */
   isNew?: boolean
   /** Prompt 17: false when the producer's payouts aren't active yet, so paid
@@ -53,7 +55,10 @@ export type BeatWithRelations = Prisma.BeatGetPayload<{ include: typeof beatIncl
 /** DB row (with beatInclude relations) → client feed shape. Shared by the
  *  server-rendered loader and the recommendation feed so playback behavior,
  *  presigned audio, artwork URLs, and counters stay identical everywhere. */
-export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
+export async function shapeBeat(
+  beat: BeatWithRelations,
+  opts: { owner?: boolean } = {},
+): Promise<ShapedBeat> {
   const rawAvatar = beat.producer.avatar?.trim() ?? ''
   // DB avatar is normally an R2 object key ("avatars/<userId>/<id>.<ext>"),
   // but seeded accounts store plain initials ("MK"). Resolve keys server-side
@@ -112,6 +117,7 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
     artPreset,
     artSource,
     visibility: beat.visibility,
+    ...(opts.owner ? { playlistId: beat.playlist?.id ?? null } : {}),
     peaks: Array.isArray(beat.peaks) ? (beat.peaks as number[]) : null,
     audioUrl: await presignDownload(BUCKET_AUDIO, beat.audioKey, 3600),
     producerAcceptsPayments: acceptsPayments(beat.producer),
@@ -142,7 +148,7 @@ export async function getOwnBeats(
     ...(opts.take !== undefined ? { take: Math.max(0, opts.take) } : {}),
     ...(opts.skip !== undefined ? { skip: Math.max(0, opts.skip) } : {}),
   })
-  return Promise.all(beats.map(beat => shapeBeat(beat)))
+  return Promise.all(beats.map(beat => shapeBeat(beat, { owner: true })))
 }
 
 /** Keyset/offset page helper for the owner dashboard/profile. */

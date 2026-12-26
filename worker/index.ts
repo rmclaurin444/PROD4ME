@@ -7,6 +7,7 @@
  * (or pnpm worker with the variables already exported).
  */
 import type { Job } from 'pg-boss'
+import { enforceProductionEnv } from '../lib/env.ts'
 import { createBoss, ensureQueues, QUEUE_NAMES } from '../lib/jobs/queue.ts'
 import {
   handleBeatStatsRefresh,
@@ -20,6 +21,11 @@ import { isBeatStatsReady } from '../lib/recommendations/stats.ts'
 import { prisma } from '../lib/prisma.ts'
 
 async function main() {
+  // Same startup check as the web app, before connecting to the database or
+  // queue. NODE_ENV=production must be set on the worker service for required
+  // variables (including APP_URL) to be enforced.
+  enforceProductionEnv()
+
   const boss = createBoss('worker')
   await boss.start()
   await ensureQueues(boss)

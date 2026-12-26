@@ -231,6 +231,8 @@ export function assertProductionEnv(): void {
     lines.push(`PROD4ME cannot start: ${invalid.length} environment variable problem(s):`)
     lines.push(...invalid.map(problem => `  - ${problem}`))
   }
-  lines.push('Set them on the Railway web service (Variables tab) or in .env, then redeploy. See .env.example and DEPLOY.md.')
+  lines.push(
+    'Set them on the Railway web or worker service (Variables tab) or in .env, then redeploy. See .env.example and DEPLOY.md.',
+  )
   throw new Error(lines.join('\n'))
 }

@@ -277,6 +277,7 @@ when the current week has no rows).
    `DATABASE_URL=${{ pgvector.DATABASE_URL }}`, email/Stripe/R2 variables used
    by the job handlers, and `ALERT_WEBHOOK_URL` if alerting is configured) plus:
    ```env
+   NODE_ENV=production
    PRISMA_CONNECTION_LIMIT=5
    WORKER_QUEUE_POOL_MAX=4
    ```

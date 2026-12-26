@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { staffRole, type StaffRole } from '@/lib/admin'
+import { tryGetAppUrl } from '@/lib/app-url'
 
 export type StaffSession = {
   userId: string
@@ -32,9 +33,33 @@ export async function requireStaffRequest(
   if (options.mutation) {
     const origin = request.headers.get('origin')
     if (origin) {
+      // Behind a reverse proxy (Railway) request.url carries the internal
+      // service address, while the browser sends the public Origin. Compare
+      // against the configured app origin and proxy-forwarded host instead.
       const requestUrl = new URL(request.url)
-      const originUrl = new URL(origin)
-      if (originUrl.host !== requestUrl.host) {
+      const forwardedProto = (request.headers.get('x-forwarded-proto') ?? requestUrl.protocol.replace(':', ''))
+        .split(',')[0]
+        .trim()
+      const forwardedHost = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '')
+        .split(',')[0]
+        .trim()
+      const allowed = new Set<string>([requestUrl.origin])
+      const appUrl = tryGetAppUrl()
+      if (appUrl) {
+        try {
+          allowed.add(new URL(appUrl).origin)
+        } catch {
+          // invalid app URL is rejected by env validation at startup
+        }
+      }
+      if (forwardedHost) allowed.add(`${forwardedProto}://${forwardedHost}`)
+      let originUrl: URL
+      try {
+        originUrl = new URL(origin)
+      } catch {
+        return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 })
+      }
+      if (!allowed.has(originUrl.origin)) {
         return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 })
       }
     }

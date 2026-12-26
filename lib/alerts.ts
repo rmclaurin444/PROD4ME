@@ -26,12 +26,20 @@ export async function sendAlert(alert: AlertPayload): Promise<void> {
   const url = process.env.ALERT_WEBHOOK_URL
   if (!url) return
   try {
-    await fetch(url, {
+    // `text` makes the same payload readable by Slack incoming webhooks;
+    // other collectors still receive the structured fields.
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        text: `[PROD4ME ${alert.kind}] ${alert.message}`,
+        ...payload,
+      }),
       signal: AbortSignal.timeout(5_000),
     })
+    if (!response.ok) {
+      console.error(`Alert webhook failed: HTTP ${response.status}`)
+    }
   } catch (error) {
     console.error('Alert webhook failed:', error)
   }

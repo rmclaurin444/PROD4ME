@@ -34,7 +34,8 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, onClose: () =
       )
 
     const focusInitial = () => {
-      const first = focusable()[0]
+      const preferred = container.querySelector<HTMLElement>('[data-dialog-autofocus]')
+      const first = preferred ?? focusable()[0]
       ;(first ?? container).focus({ preventScroll: true })
     }
     const raf = window.requestAnimationFrame(focusInitial)

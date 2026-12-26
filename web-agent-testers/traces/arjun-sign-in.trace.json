@@ -17,14 +17,14 @@
   },
   "params": [
     {
-      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "name": "WAT_PRODUCER_EMAIL",
       "secret": true,
-      "description": "the email of the test account profile_arjun"
+      "description": "the email of the test account producer"
     },
     {
-      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "name": "WAT_PRODUCER_PASSWORD",
       "secret": true,
-      "description": "the password of the test account profile_arjun"
+      "description": "the password of the test account producer"
     }
   ],
   "invariants": [],
@@ -38,22 +38,19 @@
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "runs/arjun/079.png"
+        "screen": "runs/arjun/085.png"
       }
     },
     {
       "id": "s2",
       "action": {
-        "kind": "click",
-        "target": {
-          "role": "link",
-          "name": "Log in"
-        }
+        "kind": "goto",
+        "path": "/login"
       },
       "checkpoints": [],
-      "intent": "Sign in as support staff",
+      "intent": "Need producer account to test bulk upload",
       "evidence": {
-        "screen": "runs/arjun/080.png"
+        "screen": "runs/arjun/086.png"
       }
     },
     {
@@ -65,12 +62,13 @@
           "name": "Email, username, or phone"
         },
         "text": {
-          "param": "WAT_PROFILE_ARJUN_EMAIL"
+          "param": "WAT_PRODUCER_EMAIL"
         }
       },
       "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
       "evidence": {
-        "screen": "runs/arjun/081.png"
+        "screen": "runs/arjun/087.png"
       }
     },
     {
@@ -81,12 +79,13 @@
           "label": "Password"
         },
         "text": {
-          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+          "param": "WAT_PRODUCER_PASSWORD"
         }
       },
       "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
       "evidence": {
-        "screen": "runs/arjun/082.png"
+        "screen": "runs/arjun/088.png"
       }
     },
     {
@@ -104,24 +103,15 @@
           "check": {
             "kind": "visible",
             "target": {
-              "role": "textbox",
-              "name": "Search people"
-            }
-          }
-        },
-        {
-          "id": "s5-notVisible-2",
-          "check": {
-            "kind": "notVisible",
-            "target": {
-              "text": "Log in"
+              "text": "Upload beat",
+              "nth": 1
             }
           }
         }
       ],
-      "intent": "Sign in as support staff",
+      "intent": "Sign in to start upload path",
       "evidence": {
-        "screen": "runs/arjun/083.png"
+        "screen": "runs/arjun/089.png"
       }
     }
   ],
@@ -129,7 +119,7 @@
     "origin": "http://localhost:3000"
   },
   "provenance": {
-    "exploredAt": "2026-12-26T05:30:47.511Z",
+    "exploredAt": "2026-12-26T18:50:00.032Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

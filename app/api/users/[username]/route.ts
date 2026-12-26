@@ -68,7 +68,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
       followingCount: user._count.following,
       isFollowing: isFollowing !== null,
     },
-    beats: await Promise.all(beats.map(beat => shapeBeat(beat))),
+    beats: await Promise.all(beats.map(beat => shapeBeat(beat, { owner: isSelf }))),
     playlists,
   })
 }

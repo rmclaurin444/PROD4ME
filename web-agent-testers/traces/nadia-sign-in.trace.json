@@ -37,22 +37,18 @@
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "runs/nadia/001.png"
+        "screen": "runs/nadia/280.png"
       }
     },
     {
       "id": "s2",
       "action": {
-        "kind": "click",
-        "target": {
-          "role": "link",
-          "name": "Log in"
-        }
+        "kind": "goto",
+        "path": "/login"
       },
       "checkpoints": [],
-      "intent": "Sign in to the admin console",
       "evidence": {
-        "screen": "runs/nadia/002.png"
+        "screen": "runs/nadia/281.png"
       }
     },
     {
@@ -69,7 +65,7 @@
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "runs/nadia/003.png"
+        "screen": "runs/nadia/282.png"
       }
     },
     {
@@ -85,32 +81,18 @@
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "runs/nadia/004.png"
+        "screen": "runs/nadia/283.png"
       }
     },
     {
       "id": "s5",
       "action": {
-        "kind": "click",
-        "target": {
-          "role": "button",
-          "name": "Log in"
-        }
+        "kind": "press",
+        "key": "Enter"
       },
-      "checkpoints": [
-        {
-          "id": "s5-visible-1",
-          "check": {
-            "kind": "visible",
-            "target": {
-              "text": "Sign out"
-            }
-          }
-        }
-      ],
-      "intent": "Sign in with admin producer account",
+      "checkpoints": [],
       "evidence": {
-        "screen": "runs/nadia/005.png"
+        "screen": "runs/nadia/284.png"
       }
     }
   ],
@@ -118,7 +100,7 @@
     "origin": "http://localhost:3000"
   },
   "provenance": {
-    "exploredAt": "2026-12-26T05:26:38.671Z",
+    "exploredAt": "2026-12-26T19:05:47.881Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

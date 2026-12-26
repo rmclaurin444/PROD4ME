@@ -116,7 +116,8 @@ export function PlaylistEditor({
       }
       if (artKey !== undefined) body.artKey = artKey
       if (artPresetValue !== undefined) body.artPreset = artPresetValue
-      await patch(body, 'Playlist details saved.')
+      const saved = await patch(body, 'Playlist details saved.')
+      if (saved) onClose()
     } catch (err) {
       setBusy(false)
       setError(err instanceof Error ? err.message : 'Could not upload cover')
@@ -307,14 +308,6 @@ export function PlaylistEditor({
                   Private playlists are hidden from your public profile. Their beats keep their own visibility.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void saveDetails()}
-                disabled={busy || !title.trim()}
-                className="self-start rounded-xl bg-brand px-4 py-2.5 text-xs font-black text-brand-foreground disabled:opacity-40"
-              >
-                Save details & cover
-              </button>
             </div>
 
             <div>
@@ -507,15 +500,25 @@ export function PlaylistEditor({
 
         </div>
 
-        <div className="flex shrink-0 items-center justify-between border-t border-border px-5 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-6">
           <button
             onClick={() => void deletePlaylist()}
             disabled={busy}
-            className="flex items-center gap-2 rounded-xl border border-error/40 px-4 py-2.5 text-xs font-black text-error hover:bg-error/10 disabled:opacity-40"
+            className="flex items-center gap-2 rounded-xl border border-error/40 px-3 py-2 text-xs font-black text-error hover:bg-error/10 disabled:opacity-40"
           >
             <Trash2 size={13} /> Delete playlist
           </button>
-          {busy && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
+          <div className="flex items-center gap-2">
+            {busy && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
+            <button
+              type="button"
+              onClick={() => void saveDetails()}
+              disabled={busy || !title.trim()}
+              className="rounded-xl bg-brand px-3 py-2 text-xs font-black text-brand-foreground disabled:opacity-40"
+            >
+              Save details & cover
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Loader2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ImagePlus, Loader2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TagInput } from '@/components/app/tag-input'
-import { ArtworkSlot } from '@/components/app/artwork-slot'
+import { ARTWORK_PRESETS, ArtworkSlot } from '@/components/app/artwork-slot'
+import { useDialogFocus } from '@/components/app/use-dialog-focus'
 import { validateExclusivePrice } from '@/components/app/upload'
 import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
@@ -32,6 +33,8 @@ async function presign(kind: 'audio' | 'artwork', file: File) {
 type PlaylistOption = {
   id: string
   title: string
+  artUrl: string | null
+  artPreset: string | null
   beatCount: number
   isFull: boolean
 }
@@ -99,7 +102,7 @@ function rowError(row: BulkRow, minPaidPriceCents: number): string {
   return ''
 }
 
-export function BulkUploadView() {
+export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {}) {
   const [rows, setRows] = useState<BulkRow[]>([])
   const [fileErrors, setFileErrors] = useState<string[]>([])
 
@@ -152,6 +155,21 @@ export function BulkUploadView() {
     const draft = draftById(ref)
     if (draft) return draft.title.trim() || 'Untitled playlist'
     return playlistOptions.find(option => option.id === ref)?.title ?? 'Playlist'
+  }
+
+  const playlistCoverForRef = (ref: string | null): { url: string | null; presetCss: string | null } | null => {
+    if (!ref) return null
+    if (ref.startsWith('draft-')) {
+      const draft = draftById(ref)
+      if (!draft) return null
+      if (draft.artworkPreview) return { url: draft.artworkPreview, presetCss: null }
+      const preset = ARTWORK_PRESETS.find(item => item.id === draft.artworkPreset)
+      return preset ? { url: null, presetCss: preset.css } : null
+    }
+    const option = playlistOptions.find(item => item.id === ref)
+    if (option?.artUrl) return { url: option.artUrl, presetCss: null }
+    const preset = ARTWORK_PRESETS.find(item => item.id === option?.artPreset)
+    return preset ? { url: null, presetCss: preset.css } : null
   }
 
   /** Slots used in this batch: existing playlists start at their loaded count. */
@@ -547,6 +565,7 @@ export function BulkUploadView() {
         }
       }
 
+      onPublished?.()
       if (!hadFailure) setPublishDone(true)
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : 'Publish failed')
@@ -589,7 +608,7 @@ export function BulkUploadView() {
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="mt-6 flex min-w-0 max-w-full flex-col gap-6">
       {playlistOptionsError && (
         <p className="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-xs font-semibold text-error">
           {playlistOptionsError}
@@ -653,14 +672,14 @@ export function BulkUploadView() {
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs font-bold text-muted-foreground">Pricing mode</p>
-              <div className="flex rounded-lg border border-border bg-surface-2 p-0.5">
+              <div className="flex w-full flex-wrap rounded-lg border border-border bg-surface-2 p-0.5 sm:w-auto">
                 {(['same', 'individual'] as const).map(mode => (
                   <button
                     key={mode}
                     onClick={() => switchPricingMode(mode)}
                     aria-pressed={pricingMode === mode}
                     disabled={busy}
-                    className={`rounded-md px-3 py-1 text-[11px] font-black ${
+                    className={`min-h-7 min-w-0 flex-1 rounded-md px-2 py-1.5 text-center text-[11px] font-black leading-tight sm:flex-none ${
                       pricingMode === mode
                         ? 'bg-brand text-brand-foreground'
                         : 'text-muted-foreground hover:text-foreground'
@@ -693,7 +712,7 @@ export function BulkUploadView() {
                         prev.map(row => (row.status === 'done' ? row : { ...row, price: next }))
                       )
                     }}
-                    className="mt-3 w-full accent-brand"
+                    className="mt-3 h-7 w-full accent-brand"
                     disabled={busy}
                   />
                   <span className="mt-1 block text-xs">{sharedPrice === 0 ? '$0 — Free' : `$${sharedPrice}`}</span>
@@ -752,7 +771,7 @@ export function BulkUploadView() {
                   value={sharedPlaylistRef}
                   onChange={e => setSharedPlaylistRef(e.target.value)}
                   aria-label="Playlist to apply to all rows"
-                  className="input w-auto max-w-56 px-2 py-1.5 text-xs"
+                  className="input input-select min-h-9 w-full min-w-0 py-1.5 pr-8 text-xs sm:max-w-56"
                   disabled={busy || playlistOptionsLoading}
                 >
                   <option value="">Choose playlist…</option>
@@ -773,7 +792,7 @@ export function BulkUploadView() {
                 <button
                   onClick={applyPlaylistToAll}
                   disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                  className="inline-flex min-h-7 max-w-full items-center rounded-full border border-border px-3 py-1.5 text-center text-[10px] font-black leading-tight whitespace-normal hover:bg-surface-2 disabled:opacity-40"
                 >
                   APPLY PLAYLIST
                 </button>
@@ -781,7 +800,7 @@ export function BulkUploadView() {
                   type="button"
                   onClick={() => openNewDraftDialog(null)}
                   disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                  className="inline-flex min-h-7 max-w-full items-center rounded-full border border-border px-3 py-1.5 text-center text-[10px] font-black leading-tight whitespace-normal hover:bg-surface-2 disabled:opacity-40"
                 >
                   NEW PLAYLIST
                 </button>
@@ -789,7 +808,7 @@ export function BulkUploadView() {
                 <button
                   onClick={applySharedTags}
                   disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                  className="inline-flex min-h-7 max-w-full items-center rounded-full border border-border px-3 py-1.5 text-center text-[10px] font-black leading-tight whitespace-normal hover:bg-surface-2 disabled:opacity-40"
                 >
                   APPLY TAGS
                 </button>
@@ -797,7 +816,7 @@ export function BulkUploadView() {
                   onClick={applyPlaylistArtworkToAll}
                   disabled={busy}
                   title="Clear every beat's custom artwork"
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                  className="inline-flex min-h-7 max-w-full items-center rounded-full border border-border px-3 py-1.5 text-center text-[10px] font-black leading-tight whitespace-normal hover:bg-surface-2 disabled:opacity-40"
                 >
                   CLEAR BEAT ARTWORK
                 </button>
@@ -826,7 +845,7 @@ export function BulkUploadView() {
                         type="button"
                         onClick={() => openEditDraftDialog(draft)}
                         disabled={busy || created}
-                        className="text-[10px] font-black underline disabled:opacity-40"
+                        className="inline-flex min-h-7 items-center px-1 text-[10px] font-black underline disabled:opacity-40"
                       >
                         Edit
                       </button>
@@ -835,9 +854,9 @@ export function BulkUploadView() {
                         onClick={() => deleteDraft(draft.id)}
                         disabled={busy || created}
                         aria-label={`Delete draft playlist ${draft.title}`}
-                        className="text-muted-foreground hover:text-error disabled:opacity-40"
+                        className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-error disabled:opacity-40"
                       >
-                        <X size={13} />
+                        <X size={14} />
                       </button>
                     </div>
                   )
@@ -851,6 +870,12 @@ export function BulkUploadView() {
             {rows.map((row, index) => {
               const error = rowError(row, fees.minPaidPriceCents)
               const hasOwnArtwork = Boolean(row.artworkFile || row.artworkPreset)
+              const inheritedCover = hasOwnArtwork || !row.playlistRef
+                ? null
+                : playlistCoverForRef(row.playlistRef)
+              const ownPresetCss = row.artworkPreset
+                ? ARTWORK_PRESETS.find(item => item.id === row.artworkPreset)?.css ?? null
+                : null
               return (
                 <div
                   key={row.id}
@@ -868,7 +893,7 @@ export function BulkUploadView() {
                         onClick={() => moveRow(row.id, -1)}
                         disabled={busy || index === 0}
                         aria-label={`Move ${row.title} up`}
-                        className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
                       >
                         <ArrowUp size={13} />
                       </button>
@@ -876,7 +901,7 @@ export function BulkUploadView() {
                         onClick={() => moveRow(row.id, 1)}
                         disabled={busy || index === rows.length - 1}
                         aria-label={`Move ${row.title} down`}
-                        className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
                       >
                         <ArrowDown size={13} />
                       </button>
@@ -893,7 +918,7 @@ export function BulkUploadView() {
                           ? 'Change this beat\'s own artwork'
                           : 'Add artwork for this beat (optional — otherwise it inherits the playlist artwork)'
                       }
-                      className={`relative size-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2 focus-within:ring-2 focus-within:ring-brand ${
+                      className={`relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2 focus-within:ring-2 focus-within:ring-brand ${
                         busy || row.status === 'done' ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
                       }`}
                     >
@@ -919,13 +944,20 @@ export function BulkUploadView() {
                           alt=""
                           className="pointer-events-none size-full object-cover"
                         />
-                      ) : row.artworkPreset ? (
-                        <span className="pointer-events-none grid size-full place-items-center text-[9px] font-black text-brand">
-                          {row.artworkPreset.slice(0, 4)}
-                        </span>
+                      ) : inheritedCover?.url ? (
+                        <img
+                          src={inheritedCover.url}
+                          alt=""
+                          className="pointer-events-none size-full object-cover opacity-80"
+                        />
+                      ) : ownPresetCss || inheritedCover?.presetCss ? (
+                        <span
+                          className="pointer-events-none block size-full"
+                          style={{ background: ownPresetCss ?? inheritedCover?.presetCss ?? undefined }}
+                        />
                       ) : (
-                        <span className="pointer-events-none grid size-full place-items-center text-[8px] font-bold text-muted-foreground">
-                          Add
+                        <span className="pointer-events-none grid size-full place-items-center text-muted-foreground">
+                          <ImagePlus size={18} />
                         </span>
                       )}
                     </label>
@@ -956,7 +988,7 @@ export function BulkUploadView() {
                       disabled={busy || row.status === 'done'}
                     />
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                       <label className="text-[10px] font-bold text-muted-foreground">
                         $
                         <input
@@ -1013,7 +1045,7 @@ export function BulkUploadView() {
                         assignRowPlaylist(row.id, value || null)
                       }}
                       aria-label={`Playlist for ${row.title}`}
-                      className="input w-auto max-w-56 px-2 py-1.5 text-xs"
+                      className="input input-select min-h-9 w-full min-w-0 py-1.5 pr-8 text-xs sm:max-w-56"
                       disabled={busy || row.status === 'done'}
                     >
                       <option value="">No playlist</option>
@@ -1050,18 +1082,19 @@ export function BulkUploadView() {
                       <option value="__new__">+ New playlist…</option>
                     </select>
                     <span className="text-[10px] text-muted-foreground">
+                      <span className="font-bold">Artwork:</span>{' '}
                       {hasOwnArtwork
-                        ? 'Custom artwork'
+                        ? 'Custom'
                         : row.playlistRef
-                          ? `Inherits “${playlistTitleForRef(row.playlistRef)}” artwork`
-                          : 'No artwork'}
+                          ? `Inherits “${playlistTitleForRef(row.playlistRef)}”`
+                          : 'None'}
                     </span>
                     {hasOwnArtwork && row.status !== 'done' && (
                       <button
                         type="button"
                         onClick={() => clearRowArtwork(row.id)}
                         disabled={busy}
-                        className="text-[10px] font-black text-muted-foreground underline hover:text-foreground disabled:opacity-40"
+                        className="inline-flex min-h-7 items-center rounded-full border border-border px-2.5 text-[10px] font-black text-muted-foreground hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
                       >
                         Remove artwork
                       </button>
@@ -1107,11 +1140,11 @@ export function BulkUploadView() {
           </div>
 
           {/* ---- publish ---- */}
-          <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-border bg-surface p-4 sm:justify-end">
             <Button
               onClick={() => void publish(false)}
               disabled={busy || !allValid || paidBlocked}
-              className="bg-brand font-black text-brand-foreground disabled:opacity-50"
+              className="h-auto min-h-9 max-w-full whitespace-normal px-4 py-2 text-center leading-tight bg-brand font-black text-brand-foreground disabled:opacity-50"
             >
               {busy ? (
                 <>
@@ -1135,122 +1168,140 @@ export function BulkUploadView() {
       )}
 
       {draftDialog && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-scrim p-4 pb-24 lg:pb-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={draftDialog.draftId ? 'Edit new playlist' : 'New playlist'}
-            className="flex max-h-[calc(100dvh-8rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface outline-none lg:max-h-[85vh]"
-          >
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="text-xl font-black">
-                {draftDialog.draftId ? 'Edit new playlist' : 'New playlist'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftDialog(null)
-                  setDraftDialogError('')
-                }}
-                aria-label="Close"
-                className="grid size-9 place-items-center rounded-full hover:bg-surface-2"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              <label className="text-xs font-bold text-muted-foreground">
-                Playlist title
-                <input
-                  value={draftDialog.title}
-                  onChange={e =>
-                    setDraftDialog(prev => (prev ? { ...prev, title: e.target.value } : prev))
-                  }
-                  className="input mt-2"
-                  placeholder="e.g. November Tape Pack"
-                  disabled={busy}
-                />
-              </label>
-              <label className="mt-4 block text-xs font-bold text-muted-foreground">
-                Description (optional)
-                <input
-                  value={draftDialog.description}
-                  onChange={e =>
-                    setDraftDialog(prev => (prev ? { ...prev, description: e.target.value } : prev))
-                  }
-                  className="input mt-2"
-                  placeholder="What ties these beats together?"
-                  disabled={busy}
-                />
-              </label>
-              <div className="mt-4">
-                <ArtworkSlot
-                  file={draftDialog.artworkFile}
-                  onFile={file => {
-                    if (file.size > ARTWORK_MAX) {
-                      setDraftDialogError('Playlist artwork is larger than 20MB')
-                      return
-                    }
-                    setDraftDialogError('')
-                    setDraftDialog(prev =>
-                      prev
-                        ? {
-                            ...prev,
-                            artworkFile: file,
-                            artworkPreview: URL.createObjectURL(file),
-                            artworkPreset: null,
-                          }
-                        : prev,
-                    )
-                  }}
-                  previewUrl={draftDialog.artworkPreview}
-                  onClearFile={() =>
-                    setDraftDialog(prev =>
-                      prev
-                        ? { ...prev, artworkFile: null, artworkPreview: null, artworkPreset: 'acid' }
-                        : prev,
-                    )
-                  }
-                  presetId={draftDialog.artworkFile ? null : draftDialog.artworkPreset}
-                  onPreset={presetId =>
-                    setDraftDialog(prev =>
-                      prev
-                        ? { ...prev, artworkFile: null, artworkPreview: null, artworkPreset: presetId }
-                        : prev,
-                    )
-                  }
-                  uploadLabel="Upload playlist cover artwork"
-                />
-              </div>
-              {draftDialogError && (
-                <p role="alert" className="mt-3 text-xs font-semibold text-error">
-                  {draftDialogError}
-                </p>
-              )}
-            </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftDialog(null)
-                  setDraftDialogError('')
-                }}
-                disabled={busy}
-                className="rounded-xl border border-border px-4 py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
-              >
-                Cancel
-              </button>
-              <Button
-                onClick={saveDraftDialog}
-                disabled={busy}
-                className="bg-brand font-black text-brand-foreground disabled:opacity-50"
-              >
-                {draftDialog.draftId ? 'Save playlist' : 'Create playlist'}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <DraftPlaylistDialog
+          dialog={draftDialog}
+          error={draftDialogError}
+          busy={busy}
+          onChange={patch =>
+            setDraftDialog(prev => (prev ? { ...prev, ...patch } : prev))
+          }
+          onError={setDraftDialogError}
+          onClose={() => {
+            setDraftDialog(null)
+            setDraftDialogError('')
+          }}
+          onSave={saveDraftDialog}
+        />
       )}
+    </div>
+  )
+}
+
+function DraftPlaylistDialog({
+  dialog,
+  error,
+  busy,
+  onChange,
+  onError,
+  onClose,
+  onSave,
+}: {
+  dialog: DraftDialog
+  error: string
+  busy: boolean
+  onChange: (patch: Partial<DraftDialog>) => void
+  onError: (message: string) => void
+  onClose: () => void
+  onSave: () => void
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialogRef, onClose)
+
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-scrim p-4 pb-24 lg:pb-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={dialog.draftId ? 'Edit new playlist' : 'New playlist'}
+        className="flex max-h-[calc(100dvh-8rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-surface outline-none lg:max-h-[85vh]"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
+          <h2 className="text-xl font-black">
+            {dialog.draftId ? 'Edit new playlist' : 'New playlist'}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-9 place-items-center rounded-full hover:bg-surface-2"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <label className="text-xs font-bold text-muted-foreground">
+            Playlist title
+            <input
+              data-dialog-autofocus
+              value={dialog.title}
+              onChange={e => onChange({ title: e.target.value })}
+              className="input mt-2"
+              placeholder="e.g. November Tape Pack"
+              disabled={busy}
+            />
+          </label>
+          <label className="mt-4 block text-xs font-bold text-muted-foreground">
+            Description (optional)
+            <input
+              value={dialog.description}
+              onChange={e => onChange({ description: e.target.value })}
+              className="input mt-2"
+              placeholder="What ties these beats together?"
+              disabled={busy}
+            />
+          </label>
+          <div className="mt-4">
+            <ArtworkSlot
+              file={dialog.artworkFile}
+              onFile={file => {
+                if (file.size > ARTWORK_MAX) {
+                  onError('Playlist artwork is larger than 20MB')
+                  return
+                }
+                onError('')
+                onChange({
+                  artworkFile: file,
+                  artworkPreview: URL.createObjectURL(file),
+                  artworkPreset: null,
+                })
+              }}
+              previewUrl={dialog.artworkPreview}
+              onClearFile={() =>
+                onChange({ artworkFile: null, artworkPreview: null, artworkPreset: 'acid' })
+              }
+              presetId={dialog.artworkFile ? null : dialog.artworkPreset}
+              onPreset={presetId =>
+                onChange({ artworkFile: null, artworkPreview: null, artworkPreset: presetId })
+              }
+              uploadLabel="Upload playlist cover artwork"
+            />
+          </div>
+          {error && (
+            <p role="alert" className="mt-3 text-xs font-semibold text-error">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="rounded-xl border border-border px-4 py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
+          >
+            Cancel
+          </button>
+          <Button
+            onClick={onSave}
+            disabled={busy}
+            className="bg-brand font-black text-brand-foreground disabled:opacity-50"
+          >
+            {dialog.draftId ? 'Save playlist' : 'Create playlist'}
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

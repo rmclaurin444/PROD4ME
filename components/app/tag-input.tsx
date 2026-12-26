@@ -121,8 +121,8 @@ export function TagInput({
   }
 
   return (
-    <div ref={containerRef} className="relative">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 focus-within:border-brand/70">
+    <div ref={containerRef} className="relative min-w-0 max-w-full">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 focus-within:border-brand/70">
         {value.map(tag => (
           <span
             key={tag}
@@ -149,7 +149,7 @@ export function TagInput({
           placeholder={value.length >= max ? 'Tag limit reached' : placeholder}
           readOnly={value.length >= max}
           aria-label="Add a tag"
-          className="min-h-6 min-w-32 flex-1 bg-transparent py-0.5 text-sm font-semibold outline-none placeholder:text-muted-foreground read-only:cursor-not-allowed"
+          className="min-h-6 min-w-0 flex-1 bg-transparent py-0.5 text-sm font-semibold outline-none placeholder:text-muted-foreground read-only:cursor-not-allowed"
         />
       </div>
 

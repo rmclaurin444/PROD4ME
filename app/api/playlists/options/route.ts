@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { MAX_BEATS_PER_PLAYLIST } from '@/lib/playlist-limits'
+import { BUCKET_ARTWORK, publicUrl } from '@/lib/storage'
 
 /** Lightweight producer playlist options for upload / beat-editor pickers. */
 export async function GET() {
@@ -19,6 +20,8 @@ export async function GET() {
     select: {
       id: true,
       title: true,
+      artKey: true,
+      artPreset: true,
       _count: { select: { beats: { where: { removedAt: null } } } },
     },
   })
@@ -28,6 +31,8 @@ export async function GET() {
     return {
       id: row.id,
       title: row.title,
+      artUrl: row.artKey ? publicUrl(BUCKET_ARTWORK, row.artKey) : null,
+      artPreset: row.artPreset,
       beatCount,
       isFull: beatCount >= MAX_BEATS_PER_PLAYLIST,
     }

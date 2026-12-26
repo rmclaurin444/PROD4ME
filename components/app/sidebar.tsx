@@ -144,7 +144,7 @@ export function MobileNav({
               </span>
             )}
           </span>
-          <span className="max-w-full whitespace-nowrap text-center leading-none">
+          <span className="max-w-full whitespace-nowrap text-center leading-none max-[220px]:whitespace-normal max-[220px]:break-all max-[220px]:leading-[1.05]">
             {label}
           </span>
         </button>

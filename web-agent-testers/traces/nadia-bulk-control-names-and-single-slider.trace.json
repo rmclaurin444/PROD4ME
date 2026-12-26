@@ -1,0 +1,264 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-bulk-control-names-and-single-slider",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/280.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/281.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/282.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/283.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/284.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/368.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/369.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/370.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav",
+          "tone-b.wav"
+        ]
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/371.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s10-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Move tone a up"
+            }
+          }
+        },
+        {
+          "id": "s10-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Add artwork for tone a"
+            }
+          }
+        },
+        {
+          "id": "s10-accessibleName-3",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Remove tone a"
+            }
+          }
+        },
+        {
+          "id": "s10-accessibleName-4",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "combobox",
+              "name": "Playlist for tone a"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/372.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s11-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "slider",
+              "name": "Shared price"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/377.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Single beat"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s12-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Beat price"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/379.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T19:10:01.121Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

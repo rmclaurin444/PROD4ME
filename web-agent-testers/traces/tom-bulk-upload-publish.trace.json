@@ -1,0 +1,940 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-bulk-upload-publish",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/187.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/188.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/189.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/190.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Profile",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/192.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/tom/194.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/195.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/196.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "upload two beats in bulk",
+      "evidence": {
+        "screen": "runs/tom/197.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-b.wav"
+        ]
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/198.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/199.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/200.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s13-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "combobox",
+              "name": "Playlist for tone a"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/201.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/203.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s15-zoom-1",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/204.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/206.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s17-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "combobox",
+              "name": "Playlist to apply to all rows"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/207.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "NEW PLAYLIST"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/209.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Tom QA Playlist"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/210.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Playlist title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/211.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s21-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Remove artwork"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/212.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create playlist"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s22-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Edit"
+            }
+          }
+        },
+        {
+          "id": "s22-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Delete draft playlist Tom QA Playlist"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/214.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/217.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for tone a"
+        },
+        "option": "Tom QA Playlist (new · 0/25)"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/218.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/219.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone b"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/220.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for tone b"
+        },
+        "option": "Tom QA Playlist (new · 1/25)"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/221.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/222.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/223.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s30-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Shared price"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/224.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/226.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/227.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Tom QA Playlist Edited"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/228.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Playlist title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/229.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/230.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save playlist"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/231.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/232.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/233.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s39-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Change artwork for tone b"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/234.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish · 2 beats"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/236.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/237.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/238.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit playlist Tom QA Playlist Edited"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/239.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/240.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Visibility"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/241.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save details & cover"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/242.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit playlist Tom QA Playlist Edited"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/243.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/244.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Visibility"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/245.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "button",
+          "name": "Save details & cover"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/246.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload cover artwork"
+        },
+        "files": [
+          "banner-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/247.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "button",
+          "name": "Upload cover artwork"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/248.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "button",
+          "name": "Save details & cover"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/249.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "text": "Visibility"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/250.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "text": "Title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/251.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Title"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/252.png"
+      }
+    },
+    {
+      "id": "s57",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save details & cover"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/253.png"
+      }
+    },
+    {
+      "id": "s58",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s58-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Tom QA Playlist Edited"
+            }
+          }
+        },
+        {
+          "id": "s58-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "2 beats"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/254.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T19:09:09.998Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

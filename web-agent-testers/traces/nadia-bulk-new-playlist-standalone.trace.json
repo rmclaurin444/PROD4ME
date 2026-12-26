@@ -1,0 +1,533 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-bulk-new-playlist-standalone",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/061.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Sign in as test producer to upload beats",
+      "evidence": {
+        "screen": "runs/nadia/062.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Use test producer account",
+      "evidence": {
+        "screen": "runs/nadia/063.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/064.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Submit login",
+      "evidence": {
+        "screen": "runs/nadia/065.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/253.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open upload for a standalone beat plus a new-playlist row",
+      "evidence": {
+        "screen": "runs/nadia/254.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/255.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav",
+          "tone-b.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add two beats: one standalone, one for a new playlist",
+      "evidence": {
+        "screen": "runs/nadia/256.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/257.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-a.wav"
+        },
+        "text": "Nadia Solo QA"
+      },
+      "checkpoints": [],
+      "intent": "Name the standalone beat",
+      "evidence": {
+        "screen": "runs/nadia/258.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-b.wav"
+        },
+        "text": "Nadia List QA"
+      },
+      "checkpoints": [],
+      "intent": "Name the playlist beat",
+      "evidence": {
+        "screen": "runs/nadia/259.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for Nadia Solo QA"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give standalone beat its own square artwork",
+      "evidence": {
+        "screen": "runs/nadia/260.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/261.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for Nadia List QA"
+        },
+        "option": "+ New playlist…"
+      },
+      "checkpoints": [],
+      "intent": "Create a new playlist from the row dropdown",
+      "evidence": {
+        "screen": "runs/nadia/262.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Nadia Row Playlist QA"
+      },
+      "checkpoints": [],
+      "intent": "Name new playlist",
+      "evidence": {
+        "screen": "runs/nadia/263.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give new playlist a cover",
+      "evidence": {
+        "screen": "runs/nadia/264.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create playlist"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s18-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Inherits “Nadia Row Playlist QA” artwork"
+            }
+          }
+        },
+        {
+          "id": "s18-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Custom artwork"
+            }
+          }
+        }
+      ],
+      "intent": "Create playlist and attach to the row",
+      "evidence": {
+        "screen": "runs/nadia/265.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish · 2 beats"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Publish standalone beat and playlist beat",
+      "evidence": {
+        "screen": "runs/nadia/266.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check profile immediately after publishing",
+      "evidence": {
+        "screen": "runs/nadia/267.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s21-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Open Nadia Solo QA"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/268.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Reload app and check profile now lists new beats",
+      "evidence": {
+        "screen": "runs/nadia/269.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/270.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s24-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Nadia List QA"
+            }
+          }
+        },
+        {
+          "id": "s24-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Nadia Solo QA"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/271.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/272.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open playlists to verify new playlist",
+      "evidence": {
+        "screen": "runs/nadia/273.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s27-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "nth": 14
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/274.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 14
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open the new playlist with one inherited-artwork beat",
+      "evidence": {
+        "screen": "runs/nadia/275.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s29-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Nadia List QA"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/276.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T19:01:31.201Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -96,7 +96,7 @@ export function ProducerProfile({
   const [profileTab, setProfileTab] = useState<'beats' | 'playlists'>('beats')
   const inPlaylistIds = new Set(playlists.flatMap(playlist => playlist.beats.map(beat => beat.id)))
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-28 pt-24 sm:px-5 md:px-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-40 pt-24 sm:px-5 md:px-12 md:pb-28">
       {onBack && (
         <button
           onClick={onBack}
@@ -493,7 +493,7 @@ export function ArtistProfile({
     }
   }
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-28 pt-24 sm:px-5 md:px-12">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-y-auto px-4 pb-40 pt-24 sm:px-5 md:px-12 md:pb-28">
       {onBack && (
         <button
           onClick={onBack}

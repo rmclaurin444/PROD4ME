@@ -1,9 +1,9 @@
 // Compiled by web-agent-testers from an Explore-Compile-Replay trace.
 // https://github.com/pierridotite/web-agent-testers
 // Trace: tom-sign-in
-// Trace hash: sha256:e940afb11490117207c0f05a66896268bfb197d11605d45e39fefd9fbd4de751
+// Trace hash: sha256:0f718085a6a680d95b64e3af75ff95c598388f0205cb4f583516963eff862964
 // Do not edit by hand. Change the trace and compile again.
-// Run: WAT_PROFILE_TOM_EMAIL=... WAT_PROFILE_TOM_PASSWORD=... BASE_URL=https://your.site npx playwright test <this file>
+// Run: WAT_PRODUCER_EMAIL=... WAT_PRODUCER_PASSWORD=... BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
 
 test.use({
@@ -23,19 +23,17 @@ test("tom: Find out what the site offers and how to get in touch, in under two m
   await test.step("s1: Open the site", async () => {
     await page.goto("/");
   });
-  await test.step("s2: I want to sign in to my account", async () => {
-    await page.getByRole("link", { name: "Log in", exact: true }).click();
+  await test.step("s2", async () => {
+    await page.goto("/login");
   });
   await test.step("s3", async () => {
-    await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));
+    await page.getByRole("textbox", { name: "Email, username, or phone", exact: true }).fill(param("WAT_PRODUCER_EMAIL"));
   });
   await test.step("s4", async () => {
-    await page.getByRole("textbox", { name: "Email, username, or phone", exact: true }).fill(param("WAT_PROFILE_TOM_EMAIL"));
+    await page.getByLabel("Password", { exact: true }).fill(param("WAT_PRODUCER_PASSWORD"));
   });
   await test.step("s5", async () => {
-    await page.getByLabel("Password", { exact: true }).fill(param("WAT_PROFILE_TOM_PASSWORD"));
-  });
-  await test.step("s6", async () => {
     await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await expect(page.getByText("Profile", { exact: true }).nth(1)).toBeVisible(); // s5-visible-1
   });
 });

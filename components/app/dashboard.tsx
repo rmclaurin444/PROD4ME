@@ -57,7 +57,7 @@ export function Dashboard({
     document.getElementById('offers-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
-    <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-28 pt-24 md:px-12">
+    <div className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pb-40 pt-24 md:px-12 md:pb-28">
       {header}
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Producer dashboard</p>
       <h1 className="mt-2 text-4xl font-black">Good morning, {firstName}.</h1>

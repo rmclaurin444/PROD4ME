@@ -149,7 +149,7 @@ export function Header({
         <Link
           href="/support"
           aria-label="Support"
-          className="inline-flex min-h-9 items-center rounded-full border border-white/15 bg-black/30 px-3 text-xs font-black text-white backdrop-blur transition hover:bg-black/50"
+          className="inline-flex min-h-9 items-center rounded-full border border-white/15 bg-black/30 px-3 text-xs font-black text-white backdrop-blur transition hover:bg-black/50 max-[220px]:hidden"
         >
           Support
         </Link>

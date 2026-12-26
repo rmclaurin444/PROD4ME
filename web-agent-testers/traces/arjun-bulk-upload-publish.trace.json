@@ -1,0 +1,974 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-bulk-upload-publish",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/085.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Need producer account to test bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/086.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/087.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/088.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Upload beat",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "intent": "Sign in to start upload path",
+      "evidence": {
+        "screen": "runs/arjun/089.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/arjun/091.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Creator studio upload area",
+      "evidence": {
+        "screen": "runs/arjun/092.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Choose bulk upload for multiple beats",
+      "evidence": {
+        "screen": "runs/arjun/093.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add first beat audio for bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/094.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-b.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add second beat audio",
+      "evidence": {
+        "screen": "runs/arjun/095.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-c.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add third beat audio to test shared playlist and row settings",
+      "evidence": {
+        "screen": "runs/arjun/096.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Inspect beat rows and bulk settings below",
+      "evidence": {
+        "screen": "runs/arjun/097.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Inspect more beat rows",
+      "evidence": {
+        "screen": "runs/arjun/098.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Return to Apply to all playlist controls",
+      "evidence": {
+        "screen": "runs/arjun/099.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "NEW PLAYLIST"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Create a shared playlist for multiple rows",
+      "evidence": {
+        "screen": "runs/arjun/100.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Arjun Bulk Mix"
+      },
+      "checkpoints": [],
+      "intent": "Name shared playlist",
+      "evidence": {
+        "screen": "runs/arjun/101.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give shared playlist a cover for artwork fallback",
+      "evidence": {
+        "screen": "runs/arjun/102.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create playlist"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Create shared playlist with cover",
+      "evidence": {
+        "screen": "runs/arjun/103.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "APPLY PLAYLIST"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Assign shared playlist to all rows",
+      "evidence": {
+        "screen": "runs/arjun/104.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Inspect rows after applying shared playlist",
+      "evidence": {
+        "screen": "runs/arjun/105.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone a"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Upload distinct artwork to first beat row and check preview stays on that row",
+      "evidence": {
+        "screen": "runs/arjun/106.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone b"
+        },
+        "files": [
+          "banner-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Upload a different artwork to row 2 and verify it does not land on row 1",
+      "evidence": {
+        "screen": "runs/arjun/107.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Check row 2 artwork preview and row 3 controls",
+      "evidence": {
+        "screen": "runs/arjun/108.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone c"
+        },
+        "files": [
+          "avatar-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Upload third distinct artwork to row 3",
+      "evidence": {
+        "screen": "runs/arjun/109.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Remove artwork",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "Remove row 2 own artwork to verify row-level fallback to playlist cover",
+      "evidence": {
+        "screen": "runs/arjun/110.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Expose row 3 playlist and publish controls",
+      "evidence": {
+        "screen": "runs/arjun/111.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for tone c"
+        },
+        "option": "No playlist"
+      },
+      "checkpoints": [],
+      "intent": "Make row 3 standalone while keeping own artwork",
+      "evidence": {
+        "screen": "runs/arjun/112.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-c.wav"
+        },
+        "text": "Arjun Bulk C"
+      },
+      "checkpoints": [],
+      "intent": "Make row 3 easy to verify after publishing",
+      "evidence": {
+        "screen": "runs/arjun/113.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "BPM for Arjun Bulk C"
+        },
+        "text": "128"
+      },
+      "checkpoints": [],
+      "intent": "Fill BPM for standalone beat",
+      "evidence": {
+        "screen": "runs/arjun/114.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Key for Arjun Bulk C"
+        },
+        "text": "E minor"
+      },
+      "checkpoints": [],
+      "intent": "Fill key for standalone beat",
+      "evidence": {
+        "screen": "runs/arjun/116.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Fill required fields for row 2",
+      "evidence": {
+        "screen": "runs/arjun/117.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-b.wav"
+        },
+        "text": "Arjun Bulk B"
+      },
+      "checkpoints": [],
+      "intent": "Name row 2 for published artwork verification",
+      "evidence": {
+        "screen": "runs/arjun/118.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "BPM for Arjun Bulk B"
+        },
+        "text": "124"
+      },
+      "checkpoints": [],
+      "intent": "Fill BPM for playlist beat",
+      "evidence": {
+        "screen": "runs/arjun/119.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Key for Arjun Bulk B"
+        },
+        "text": "D minor"
+      },
+      "checkpoints": [],
+      "intent": "Fill key for playlist beat",
+      "evidence": {
+        "screen": "runs/arjun/120.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Fill row 1 required fields",
+      "evidence": {
+        "screen": "runs/arjun/121.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-a.wav"
+        },
+        "text": "Arjun Bulk A"
+      },
+      "checkpoints": [],
+      "intent": "Name row 1 for published artwork verification",
+      "evidence": {
+        "screen": "runs/arjun/122.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "BPM for Arjun Bulk A"
+        },
+        "text": "120"
+      },
+      "checkpoints": [],
+      "intent": "Fill BPM for row 1",
+      "evidence": {
+        "screen": "runs/arjun/123.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Key for Arjun Bulk A"
+        },
+        "text": "C minor"
+      },
+      "checkpoints": [],
+      "intent": "Fill key for row 1",
+      "evidence": {
+        "screen": "runs/arjun/124.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s39-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Inherits “Arjun Bulk Mix” artwork"
+            }
+          }
+        },
+        {
+          "id": "s39-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Custom artwork",
+              "nth": 0
+            }
+          }
+        },
+        {
+          "id": "s39-targetSize-3",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Remove artwork",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s39-targetSize-4",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Move Arjun Bulk B up"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s39-textContrast-5",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Inherits “Arjun Bulk Mix” artwork"
+            }
+          }
+        },
+        {
+          "id": "s39-zoom-6",
+          "check": {
+            "kind": "zoom"
+          }
+        },
+        {
+          "id": "s39-reducedMotion-7",
+          "check": {
+            "kind": "reducedMotion"
+          }
+        }
+      ],
+      "intent": "Record fallback display before publishing",
+      "evidence": {
+        "screen": "runs/arjun/125.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s40-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Publish · 3 beats"
+            }
+          }
+        }
+      ],
+      "intent": "Reach publish control after verifying rows",
+      "evidence": {
+        "screen": "runs/arjun/134.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish · 3 beats"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s41-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "3 beats published and live in the feed."
+            }
+          }
+        },
+        {
+          "id": "s41-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "2 to Arjun Bulk Mix · 1 to No playlist"
+            }
+          }
+        }
+      ],
+      "intent": "Publish the three test beats",
+      "evidence": {
+        "screen": "runs/arjun/136.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check published beats have expected artwork",
+      "evidence": {
+        "screen": "runs/arjun/137.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Find published beat list and artwork on dashboard",
+      "evidence": {
+        "screen": "runs/arjun/139.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check producer profile for published beats and artwork",
+      "evidence": {
+        "screen": "runs/arjun/140.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "goto",
+        "path": "/dashboard"
+      },
+      "checkpoints": [],
+      "intent": "Reload dashboard fresh to verify published beats persisted",
+      "evidence": {
+        "screen": "runs/arjun/141.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Back to PROD4ME"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Return to site after checking direct dashboard URL",
+      "evidence": {
+        "screen": "runs/arjun/142.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Reload profile from fresh app session to check published beats",
+      "evidence": {
+        "screen": "runs/arjun/143.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s48-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Arjun Bulk C"
+            }
+          }
+        },
+        {
+          "id": "s48-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Arjun Bulk B"
+            }
+          }
+        },
+        {
+          "id": "s48-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Arjun Bulk A"
+            }
+          }
+        }
+      ],
+      "intent": "Inspect beat titles and artwork cards on profile",
+      "evidence": {
+        "screen": "runs/arjun/144.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check published playlist contains the two playlist beats and cover",
+      "evidence": {
+        "screen": "runs/arjun/145.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 5
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s50-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Arjun Bulk Mix"
+            }
+          }
+        },
+        {
+          "id": "s50-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "2 beats"
+            }
+          }
+        }
+      ],
+      "intent": "Open published playlist to verify beats and artwork",
+      "evidence": {
+        "screen": "runs/arjun/146.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check whether dashboard updates after returning to app",
+      "evidence": {
+        "screen": "runs/arjun/147.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Verify dashboard my beats count now",
+      "evidence": {
+        "screen": "runs/arjun/148.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Inspect My Beats list and bottom nav overlap",
+      "evidence": {
+        "screen": "runs/arjun/149.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T18:54:32.200Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

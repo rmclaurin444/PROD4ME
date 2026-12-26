@@ -47,7 +47,7 @@ async function presign(kind: 'audio' | 'artwork', file: File) {
   return data as { uploadUrl: string; key: string }
 }
 
-export function UploadView() {
+export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
   const [mode, setMode] = useState<'single' | 'bulk'>('single')
   const [title, setTitle] = useState('')
   const [bpm, setBpm] = useState('')
@@ -191,6 +191,7 @@ export function UploadView() {
         }
       }
 
+      onPublished?.()
       setStage(null)
       setDone(true)
     } catch (e: any) {
@@ -228,7 +229,10 @@ export function UploadView() {
           <BeatEditor
             beat={uploadedBeat}
             onClose={() => setEditingPlaylist(false)}
-            onSaved={() => setEditingPlaylist(false)}
+            onSaved={() => {
+              setEditingPlaylist(false)
+              onPublished?.()
+            }}
           />
         )}
       </div>
@@ -241,7 +245,7 @@ export function UploadView() {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Upload a new beat</h1>
         {/* single vs bulk */}
-        <div className="flex rounded-lg border border-border bg-surface p-0.5">
+        <div className="flex w-full flex-wrap rounded-lg border border-border bg-surface p-0.5 sm:w-auto">
           {(
             [
               ['single', 'Single beat'],
@@ -252,7 +256,7 @@ export function UploadView() {
               key={value}
               onClick={() => setMode(value)}
               aria-pressed={mode === value}
-              className={`rounded-md px-3 py-1.5 text-xs font-black ${
+              className={`min-h-8 min-w-0 flex-1 rounded-md px-2 py-1.5 text-center text-[11px] font-black leading-tight sm:flex-none sm:px-3 sm:text-xs ${
                 mode === value ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -262,7 +266,7 @@ export function UploadView() {
         </div>
       </div>
 
-      {mode === 'bulk' && <BulkUploadView />}
+      {mode === 'bulk' && <BulkUploadView onPublished={onPublished} />}
       {mode === 'single' && (
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -346,7 +350,7 @@ export function UploadView() {
               step="5"
               value={price}
               onChange={e => setPrice(Number(e.target.value))}
-              className="mt-4 w-full accent-brand"
+              className="mt-4 h-7 w-full accent-brand"
               disabled={busy}
             />
             <span className="mt-1 block text-xs text-muted-foreground">

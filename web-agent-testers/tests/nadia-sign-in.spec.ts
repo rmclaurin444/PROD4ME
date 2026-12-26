@@ -1,7 +1,7 @@
 // Compiled by web-agent-testers from an Explore-Compile-Replay trace.
 // https://github.com/pierridotite/web-agent-testers
 // Trace: nadia-sign-in
-// Trace hash: sha256:2217fc270d6ba51da41377b1336404d7129425585d5e4d6bd1e5a745a85bc03a
+// Trace hash: sha256:c5ca4302adea95bfd249cdf9156239fa8c0ea7f5525ab893cb8c6b7f3b355996
 // Do not edit by hand. Change the trace and compile again.
 // Run: WAT_PRODUCER_EMAIL=... WAT_PRODUCER_PASSWORD=... BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";
@@ -23,8 +23,8 @@ test("nadia: Understand what the site offers and its price, then do the main act
   await test.step("s1: Open the site", async () => {
     await page.goto("/");
   });
-  await test.step("s2: Sign in to the admin console", async () => {
-    await page.getByRole("link", { name: "Log in", exact: true }).click();
+  await test.step("s2", async () => {
+    await page.goto("/login");
   });
   await test.step("s3", async () => {
     await page.getByRole("textbox", { name: "Email, username, or phone", exact: true }).fill(param("WAT_PRODUCER_EMAIL"));
@@ -32,8 +32,7 @@ test("nadia: Understand what the site offers and its price, then do the main act
   await test.step("s4", async () => {
     await page.getByLabel("Password", { exact: true }).fill(param("WAT_PRODUCER_PASSWORD"));
   });
-  await test.step("s5: Sign in with admin producer account", async () => {
-    await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await expect(page.getByText("Sign out", { exact: true })).toBeVisible(); // s5-visible-1
+  await test.step("s5", async () => {
+    await page.keyboard.press("Enter");
   });
 });

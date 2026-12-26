@@ -1,0 +1,484 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-standalone-publish-dashboard",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/085.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Need producer account to test bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/086.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/087.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to test Creator studio bulk upload",
+      "evidence": {
+        "screen": "runs/arjun/088.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Upload beat",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "intent": "Sign in to start upload path",
+      "evidence": {
+        "screen": "runs/arjun/089.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/arjun/150.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Second path: inspect bulk upload accessibility and publish feedback",
+      "evidence": {
+        "screen": "runs/arjun/151.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open bulk upload form",
+      "evidence": {
+        "screen": "runs/arjun/152.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check visible keyboard focus through bulk upload controls",
+      "evidence": {
+        "screen": "runs/arjun/153.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s10-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Shared price"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Load one audio file to expose full bulk upload form for accessibility and stale counts",
+      "evidence": {
+        "screen": "runs/arjun/154.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check next keyboard focus target after upload field",
+      "evidence": {
+        "screen": "runs/arjun/156.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check keyboard focus on pricing mode controls",
+      "evidence": {
+        "screen": "runs/arjun/157.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Check Apply to all directly under Pricing mode and keyboard focus on row controls",
+      "evidence": {
+        "screen": "runs/arjun/158.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check keyboard focus reaches price slider",
+      "evidence": {
+        "screen": "runs/arjun/159.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check focus order after price slider",
+      "evidence": {
+        "screen": "runs/arjun/160.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check focus order through Apply to all",
+      "evidence": {
+        "screen": "runs/arjun/161.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Check focus on Apply playlist button",
+      "evidence": {
+        "screen": "runs/arjun/162.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Fill single standalone beat to check publish and dashboard refresh",
+      "evidence": {
+        "screen": "runs/arjun/163.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone a"
+        },
+        "files": [
+          "banner-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add artwork to standalone beat for publish check",
+      "evidence": {
+        "screen": "runs/arjun/164.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Title for tone-a.wav"
+        },
+        "text": "Arjun Solo Check"
+      },
+      "checkpoints": [],
+      "intent": "Name standalone test beat",
+      "evidence": {
+        "screen": "runs/arjun/165.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "BPM for Arjun Solo Check"
+        },
+        "text": "130"
+      },
+      "checkpoints": [],
+      "intent": "Fill BPM for standalone test beat",
+      "evidence": {
+        "screen": "runs/arjun/166.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Key for Arjun Solo Check"
+        },
+        "text": "F minor"
+      },
+      "checkpoints": [],
+      "intent": "Fill key for standalone test beat",
+      "evidence": {
+        "screen": "runs/arjun/167.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish · 1 beat"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s23-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "1 beat published and live in the feed."
+            }
+          }
+        }
+      ],
+      "intent": "Publish standalone beat to verify publish and dashboard refresh",
+      "evidence": {
+        "screen": "runs/arjun/168.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check dashboard immediately after publishing standalone beat",
+      "evidence": {
+        "screen": "runs/arjun/169.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s25-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "My Beats · 4"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Check My Beats count after standalone publish",
+      "evidence": {
+        "screen": "runs/arjun/170.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Reload app to confirm fourth published beat persisted and artwork is right",
+      "evidence": {
+        "screen": "runs/arjun/171.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Verify standalone beat published and artwork present on profile",
+      "evidence": {
+        "screen": "runs/arjun/172.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s28-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open Arjun Solo Check"
+            }
+          }
+        }
+      ],
+      "intent": "Verify fourth beat card is reachable above bottom nav",
+      "evidence": {
+        "screen": "runs/arjun/173.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T18:56:20.757Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

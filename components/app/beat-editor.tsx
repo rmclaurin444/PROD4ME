@@ -364,7 +364,7 @@ export function BeatEditor({
                   <select
                     value={playlistChoice}
                     onChange={e => setPlaylistChoice(e.target.value)}
-                    className="input mt-2"
+                    className="input input-select mt-2 min-h-9"
                     disabled={busy || playlistOptionsLoading}
                   >
                     <option value="">No playlist</option>

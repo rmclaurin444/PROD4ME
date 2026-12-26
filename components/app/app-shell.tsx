@@ -2412,7 +2412,14 @@ export function AppShell({
               ))
           )}
 
-          {view === 'upload' && <UploadView />}
+          {view === 'upload' && (
+            <UploadView
+              onPublished={() => {
+                void reloadOwnProfile()
+                router.refresh()
+              }}
+            />
+          )}
           {view === 'profile' &&
             (isArtist ? (
               <ArtistProfile

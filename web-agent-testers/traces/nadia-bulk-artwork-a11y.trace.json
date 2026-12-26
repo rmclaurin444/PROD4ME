@@ -1,0 +1,587 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-bulk-artwork-a11y",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/061.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Sign in as test producer to upload beats",
+      "evidence": {
+        "screen": "runs/nadia/062.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Use test producer account",
+      "evidence": {
+        "screen": "runs/nadia/063.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/064.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Submit login",
+      "evidence": {
+        "screen": "runs/nadia/065.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/217.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Start a new bulk upload to test artwork controls and accessibility",
+      "evidence": {
+        "screen": "runs/nadia/218.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Switch to Bulk upload",
+      "evidence": {
+        "screen": "runs/nadia/219.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav",
+          "tone-b.wav",
+          "tone-c.wav"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s9-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "slider",
+              "name": "Shared price"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Add three beats for artwork and accessibility checks",
+      "evidence": {
+        "screen": "runs/nadia/220.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/222.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/223.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/224.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/225.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/226.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s15-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "combobox",
+              "name": "Playlist to apply to all rows"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/227.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/228.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/229.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s18-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "textbox",
+              "name": "Playlist title"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open new playlist with keyboard",
+      "evidence": {
+        "screen": "runs/nadia/230.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/231.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/232.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/233.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [],
+      "intent": "Close new playlist modal",
+      "evidence": {
+        "screen": "runs/nadia/235.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Close modal with Close button",
+      "evidence": {
+        "screen": "runs/nadia/236.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s24-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Move tone a up"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s24-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Move tone b up"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/237.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone a"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s25-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Remove artwork"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Give row 1 own artwork",
+      "evidence": {
+        "screen": "runs/nadia/240.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone b"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s26-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Pricing mode"
+            }
+          }
+        },
+        {
+          "id": "s26-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Apply to all"
+            }
+          }
+        },
+        {
+          "id": "s26-accessibleName-3",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "name": "Change artwork for tone a"
+            }
+          }
+        },
+        {
+          "id": "s26-zoom-4",
+          "check": {
+            "kind": "zoom"
+          }
+        },
+        {
+          "id": "s26-reducedMotion-5",
+          "check": {
+            "kind": "reducedMotion"
+          }
+        }
+      ],
+      "intent": "Give row 2 different artwork",
+      "evidence": {
+        "screen": "runs/nadia/248.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/249.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s28-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Custom artwork",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/250.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for tone b"
+        },
+        "option": "Nadia Bulk QA 1226B (3/25)"
+      },
+      "checkpoints": [],
+      "intent": "Assign tone-b to existing playlist that has a cover",
+      "evidence": {
+        "screen": "runs/nadia/251.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Remove artwork",
+          "nth": 1
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s30-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Inherits “Nadia Bulk QA 1226B” artwork"
+            }
+          }
+        },
+        {
+          "id": "s30-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Add artwork for tone b"
+            }
+          }
+        }
+      ],
+      "intent": "Remove tone-b own artwork while it is in a playlist; should fall back to playlist cover",
+      "evidence": {
+        "screen": "runs/nadia/252.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T18:59:50.720Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

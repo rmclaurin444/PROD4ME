@@ -1,0 +1,1747 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-bulk-artwork-publish",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/061.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Sign in as test producer to upload beats",
+      "evidence": {
+        "screen": "runs/nadia/062.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Use test producer account",
+      "evidence": {
+        "screen": "runs/nadia/063.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/064.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Submit login",
+      "evidence": {
+        "screen": "runs/nadia/065.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/067.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Upload beat"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open upload area",
+      "evidence": {
+        "screen": "runs/nadia/068.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bulk upload"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Choose bulk upload",
+      "evidence": {
+        "screen": "runs/nadia/069.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload audio files (up to 25)"
+        },
+        "files": [
+          "tone-a.wav",
+          "tone-b.wav",
+          "tone-c.wav"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Add three beats to upload in bulk",
+      "evidence": {
+        "screen": "runs/nadia/072.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/073.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/074.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/075.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/076.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/077.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/078.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/079.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/080.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone a"
+        },
+        "files": [
+          "avatar-square.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give tone-a its own square artwork",
+      "evidence": {
+        "screen": "runs/nadia/081.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone b"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give tone-b a different replacement artwork",
+      "evidence": {
+        "screen": "runs/nadia/082.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Add artwork for tone c"
+        },
+        "files": [
+          "avatar-wide.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give tone-c a wide artwork",
+      "evidence": {
+        "screen": "runs/nadia/083.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Remove artwork",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "Remove tone-b custom artwork to see it return to default",
+      "evidence": {
+        "screen": "runs/nadia/084.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Playlist for tone b"
+        },
+        "option": "+ New playlist…"
+      },
+      "checkpoints": [],
+      "intent": "Assign tone-b to a new playlist so it can inherit its cover",
+      "evidence": {
+        "screen": "runs/nadia/085.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Nadia Bulk QA 1226"
+      },
+      "checkpoints": [],
+      "intent": "Name the new playlist",
+      "evidence": {
+        "screen": "runs/nadia/086.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Give playlist a cover image",
+      "evidence": {
+        "screen": "runs/nadia/087.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Cancel"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Create playlist",
+      "evidence": {
+        "screen": "runs/nadia/089.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/090.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "NEW PLAYLIST"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open new playlist from Apply to all",
+      "evidence": {
+        "screen": "runs/nadia/091.png"
+      }
+    },
+    {
+      "id": "s28",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Playlist title"
+        },
+        "text": "Nadia Bulk QA 1226B"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/092.png"
+      }
+    },
+    {
+      "id": "s29",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Create playlist"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Create playlist to apply to all rows",
+      "evidence": {
+        "screen": "runs/nadia/093.png"
+      }
+    },
+    {
+      "id": "s30",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Edit"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Edit draft playlist to add its cover",
+      "evidence": {
+        "screen": "runs/nadia/094.png"
+      }
+    },
+    {
+      "id": "s31",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "role": "button",
+          "name": "Upload playlist cover artwork"
+        },
+        "files": [
+          "avatar-replacement.png"
+        ]
+      },
+      "checkpoints": [],
+      "intent": "Set draft playlist cover",
+      "evidence": {
+        "screen": "runs/nadia/095.png"
+      }
+    },
+    {
+      "id": "s32",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Save playlist"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Save playlist changes",
+      "evidence": {
+        "screen": "runs/nadia/096.png"
+      }
+    },
+    {
+      "id": "s33",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "APPLY PLAYLIST"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Apply new playlist to all rows",
+      "evidence": {
+        "screen": "runs/nadia/097.png"
+      }
+    },
+    {
+      "id": "s34",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/098.png"
+      }
+    },
+    {
+      "id": "s35",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/099.png"
+      }
+    },
+    {
+      "id": "s36",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/100.png"
+      }
+    },
+    {
+      "id": "s37",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/101.png"
+      }
+    },
+    {
+      "id": "s38",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Publish · 3 beats"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Publish the three bulk-uploaded beats",
+      "evidence": {
+        "screen": "runs/nadia/102.png"
+      }
+    },
+    {
+      "id": "s39",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check published beats on profile",
+      "evidence": {
+        "screen": "runs/nadia/103.png"
+      }
+    },
+    {
+      "id": "s40",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/104.png"
+      }
+    },
+    {
+      "id": "s41",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/105.png"
+      }
+    },
+    {
+      "id": "s42",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/106.png"
+      }
+    },
+    {
+      "id": "s43",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check profile playlists",
+      "evidence": {
+        "screen": "runs/nadia/107.png"
+      }
+    },
+    {
+      "id": "s44",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/108.png"
+      }
+    },
+    {
+      "id": "s45",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/109.png"
+      }
+    },
+    {
+      "id": "s46",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Discover"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check Discover feed for published beats",
+      "evidence": {
+        "screen": "runs/nadia/110.png"
+      }
+    },
+    {
+      "id": "s47",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Refresh feed"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Refresh feed to see newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/111.png"
+      }
+    },
+    {
+      "id": "s48",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Dashboard"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Dashboard to check published beats",
+      "evidence": {
+        "screen": "runs/nadia/112.png"
+      }
+    },
+    {
+      "id": "s49",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Studio"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Studio to inspect my published beats",
+      "evidence": {
+        "screen": "runs/nadia/114.png"
+      }
+    },
+    {
+      "id": "s50",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Reload app to check if profile reflects published beats",
+      "evidence": {
+        "screen": "runs/nadia/115.png"
+      }
+    },
+    {
+      "id": "s51",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check profile after full reload",
+      "evidence": {
+        "screen": "runs/nadia/116.png"
+      }
+    },
+    {
+      "id": "s52",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/117.png"
+      }
+    },
+    {
+      "id": "s53",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/118.png"
+      }
+    },
+    {
+      "id": "s54",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open Playlists tab on profile",
+      "evidence": {
+        "screen": "runs/nadia/119.png"
+      }
+    },
+    {
+      "id": "s55",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/120.png"
+      }
+    },
+    {
+      "id": "s56",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 14
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open the published playlist to check its beats' artwork",
+      "evidence": {
+        "screen": "runs/nadia/121.png"
+      }
+    },
+    {
+      "id": "s57",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/122.png"
+      }
+    },
+    {
+      "id": "s58",
+      "action": {
+        "kind": "goto",
+        "path": "/explore"
+      },
+      "checkpoints": [],
+      "intent": "Check Discover feed for the published beats and their artwork",
+      "evidence": {
+        "screen": "runs/nadia/123.png"
+      }
+    },
+    {
+      "id": "s59",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/124.png"
+      }
+    },
+    {
+      "id": "s60",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/125.png"
+      }
+    },
+    {
+      "id": "s61",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/126.png"
+      }
+    },
+    {
+      "id": "s62",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/127.png"
+      }
+    },
+    {
+      "id": "s63",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/128.png"
+      }
+    },
+    {
+      "id": "s64",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/129.png"
+      }
+    },
+    {
+      "id": "s65",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/130.png"
+      }
+    },
+    {
+      "id": "s66",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/131.png"
+      }
+    },
+    {
+      "id": "s67",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/132.png"
+      }
+    },
+    {
+      "id": "s68",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/133.png"
+      }
+    },
+    {
+      "id": "s69",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/134.png"
+      }
+    },
+    {
+      "id": "s70",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Beat 2"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Browse next beat in feed to find newly published beats",
+      "evidence": {
+        "screen": "runs/nadia/137.png"
+      }
+    },
+    {
+      "id": "s71",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/139.png"
+      }
+    },
+    {
+      "id": "s72",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 2
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/141.png"
+      }
+    },
+    {
+      "id": "s73",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 3
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/143.png"
+      }
+    },
+    {
+      "id": "s74",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 4
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/146.png"
+      }
+    },
+    {
+      "id": "s75",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 5
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/148.png"
+      }
+    },
+    {
+      "id": "s76",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 6
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/150.png"
+      }
+    },
+    {
+      "id": "s77",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 7
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/152.png"
+      }
+    },
+    {
+      "id": "s78",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 8
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/154.png"
+      }
+    },
+    {
+      "id": "s79",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 9
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/156.png"
+      }
+    },
+    {
+      "id": "s80",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 10
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/158.png"
+      }
+    },
+    {
+      "id": "s81",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 11
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/160.png"
+      }
+    },
+    {
+      "id": "s82",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 12
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/162.png"
+      }
+    },
+    {
+      "id": "s83",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 13
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/164.png"
+      }
+    },
+    {
+      "id": "s84",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 14
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/166.png"
+      }
+    },
+    {
+      "id": "s85",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 15
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/168.png"
+      }
+    },
+    {
+      "id": "s86",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 16
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/170.png"
+      }
+    },
+    {
+      "id": "s87",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 17
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/172.png"
+      }
+    },
+    {
+      "id": "s88",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 18
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/174.png"
+      }
+    },
+    {
+      "id": "s89",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 19
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/176.png"
+      }
+    },
+    {
+      "id": "s90",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 20
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/178.png"
+      }
+    },
+    {
+      "id": "s91",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 21
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/180.png"
+      }
+    },
+    {
+      "id": "s92",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 22
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/182.png"
+      }
+    },
+    {
+      "id": "s93",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 23
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/184.png"
+      }
+    },
+    {
+      "id": "s94",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 24
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/186.png"
+      }
+    },
+    {
+      "id": "s95",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 25
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/188.png"
+      }
+    },
+    {
+      "id": "s96",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 26
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/190.png"
+      }
+    },
+    {
+      "id": "s97",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 27
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/192.png"
+      }
+    },
+    {
+      "id": "s98",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 28
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/194.png"
+      }
+    },
+    {
+      "id": "s99",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 29
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/196.png"
+      }
+    },
+    {
+      "id": "s100",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 30
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/198.png"
+      }
+    },
+    {
+      "id": "s101",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 31
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/200.png"
+      }
+    },
+    {
+      "id": "s102",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 32
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/202.png"
+      }
+    },
+    {
+      "id": "s103",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 33
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/204.png"
+      }
+    },
+    {
+      "id": "s104",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 34
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/206.png"
+      }
+    },
+    {
+      "id": "s105",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Next beat",
+          "nth": 35
+        }
+      },
+      "checkpoints": [],
+      "intent": "Next beat",
+      "evidence": {
+        "screen": "runs/nadia/208.png"
+      }
+    },
+    {
+      "id": "s106",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Return to profile to check published beats",
+      "evidence": {
+        "screen": "runs/nadia/209.png"
+      }
+    },
+    {
+      "id": "s107",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Profile"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open profile",
+      "evidence": {
+        "screen": "runs/nadia/210.png"
+      }
+    },
+    {
+      "id": "s108",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s108-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone c"
+            }
+          }
+        },
+        {
+          "id": "s108-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone b"
+            }
+          }
+        },
+        {
+          "id": "s108-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone a"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/211.png"
+      }
+    },
+    {
+      "id": "s109",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/212.png"
+      }
+    },
+    {
+      "id": "s110",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Playlists"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open profile playlists",
+      "evidence": {
+        "screen": "runs/nadia/213.png"
+      }
+    },
+    {
+      "id": "s111",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s111-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "nth": 14
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/214.png"
+      }
+    },
+    {
+      "id": "s112",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 14
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open published playlist",
+      "evidence": {
+        "screen": "runs/nadia/215.png"
+      }
+    },
+    {
+      "id": "s113",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s113-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone a"
+            }
+          }
+        },
+        {
+          "id": "s113-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone b"
+            }
+          }
+        },
+        {
+          "id": "s113-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "button",
+              "name": "Open tone c"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/216.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T18:57:57.766Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

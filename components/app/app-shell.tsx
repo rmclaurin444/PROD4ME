@@ -902,6 +902,8 @@ export function AppShell({
     } else if (open === 'settings') {
       setSettingsFocus(section && /^[a-z-]+$/.test(section) ? section : null)
       navigateView('settings', { replace: true })
+    } else if (open === 'upload') {
+      navigateView('upload', { replace: true })
     }
   }, [navigateView, openOffersSection])
 

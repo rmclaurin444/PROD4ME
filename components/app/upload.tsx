@@ -1,17 +1,20 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AudioLines, Check, Loader2, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TagInput } from '@/components/app/tag-input'
 import { ArtworkSlot } from '@/components/app/artwork-slot'
 import { AudioDropzone } from '@/components/app/audio-dropzone'
 import { BulkUploadView } from '@/components/app/bulk-upload'
 import { BeatEditor } from '@/components/app/beat-editor'
+import { YouTubeFallbackUploader, YouTubeImportDialog } from '@/components/app/youtube-import'
 import type { ShapedBeat } from '@/lib/beats'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
 import { EarningsPreview, useProducerFees, priceTooLowMessage, earningsCents } from '@/components/app/fees'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
+import { routeImportSelection } from '@/lib/youtube/import-form'
+import type { YouTubeImportView } from '@/lib/youtube/types'
 
 const AUDIO_MAX = 250 * 1024 * 1024
 const ARTWORK_MAX = 20 * 1024 * 1024
@@ -59,10 +62,20 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [audioDuration, setAudioDuration] = useState<number | null>(null)
   const [audioPeaks, setAudioPeaks] = useState<number[] | null>(null)
+  const [importAudioKey, setImportAudioKey] = useState<string | null>(null)
 
   const [artworkFile, setArtworkFile] = useState<File | null>(null)
   const [artworkPreview, setArtworkPreview] = useState<string | null>(null)
   const [artworkPreset, setArtworkPreset] = useState<string | null>('acid')
+  const [artKey, setArtKey] = useState<string | null>(null)
+
+  const [youtubeAvailable, setYoutubeAvailable] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [bulkRowCount, setBulkRowCount] = useState(0)
+  const [bulkImportIds, setBulkImportIds] = useState<string[]>([])
+  const [singleImportId, setSingleImportId] = useState<string | null>(null)
+  const [singleImport, setSingleImport] = useState<YouTubeImportView | null>(null)
+  const appliedImportRef = useRef<string | null>(null)
 
   const [stage, setStage] = useState<string | null>(null)
   const [progress, setProgress] = useState(0)
@@ -88,6 +101,7 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
       setError('Audio file is larger than 250MB')
       return
     }
+    setImportAudioKey(null)
     setAudioFile(file)
     const [d, peaks] = await Promise.all([readAudioDuration(file), computePeaks(file)])
     setAudioDuration(d)
@@ -100,8 +114,161 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
       setError('Artwork is larger than 20MB')
       return
     }
+    setArtKey(null)
     setArtworkFile(file)
     setArtworkPreview(URL.createObjectURL(file))
+  }
+
+  const replaceWithOriginalAudio = () => {
+    setError('')
+    setImportAudioKey(null)
+    setAudioFile(null)
+    setAudioDuration(null)
+    setAudioPeaks(null)
+  }
+
+  // Runtime availability + restoring unpublished imports after a page refresh.
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await fetch('/api/youtube/availability', { cache: 'no-store' })
+        const data = await res.json()
+        if (cancelled || !data.available) return
+        setYoutubeAvailable(true)
+        const params = new URLSearchParams(window.location.search)
+        const youtubeParam = params.get('youtube')
+        if (youtubeParam) {
+          params.delete('youtube')
+          const rest = params.toString()
+          window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${rest ? `?${rest}` : ''}`,
+          )
+          if (youtubeParam === 'connected') setPickerOpen(true)
+          else if (youtubeParam === 'error' || youtubeParam === 'cancelled') {
+            setError(
+              youtubeParam === 'cancelled'
+                ? 'YouTube connection was cancelled'
+                : 'Could not connect YouTube. Try again.',
+            )
+          }
+        }
+        const pendingRes = await fetch('/api/youtube/imports?pending=1', { cache: 'no-store' })
+        if (!pendingRes.ok) return
+        const pendingData = await pendingRes.json()
+        const pending = (pendingData.imports ?? []) as YouTubeImportView[]
+        if (cancelled || pending.length === 0) return
+        if (pending.length === 1) {
+          setMode('single')
+          setSingleImportId(pending[0].id)
+          setSingleImport(pending[0])
+        } else {
+          setMode('bulk')
+          setBulkImportIds(Array.from(new Set(pending.map(item => item.id))))
+        }
+      } catch {
+        // Import API unavailable; normal single/bulk uploads keep working.
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const shouldPollSingleImport =
+    Boolean(singleImportId) &&
+    (!singleImport || singleImport.status === 'QUEUED' || singleImport.status === 'PROCESSING')
+
+  // Poll one active single-video import until it is ready or needs fallback.
+  useEffect(() => {
+    if (!singleImportId || !shouldPollSingleImport) return
+    let stopped = false
+    let timer: number | null = null
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/youtube/imports/${singleImportId}`, { cache: 'no-store' })
+        if (!res.ok) return
+        const data = await res.json()
+        if (stopped || !data.import) return
+        const next = data.import as YouTubeImportView
+        setSingleImport(next)
+        if (next.status === 'QUEUED' || next.status === 'PROCESSING') {
+          timer = window.setTimeout(() => void poll(), 2000)
+        }
+      } catch {
+        if (!stopped) timer = window.setTimeout(() => void poll(), 3000)
+      }
+    }
+    void poll()
+    return () => {
+      stopped = true
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [singleImportId, shouldPollSingleImport])
+
+  // Prefill the single form once the worker has audio, artwork and peaks.
+  useEffect(() => {
+    if (!singleImport || singleImport.status !== 'READY') return
+    if (appliedImportRef.current === singleImport.id) return
+    appliedImportRef.current = singleImport.id
+    setTitle(singleImport.title)
+    setImportAudioKey(singleImport.audioKey)
+    setAudioFile(null)
+    setAudioDuration(singleImport.durationSec)
+    setAudioPeaks(singleImport.peaks)
+    setArtKey(singleImport.artKey)
+    setArtworkFile(null)
+    setArtworkPreview(singleImport.artUrl ?? singleImport.thumbnailUrl ?? null)
+    setArtworkPreset('acid')
+    setError('')
+  }, [singleImport])
+
+  const handleImportsCreated = (imports: YouTubeImportView[]) => {
+    if (imports.length === 0) return
+    if (routeImportSelection(imports.length) === 'single') {
+      const record = imports[0]
+      setMode('single')
+      setBulkImportIds([])
+      setSingleImportId(record.id)
+      setSingleImport(record)
+      setTitle(record.title)
+      setImportAudioKey(null)
+      setAudioFile(null)
+      setAudioDuration(null)
+      setAudioPeaks(null)
+      setArtKey(null)
+      setArtworkFile(null)
+      setArtworkPreview(record.thumbnailUrl ?? null)
+      setArtworkPreset(null)
+      setError('')
+      setDone(false)
+      appliedImportRef.current = null
+    } else {
+      setMode('bulk')
+      setBulkImportIds(prev => Array.from(new Set([...prev, ...imports.map(item => item.id)])))
+    }
+  }
+
+  const discardSingleImport = async () => {
+    if (!singleImportId) return
+    try {
+      await fetch(`/api/youtube/imports/${singleImportId}`, { method: 'DELETE' })
+    } catch {
+      // discard is best effort; the 24h cleanup still removes it
+    }
+    setSingleImportId(null)
+    setSingleImport(null)
+    setImportAudioKey(null)
+    setTitle('')
+    setAudioDuration(null)
+    setAudioPeaks(null)
+    setArtKey(null)
+    setArtworkPreview(null)
+    setArtworkPreset('acid')
+    appliedImportRef.current = null
   }
 
   const reset = () => {
@@ -114,9 +281,15 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
     setAudioFile(null)
     setAudioDuration(null)
     setAudioPeaks(null)
+    setImportAudioKey(null)
     setArtworkFile(null)
     setArtworkPreview(null)
     setArtworkPreset('acid')
+    setArtKey(null)
+    setSingleImportId(null)
+    setSingleImport(null)
+    setBulkImportIds([])
+    appliedImportRef.current = null
     setProgress(0)
     setDone(false)
     setUploadedBeat(null)
@@ -130,7 +303,7 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
       setError('Beat title is required')
       return
     }
-    if (!audioFile) {
+    if (!audioFile && !importAudioKey) {
       setError('Add an audio file')
       return
     }
@@ -142,20 +315,26 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
     }
 
     try {
-      let artKey: string | null = null
+      let finalArtKey: string | null = artKey
 
       if (artworkFile) {
         setStage('Uploading artwork')
         setProgress(0)
         const { uploadUrl, key } = await presign('artwork', artworkFile)
         await uploadWithProgress(uploadUrl, artworkFile, setProgress)
-        artKey = key
+        finalArtKey = key
       }
 
-      setStage('Uploading audio')
-      setProgress(0)
-      const audio = await presign('audio', audioFile)
-      await uploadWithProgress(audio.uploadUrl, audioFile, setProgress)
+      let finalAudioKey: string
+      if (audioFile) {
+        setStage('Uploading audio')
+        setProgress(0)
+        const audio = await presign('audio', audioFile)
+        await uploadWithProgress(audio.uploadUrl, audioFile, setProgress)
+        finalAudioKey = audio.key
+      } else {
+        finalAudioKey = importAudioKey!
+      }
 
       setStage('Saving beat')
       const res = await fetch('/api/beats', {
@@ -168,11 +347,12 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
           price,
           exclusivePrice: exclusivePrice.trim() === '' ? null : Number(exclusivePrice),
           tags,
-          audioKey: audio.key,
-          artKey,
-          artPreset: artKey ? null : artworkPreset,
+          audioKey: finalAudioKey,
+          artKey: finalArtKey,
+          artPreset: finalArtKey ? null : artworkPreset,
           peaks: audioPeaks,
           durationSec: audioDuration,
+          ...(singleImportId ? { importId: singleImportId } : {}),
         }),
       })
 
@@ -244,44 +424,133 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
       <p className="text-xs font-bold uppercase tracking-widest text-brand">Creator studio</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-black">Upload a new beat</h1>
-        {/* single vs bulk */}
-        <div className="flex w-full flex-wrap rounded-lg border border-border bg-surface p-0.5 sm:w-auto">
-          {(
-            [
-              ['single', 'Single beat'],
-              ['bulk', 'Bulk upload'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              onClick={() => setMode(value)}
-              aria-pressed={mode === value}
-              className={`min-h-8 min-w-0 flex-1 rounded-md px-2 py-1.5 text-center text-[11px] font-black leading-tight sm:flex-none sm:px-3 sm:text-xs ${
-                mode === value ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {youtubeAvailable && (
+            <Button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="border border-border bg-surface font-black text-foreground hover:bg-surface-2"
             >
-              {label}
-            </button>
-          ))}
+              <Video className="mr-1.5" size={16} /> Import from YouTube
+            </Button>
+          )}
+          {/* single vs bulk */}
+          <div className="flex min-w-0 flex-1 flex-wrap rounded-lg border border-border bg-surface p-0.5 sm:flex-none">
+            {(
+              [
+                ['single', 'Single beat'],
+                ['bulk', 'Bulk upload'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => setMode(value)}
+                aria-pressed={mode === value}
+                className={`min-h-8 min-w-0 flex-1 rounded-md px-2 py-1.5 text-center text-[11px] font-black leading-tight sm:flex-none sm:px-3 sm:text-xs ${
+                  mode === value ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {mode === 'bulk' && <BulkUploadView onPublished={onPublished} />}
-      {mode === 'single' && (
+      {mode === 'bulk' && (
+        <BulkUploadView
+          onPublished={onPublished}
+          youTubeImportIds={bulkImportIds}
+          onRowCountChange={setBulkRowCount}
+          onImportDiscarded={id =>
+            setBulkImportIds(prev => prev.filter(item => item !== id))
+          }
+        />
+      )}
+      {mode === 'single' && singleImportId && singleImport && singleImport.status !== 'READY' && (
+        <div className="mt-8 rounded-3xl border border-border bg-surface p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand">YouTube import</p>
+              <h2 className="mt-1 truncate text-xl font-black">{singleImport.title}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {singleImport.status === 'QUEUED'
+                  ? 'Queued for download…'
+                  : singleImport.status === 'PROCESSING'
+                    ? 'Downloading and preparing audio and artwork…'
+                    : singleImport.status === 'FALLBACK_REQUIRED'
+                      ? 'Automatic download failed. Drop in an MP3, WAV or the video’s MP4.'
+                      : 'This import is no longer available.'}
+              </p>
+            </div>
+            {(singleImport.status === 'QUEUED' || singleImport.status === 'PROCESSING') && (
+              <Loader2 className="shrink-0 animate-spin text-brand" size={20} />
+            )}
+          </div>
+          {(singleImport.status === 'QUEUED' || singleImport.status === 'PROCESSING') && (
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-brand" />
+            </div>
+          )}
+          {singleImport.status === 'FALLBACK_REQUIRED' && (
+            <YouTubeFallbackUploader importRecord={singleImport} onUpdated={setSingleImport} />
+          )}
+          {(singleImport.status === 'FAILED' || singleImport.status === 'EXPIRED') && (
+            <p className="mt-3 text-sm font-semibold text-error">
+              {singleImport.errorMessage ?? 'This import failed. Start a new import.'}
+            </p>
+          )}
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => void discardSingleImport()}
+              className="rounded-xl border border-border px-3 py-1.5 text-xs font-black hover:bg-surface-2"
+            >
+              Discard import
+            </button>
+          </div>
+        </div>
+      )}
+      {mode === 'single' && (!singleImportId || singleImport?.status === 'READY') && (
 
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <AudioDropzone
-            file={audioFile}
-            onFile={handleAudio}
-            onClear={() => {
-              setAudioFile(null)
-              setAudioDuration(null)
-              setAudioPeaks(null)
-            }}
-            durationSec={audioDuration}
-            disabled={busy}
-          />
+          {importAudioKey && !audioFile ? (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">
+                  <AudioLines size={20} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">Imported audio ready</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {audioDuration ? `${Math.floor(audioDuration / 60)}:${String(audioDuration % 60).padStart(2, '0')}` : 'Ready'}
+                    {' · '}editable before publishing
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={replaceWithOriginalAudio}
+                disabled={busy}
+                className="mt-3 inline-flex min-h-8 items-center rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+              >
+                REPLACE WITH ORIGINAL AUDIO
+              </button>
+            </div>
+          ) : (
+            <AudioDropzone
+              file={audioFile}
+              onFile={handleAudio}
+              onClear={() => {
+                setAudioFile(null)
+                setAudioDuration(null)
+                setAudioPeaks(null)
+              }}
+              durationSec={audioDuration}
+              disabled={busy}
+            />
+          )}
 
           <ArtworkSlot
             file={artworkFile}
@@ -290,9 +559,13 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
             onClearFile={() => {
               setArtworkFile(null)
               setArtworkPreview(null)
+              setArtKey(null)
             }}
             presetId={artworkPreset}
-            onPreset={setArtworkPreset}
+            onPreset={presetId => {
+              setArtKey(null)
+              setArtworkPreset(presetId)
+            }}
           />
         </div>
 
@@ -428,6 +701,14 @@ export function UploadView({ onPublished }: { onPublished?: () => void } = {}) {
           </Button>
         </div>
       </div>
+      )}
+      {youtubeAvailable && (
+        <YouTubeImportDialog
+          open={pickerOpen}
+          existingBulkRows={mode === 'bulk' ? bulkRowCount : 0}
+          onClose={() => setPickerOpen(false)}
+          onImportsCreated={handleImportsCreated}
+        />
       )}
     </div>
   )

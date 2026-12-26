@@ -9,9 +9,12 @@ import { useDialogFocus } from '@/components/app/use-dialog-focus'
 import { validateExclusivePrice } from '@/components/app/upload'
 import { EarningsPreview, useProducerFees, priceTooLowMessage } from '@/components/app/fees'
 import { PayoutsRequiredNotice, usePayouts } from '@/components/app/payouts'
+import { YouTubeFallbackUploader } from '@/components/app/youtube-import'
 import { readAudioDuration, uploadWithProgress, computePeaks } from '@/lib/upload-client'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { MAX_BEATS_PER_PLAYLIST } from '@/lib/playlist-limits'
+import { buildBeatPayload, importToBulkRowFields } from '@/lib/youtube/import-form'
+import type { YouTubeImportStatus, YouTubeImportView } from '@/lib/youtube/types'
 
 const AUDIO_MAX = 100 * 1024 * 1024
 const ARTWORK_MAX = 25 * 1024 * 1024
@@ -61,7 +64,11 @@ type DraftDialog = {
 type BulkRow = {
   id: string
   playlistRef: string | null
-  file: File
+  file: File | null
+  audioKey: string | null
+  artKey: string | null
+  importId?: string
+  importStatus?: YouTubeImportStatus
   title: string
   bpm: string
   musicalKey: string
@@ -73,7 +80,7 @@ type BulkRow = {
   artworkPreset: string | null
   duration: number | null
   peaks: number[] | null
-  status: 'pending' | 'uploading' | 'done' | 'error'
+  status: 'pending' | 'uploading' | 'done' | 'error' | 'importing' | 'fallback'
   progress: number
   error: string | null
   beatId?: string
@@ -85,13 +92,98 @@ function nextBulkId(prefix: string): string {
   return `${prefix}-${bulkIdSeq}`
 }
 
+function mergeImportedRows(
+  prev: BulkRow[],
+  imports: YouTubeImportView[],
+  defaults: { sharedPrice: number; sharedExclusive: string },
+): BulkRow[] {
+  let next = prev
+  for (const record of imports) {
+    if (record.beatId || record.status === 'EXPIRED') continue
+    const fields = importToBulkRowFields(record)
+    const index = next.findIndex(row => row.importId === record.id)
+    if (index >= 0) {
+      const row = next[index]
+      if (row.status === 'done' || row.status === 'uploading') continue
+      let updated: BulkRow
+      if (record.status === 'READY') {
+        updated = {
+          ...row,
+          title: row.title.trim() ? row.title : fields.title,
+          audioKey: record.audioKey,
+          artKey: row.artworkFile ? row.artKey : record.artKey,
+          artworkPreview: row.artworkFile
+            ? row.artworkPreview
+            : (record.artUrl ?? record.thumbnailUrl ?? row.artworkPreview),
+          artworkPreset: null,
+          duration: record.durationSec,
+          peaks: record.peaks,
+          importStatus: record.status,
+          status: 'pending',
+          progress: 0,
+          error: null,
+        }
+      } else if (record.status === 'FALLBACK_REQUIRED' || record.status === 'FAILED') {
+        updated = {
+          ...row,
+          artworkPreview: row.artworkPreview ?? (record.artUrl ?? record.thumbnailUrl),
+          importStatus: record.status,
+          status: 'fallback',
+          progress: 0,
+          error: record.errorMessage,
+        }
+      } else {
+        updated = {
+          ...row,
+          importStatus: record.status,
+          status: 'importing',
+          progress: record.status === 'QUEUED' ? 25 : 60,
+          error: null,
+        }
+      }
+      next = next.map((item, itemIndex) => (itemIndex === index ? updated : item))
+      continue
+    }
+    next = [
+      ...next,
+      {
+        id: nextBulkId('row'),
+        playlistRef: null,
+        file: null,
+        audioKey: fields.audioKey,
+        artKey: fields.artKey,
+        importId: fields.importId,
+        importStatus: fields.importStatus,
+        title: fields.title,
+        bpm: '',
+        musicalKey: '',
+        tags: [],
+        price: defaults.sharedPrice,
+        exclusivePrice: defaults.sharedExclusive,
+        artworkFile: null,
+        artworkPreview: fields.artworkPreview,
+        artworkPreset: null,
+        duration: fields.duration,
+        peaks: fields.peaks,
+        status: fields.status,
+        progress: fields.progress,
+        error: fields.error,
+      },
+    ]
+  }
+  return next
+}
+
 function titleFromFile(name: string): string {
   return name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || name
 }
 
 /** Row validation — publish is blocked until every row passes. */
 function rowError(row: BulkRow, minPaidPriceCents: number): string {
+  if (row.status === 'importing') return 'Import is still processing'
+  if (row.status === 'fallback') return row.error || 'Import needs an audio file (MP3, WAV or MP4)'
   if (!row.title.trim()) return 'Title is required'
+  if (!row.file && !row.audioKey) return 'Audio file is required'
   if (typeof row.price !== 'number' || row.price < 0 || row.price > MAX_PRICE_DOLLARS) {
     return `Price must be 0–${MAX_PRICE_DOLLARS}`
   }
@@ -102,9 +194,22 @@ function rowError(row: BulkRow, minPaidPriceCents: number): string {
   return ''
 }
 
-export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {}) {
+export function BulkUploadView({
+  onPublished,
+  youTubeImportIds = [],
+  onRowCountChange,
+  onImportDiscarded,
+}: {
+  onPublished?: () => void
+  youTubeImportIds?: string[]
+  onRowCountChange?: (count: number) => void
+  onImportDiscarded?: (id: string) => void
+} = {}) {
   const [rows, setRows] = useState<BulkRow[]>([])
   const [fileErrors, setFileErrors] = useState<string[]>([])
+  const [importRecords, setImportRecords] = useState<Record<string, YouTubeImportView>>({})
+  const [importPollNonce, setImportPollNonce] = useState(0)
+  const priceDefaultsRef = useRef({ sharedPrice: 35, sharedExclusive: '' })
 
   const [playlistOptions, setPlaylistOptions] = useState<PlaylistOption[]>([])
   const [playlistOptionsLoading, setPlaylistOptionsLoading] = useState(true)
@@ -124,9 +229,53 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState('')
   const [publishDone, setPublishDone] = useState(false)
+  const importIdsKey = youTubeImportIds.join(',')
+  useEffect(() => {
+    priceDefaultsRef.current = { sharedPrice, sharedExclusive }
+  }, [sharedPrice, sharedExclusive])
 
   // Prompt 19: live fee + minimum paid price for the earnings previews
   const fees = useProducerFees()
+
+  useEffect(() => {
+    onRowCountChange?.(rows.length)
+  }, [rows.length, onRowCountChange])
+
+  // Poll the selected YouTube imports and turn ready videos into editable rows.
+  useEffect(() => {
+    const importIds = importIdsKey ? importIdsKey.split(',') : []
+    if (!importIds.length) return
+    let stopped = false
+    let timer: number | null = null
+    const load = async () => {
+      try {
+        const res = await fetch(
+          `/api/youtube/imports?ids=${encodeURIComponent(importIds.join(','))}`,
+          { cache: 'no-store' },
+        )
+        if (!res.ok) return
+        const data = await res.json()
+        if (stopped) return
+        const imports = (data.imports ?? []) as YouTubeImportView[]
+        setImportRecords(prev => {
+          const next = { ...prev }
+          for (const item of imports) next[item.id] = item
+          return next
+        })
+        setRows(prev => mergeImportedRows(prev, imports, priceDefaultsRef.current))
+        if (imports.some(item => item.status === 'QUEUED' || item.status === 'PROCESSING')) {
+          timer = window.setTimeout(() => void load(), 2000)
+        }
+      } catch {
+        if (!stopped) timer = window.setTimeout(() => void load(), 3000)
+      }
+    }
+    void load()
+    return () => {
+      stopped = true
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [importIdsKey, importPollNonce])
 
   useEffect(() => {
     let cancelled = false
@@ -344,6 +493,8 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
       accepted.push({
         id: nextBulkId('row'),
         file,
+        audioKey: null,
+        artKey: null,
         playlistRef: null,
         title: titleFromFile(file.name),
         bpm: '',
@@ -365,13 +516,27 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
     setRows(prev => [...prev, ...accepted])
     // duration + peaks per file, same as the single-upload pipeline
     for (const row of accepted) {
+      if (!row.file) continue
       void Promise.all([readAudioDuration(row.file), computePeaks(row.file)]).then(
         ([duration, peaks]) => updateRow(row.id, { duration, peaks })
       )
     }
   }
 
-  const removeRow = (id: string) => setRows(prev => prev.filter(row => row.id !== id))
+  const removeRow = (id: string) => {
+    const target = rows.find(row => row.id === id)
+    if (target?.importId) {
+      const importId = target.importId
+      void fetch(`/api/youtube/imports/${importId}`, { method: 'DELETE' }).catch(() => {})
+      onImportDiscarded?.(importId)
+      setImportRecords(prev => {
+        const next = { ...prev }
+        delete next[importId]
+        return next
+      })
+    }
+    setRows(prev => prev.filter(row => row.id !== id))
+  }
 
   const moveRow = (id: string, direction: -1 | 1) =>
     setRows(prev => {
@@ -403,7 +568,11 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
 
   const applyPlaylistArtworkToAll = () => {
     setRows(prev =>
-      prev.map(row => (row.status === 'done' ? row : { ...row, artworkFile: null, artworkPreview: null, artworkPreset: null }))
+      prev.map(row =>
+        row.status === 'done'
+          ? row
+          : { ...row, artworkFile: null, artworkPreview: null, artworkPreset: null, artKey: null }
+      )
     )
   }
 
@@ -416,20 +585,56 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
       artworkFile: file,
       artworkPreview: URL.createObjectURL(file),
       artworkPreset: null,
+      artKey: null,
       error: null,
     })
   }
 
   const setRowArtworkPreset = (rowId: string, presetId: string) => {
-    updateRow(rowId, { artworkFile: null, artworkPreview: null, artworkPreset: presetId })
+    updateRow(rowId, {
+      artworkFile: null,
+      artworkPreview: null,
+      artworkPreset: presetId,
+      artKey: null,
+    })
   }
 
   const clearRowArtwork = (rowId: string) => {
-    updateRow(rowId, { artworkFile: null, artworkPreview: null, artworkPreset: null })
+    updateRow(rowId, {
+      artworkFile: null,
+      artworkPreview: null,
+      artworkPreset: null,
+      artKey: null,
+    })
+  }
+
+  const handleRowReplaceAudio = (rowId: string, file: File) => {
+    if (file.size > AUDIO_MAX) {
+      updateRow(rowId, { error: 'Audio is larger than 100MB' })
+      return
+    }
+    updateRow(rowId, {
+      file,
+      audioKey: null,
+      duration: null,
+      peaks: null,
+      error: null,
+    })
+    void Promise.all([readAudioDuration(file), computePeaks(file)]).then(([duration, peaks]) =>
+      updateRow(rowId, { duration, peaks }),
+    )
+  }
+
+  const handleImportUpdated = (record: YouTubeImportView) => {
+    setImportRecords(prev => ({ ...prev, [record.id]: record }))
+    setRows(prev => mergeImportedRows(prev, [record], priceDefaultsRef.current))
+    if (record.status === 'QUEUED' || record.status === 'PROCESSING') {
+      setImportPollNonce(value => value + 1)
+    }
   }
 
   async function uploadRowArtwork(row: BulkRow): Promise<string | null> {
-    if (!row.artworkFile) return null
+    if (!row.artworkFile) return row.artKey ?? null
     const { uploadUrl, key } = await presign('artwork', row.artworkFile)
     await uploadWithProgress(uploadUrl, row.artworkFile, () => {})
     return key
@@ -441,29 +646,40 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
     const artKey = await uploadRowArtwork(row)
     updateRow(row.id, { progress: 10 })
 
-    const audio = await presign('audio', row.file)
-    await uploadWithProgress(audio.uploadUrl, row.file, progress => {
-      // 10% artwork + 80% audio + 10% save
-      updateRow(row.id, { progress: 10 + Math.round(progress * 0.8) })
-    })
+    let audioKey = row.audioKey
+    if (row.file) {
+      updateRow(row.id, { progress: 10 })
+      const audio = await presign('audio', row.file)
+      await uploadWithProgress(audio.uploadUrl, row.file, progress => {
+        // 10% artwork + 80% audio + 10% save
+        updateRow(row.id, { progress: 10 + Math.round(progress * 0.8) })
+      })
+      audioKey = audio.key
+    } else if (audioKey) {
+      updateRow(row.id, { progress: 85 })
+    }
+    if (!audioKey) throw new Error('Add an audio file')
 
     const res = await fetch('/api/beats', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: row.title.trim(),
-        bpm: row.bpm ? Number(row.bpm) : null,
-        musicalKey: row.musicalKey.trim() || null,
-        price: row.price,
-        exclusivePrice: row.exclusivePrice.trim() === '' ? null : Number(row.exclusivePrice),
-        tags: row.tags,
-        audioKey: audio.key,
-        artKey,
-        artPreset: artKey ? null : row.artworkPreset,
-        peaks: row.peaks,
-        durationSec: row.duration,
-        ...(playlistId ? { playlistId } : {}),
-      }),
+      body: JSON.stringify(
+        buildBeatPayload({
+          title: row.title,
+          bpm: row.bpm,
+          musicalKey: row.musicalKey,
+          price: row.price,
+          exclusivePrice: row.exclusivePrice,
+          tags: row.tags,
+          audioKey,
+          artKey,
+          artPreset: row.artworkPreset,
+          peaks: row.peaks,
+          durationSec: row.duration,
+          playlistId,
+          importId: row.importId,
+        }),
+      ),
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error ?? 'Could not save beat')
@@ -869,7 +1085,9 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
           <div className="flex flex-col gap-2">
             {rows.map((row, index) => {
               const error = rowError(row, fees.minPaidPriceCents)
-              const hasOwnArtwork = Boolean(row.artworkFile || row.artworkPreset)
+              const hasOwnArtwork = Boolean(row.artworkFile || row.artworkPreset || row.artKey)
+              const importRecord = row.importId ? importRecords[row.importId] : null
+              const rowLocked = busy || row.status === 'done' || row.status === 'importing'
               const inheritedCover = hasOwnArtwork || !row.playlistRef
                 ? null
                 : playlistCoverForRef(row.playlistRef)
@@ -880,7 +1098,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                 <div
                   key={row.id}
                   className={`rounded-2xl border p-3 ${
-                    row.status === 'error'
+                    row.status === 'error' || row.status === 'fallback'
                       ? 'border-error/40 bg-error/[.04]'
                       : row.status === 'done'
                         ? 'border-success/30 bg-success/[.04]'
@@ -919,7 +1137,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                           : 'Add artwork for this beat (optional — otherwise it inherits the playlist artwork)'
                       }
                       className={`relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2 focus-within:ring-2 focus-within:ring-brand ${
-                        busy || row.status === 'done' ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                        rowLocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
                       }`}
                     >
                       <input
@@ -931,7 +1149,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                             : `Add artwork for ${row.title}`
                         }
                         className="absolute inset-0 z-[1] size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                        disabled={busy || row.status === 'done'}
+                        disabled={rowLocked}
                         onChange={e => {
                           const picked = e.target.files?.[0]
                           if (picked) handleRowArtwork(row.id, picked)
@@ -965,9 +1183,9 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                     <input
                       value={row.title}
                       onChange={e => updateRow(row.id, { title: e.target.value })}
-                      aria-label={`Title for ${row.file.name}`}
+                      aria-label={`Title for ${row.file?.name ?? `YouTube import ${row.id}`}`}
                       className="input min-w-0 flex-1 px-2 py-1.5 text-sm"
-                      disabled={busy || row.status === 'done'}
+                      disabled={rowLocked}
                     />
 
                     <input
@@ -977,7 +1195,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                       placeholder="BPM"
                       inputMode="numeric"
                       className="input w-16 px-2 py-1.5 text-center text-sm"
-                      disabled={busy || row.status === 'done'}
+                      disabled={rowLocked}
                     />
                     <input
                       value={row.musicalKey}
@@ -985,7 +1203,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                       aria-label={`Key for ${row.title}`}
                       placeholder="Key"
                       className="input w-20 px-2 py-1.5 text-sm"
-                      disabled={busy || row.status === 'done'}
+                      disabled={rowLocked}
                     />
 
                     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
@@ -999,7 +1217,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                           step="5"
                           value={row.price}
                           onChange={e => updateRow(row.id, { price: Number(e.target.value) })}
-                          disabled={pricingMode === 'same' || busy || row.status === 'done'}
+                          disabled={pricingMode === 'same' || rowLocked}
                           readOnly={pricingMode === 'same'}
                           className="w-16 rounded-lg border border-border bg-surface-2 px-2 py-1 text-sm font-black tabular-nums outline-none focus:border-brand/60 disabled:opacity-60"
                         />
@@ -1013,7 +1231,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                         value={row.exclusivePrice}
                         onChange={e => updateRow(row.id, { exclusivePrice: e.target.value })}
                         placeholder="excl."
-                        disabled={pricingMode === 'same' || busy || row.status === 'done'}
+                        disabled={pricingMode === 'same' || rowLocked}
                         readOnly={pricingMode === 'same'}
                         className="w-20 rounded-lg border border-border bg-surface-2 px-2 py-1 text-sm outline-none focus:border-brand/60 disabled:opacity-60"
                       />
@@ -1046,7 +1264,7 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                       }}
                       aria-label={`Playlist for ${row.title}`}
                       className="input input-select min-h-9 w-full min-w-0 py-1.5 pr-8 text-xs sm:max-w-56"
-                      disabled={busy || row.status === 'done'}
+                      disabled={rowLocked}
                     >
                       <option value="">No playlist</option>
                       {playlistOptions
@@ -1099,6 +1317,26 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                         Remove artwork
                       </button>
                     )}
+                    {row.importId && row.status === 'pending' && !row.file && (
+                      <label className="relative inline-flex min-h-7 cursor-pointer items-center rounded-full border border-border px-2.5 text-[10px] font-black text-muted-foreground hover:bg-surface-2 hover:text-foreground">
+                        <input
+                          type="file"
+                          accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"
+                          aria-label={`Replace with original audio for ${row.title}`}
+                          disabled={busy}
+                          className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                          onChange={e => {
+                            const picked = e.target.files?.[0]
+                            if (picked) handleRowReplaceAudio(row.id, picked)
+                            e.target.value = ''
+                          }}
+                        />
+                        Replace with original audio
+                      </label>
+                    )}
+                    {row.importId && row.file && row.status !== 'done' && (
+                      <span className="text-[10px] font-semibold text-brand">Original audio selected</span>
+                    )}
                     {row.status !== 'done' && (
                       <>
                         <TagInput
@@ -1120,6 +1358,31 @@ export function BulkUploadView({ onPublished }: { onPublished?: () => void } = {
                       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                         <div className="h-full bg-brand transition-all" style={{ width: `${row.progress}%` }} />
                       </div>
+                    </div>
+                  )}
+                  {row.status === 'importing' && (
+                    <div className="mt-2">
+                      <div className="flex justify-between text-[11px] font-bold text-muted-foreground">
+                        <span>Importing from YouTube…</span>
+                        <span>{row.importStatus === 'QUEUED' ? 'Queued' : 'Preparing audio'}</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                        <div className="h-full bg-brand transition-all" style={{ width: `${row.progress}%` }} />
+                      </div>
+                    </div>
+                  )}
+                  {row.status === 'fallback' && (
+                    <div className="mt-2">
+                      {importRecord ? (
+                        <YouTubeFallbackUploader
+                          importRecord={importRecord}
+                          onUpdated={handleImportUpdated}
+                        />
+                      ) : (
+                        <p className="text-xs font-semibold text-error">
+                          {row.error || 'Automatic download failed. Remove and re-import to try again.'}
+                        </p>
+                      )}
                     </div>
                   )}
                   {row.status === 'error' && (

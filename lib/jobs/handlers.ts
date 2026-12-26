@@ -1,4 +1,4 @@
-import type { Job } from 'pg-boss'
+import type { Job, JobWithMetadata } from 'pg-boss'
 import { sendAlert } from '../alerts.ts'
 import {
   sendExclusiveSoldEmails,
@@ -12,7 +12,7 @@ import { retryRefundPayment } from '../finalize.ts'
 import { rebuildUserVector } from '../recommendations/vectors.ts'
 import { refreshBeatStats } from '../recommendations/stats.ts'
 import { refreshLiveLeaderboard } from '../leaderboard/live.ts'
-import { REFUND_RETRY_LIMIT, type EmailJob } from './queue.ts'
+import { QUEUE_NAMES, type EmailJob } from './queue.ts'
 
 export async function handleTasteRebuild(job: Job<{ userId: string }>): Promise<void> {
   await rebuildUserVector(job.data.userId)
@@ -43,22 +43,29 @@ export async function handleEmailJob(job: Job<EmailJob>): Promise<void> {
 }
 
 export async function handleRefundRetry(job: Job<{ paymentId: string }>): Promise<void> {
-  try {
-    await retryRefundPayment(job.data.paymentId)
-  } catch (error) {
-    if (job.retryCount >= REFUND_RETRY_LIMIT) {
-      await sendAlert({
-        kind: 'failed_refund',
-        message: `Refund retries exhausted for payment ${job.data.paymentId}`,
-        details: {
-          paymentId: job.data.paymentId,
-          jobId: job.id,
-          error: error instanceof Error ? error.message : String(error),
-        },
-      })
+  await retryRefundPayment(job.data.paymentId)
+}
+
+/** One alert per dead-lettered job (from either the email or refund queue). */
+export async function handleDeadLetterJob(job: JobWithMetadata<unknown>): Promise<void> {
+  const sourceQueue = job.sourceName ?? job.name
+  const originalJobId = job.sourceId ?? job.id
+  const ids: Record<string, unknown> = {}
+  if (job.data && typeof job.data === 'object') {
+    const data = job.data as Record<string, unknown>
+    for (const key of ['paymentId', 'offerId', 'offerIds', 'licenseId', 'payoutId']) {
+      if (data[key] !== undefined) ids[key] = data[key]
     }
-    throw error
   }
+  await sendAlert({
+    kind: sourceQueue === QUEUE_NAMES.refundRetry ? 'failed_refund' : 'job_failure',
+    message: `Job dead-lettered from ${sourceQueue} (${originalJobId})`,
+    details: {
+      jobId: originalJobId,
+      queue: sourceQueue,
+      ...ids,
+    },
+  })
 }
 
 export async function handleBeatStatsRefresh(): Promise<void> {

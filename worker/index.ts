@@ -11,6 +11,7 @@ import { enforceProductionEnv } from '../lib/env.ts'
 import { createBoss, ensureQueues, QUEUE_NAMES } from '../lib/jobs/queue.ts'
 import {
   handleBeatStatsRefresh,
+  handleDeadLetterJob,
   handleEmailJob,
   handleLeaderboardRefresh,
   handleRefundRetry,
@@ -44,6 +45,9 @@ async function main() {
   })
   await boss.work(QUEUE_NAMES.leaderboardRefresh, async () => {
     await handleLeaderboardRefresh()
+  })
+  await boss.work(QUEUE_NAMES.deadLetter, { includeMetadata: true }, async jobs => {
+    for (const job of jobs) await handleDeadLetterJob(job)
   })
 
   // Refresh feed stats every 5 minutes and the live leaderboard every 10.

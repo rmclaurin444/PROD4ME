@@ -266,8 +266,9 @@ node --env-file=.env scripts/cron-call.mjs expire-offers
 The app writes jobs to the Postgres-backed `pg-boss` schema (`lib/jobs/queue.ts`);
 a **separate Railway worker service** consumes them. Jobs: deduplicated taste
 vector rebuilds (at most once per user per 30 seconds), transactional emails
-(send-once guards stay in `lib/emails/send.ts`), failed-refund retries with
-backoff and alerting, the feed `BeatStats` refresh every 5 minutes, and the
+(send-once guards stay in `lib/emails/send.ts`), failed-refund retries and
+dead-letter alerts (the email and refund-retry queues share the `dead-letter`
+queue; the worker sends one alert per dead-lettered job), the feed `BeatStats` refresh every 5 minutes, and the
 current-week live leaderboard refresh every 10 minutes (queued once at startup
 when the current week has no rows).
 
@@ -344,7 +345,7 @@ signals:
 | p95 latency | Feed pages p95 > 500 ms or event writes p95 > 200 ms over 5 min | Railway metrics/log drain (structured request timings) |
 | Database connections | ≥ 80% of `max_connections` (`ALERT_DB_CONNECTION_PCT`, default 80) | `/api/cron/alerts` → `db_connections` |
 | Job backlog | ≥ 500 queued+active jobs (`ALERT_JOB_BACKLOG_THRESHOLD`, default 500) | `/api/cron/alerts` → `job_backlog` |
-| Failed refunds | Any `refund-retry` job in `failed`, or retries exhausted | Worker `failed_refund` alert + `/api/cron/alerts` |
+| Failed refunds / dead letters | Any job moved to the shared `dead-letter` queue (retries exhausted, expired or crashed) | Worker sends one `failed_refund` / `job_failure` alert per job (dead-letter jobs are excluded from the backlog count) |
 
 The starting performance targets for the final load test are p95 < 500 ms for
 feed pages, < 200 ms for event writes, error rate < 0.1%, and stable database

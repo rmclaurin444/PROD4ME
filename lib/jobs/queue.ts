@@ -11,6 +11,7 @@ export const QUEUE_NAMES = {
   refundRetry: 'refund-retry',
   beatStatsRefresh: 'beat-stats-refresh',
   leaderboardRefresh: 'leaderboard-refresh',
+  deadLetter: 'dead-letter',
 } as const
 
 export const REFUND_RETRY_LIMIT = 8
@@ -59,6 +60,17 @@ export function createBoss(mode: BossMode): PgBoss {
 
 export async function ensureQueues(boss: PgBoss): Promise<void> {
   const definitions = [
+    // Dead-letter queue first: the email and refund-retry queues reference it.
+    {
+      name: QUEUE_NAMES.deadLetter,
+      options: {
+        policy: 'standard' as const,
+        retryLimit: 2,
+        retryDelay: 60,
+        expireInSeconds: 60,
+        deleteAfterSeconds: 604800,
+      },
+    },
     {
       name: QUEUE_NAMES.tasteRebuild,
       options: {
@@ -80,6 +92,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
         retryDelayMax: 3600,
         expireInSeconds: 120,
         deleteAfterSeconds: 604800,
+        deadLetter: QUEUE_NAMES.deadLetter,
       },
     },
     {
@@ -93,6 +106,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
         expireInSeconds: 120,
         // Keep failed rows so the backlog/alerting queries can see them.
         deleteAfterSeconds: 604800,
+        deadLetter: QUEUE_NAMES.deadLetter,
       },
     },
     {
@@ -199,7 +213,7 @@ export async function getJobBacklog(): Promise<
   Array<{ name: string; queued: number; active: number; failed: number }>
 > {
   const boss = await getProducerBoss()
-  const names = Object.values(QUEUE_NAMES)
+  const names = Object.values(QUEUE_NAMES).filter(name => name !== QUEUE_NAMES.deadLetter)
   const out: Array<{ name: string; queued: number; active: number; failed: number }> = []
   for (const name of names) {
     const stats = await boss.getQueueStats(name)

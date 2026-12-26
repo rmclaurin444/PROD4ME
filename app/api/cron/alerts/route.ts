@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { sendAlert } from '@/lib/alerts'
-import { getJobBacklog, QUEUE_NAMES } from '@/lib/jobs/queue'
+import { getJobBacklog } from '@/lib/jobs/queue'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Operational alert sweep (cron, every 5 minutes). Checks database
- * connection usage and pg-boss job backlog / failed refund jobs. Error-rate
- * and p95-latency alerts are configured on the platform log/metrics alerts
- * (documented in DEPLOY.md) because they are aggregated across instances.
+ * connection usage and pg-boss job backlog. Dead-lettered jobs send their own
+ * one-time alert from the worker; error-rate and p95-latency alerts are
+ * configured on the platform log/metrics alerts (documented in DEPLOY.md).
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
@@ -50,16 +50,6 @@ export async function GET(request: Request) {
         details: { totalBacklog, threshold: backlogThreshold, queues: backlog },
       })
     }
-    const refundQueue = backlog.find(queue => queue.name === QUEUE_NAMES.refundRetry)
-    if (refundQueue && refundQueue.failed > 0) {
-      alerts.push('failed_refund')
-      await sendAlert({
-        kind: 'failed_refund',
-        message: `${refundQueue.failed} refund job(s) are in the failed state`,
-        details: { failedJobs: refundQueue.failed },
-      })
-    }
-
     return NextResponse.json({
       ok: true,
       connections,

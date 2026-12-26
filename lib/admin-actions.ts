@@ -129,7 +129,9 @@ export async function runAdminAction(
   if (!user) throw new ActionError('User not found', 404)
 
   if (action === 'verify-email') {
-    if (!evidenceNote) throw new ActionError('Evidence note is required for manual email verification')
+    if (actor.role !== 'ADMIN' && !evidenceNote) {
+      throw new ActionError('Evidence note is required for support staff manual email verification')
+    }
     const already = !!user.emailVerifiedAt
     if (!already) {
       await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } })

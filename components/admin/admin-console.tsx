@@ -533,7 +533,7 @@ function UserDetailPanel({ userId, role, onClose }: { userId: string; role: Staf
                 />
               </label>
               <label className="text-xs font-bold text-muted-foreground sm:col-span-3">
-                Evidence note (required for manual email verification)
+                Evidence note {role === 'ADMIN' ? '(optional for admins)' : '(required for support staff verification)'}
                 <input
                   value={evidenceNote}
                   onChange={event => setEvidenceNote(event.target.value)}
@@ -557,8 +557,8 @@ function UserDetailPanel({ userId, role, onClose }: { userId: string; role: Staf
               <ActionButton
                 label="Verify email"
                 busy={busy === 'verify-email'}
-                disabled={!evidenceNote.trim()}
-                title="Requires an evidence note"
+                disabled={role !== 'ADMIN' && !evidenceNote.trim()}
+                title={role === 'ADMIN' ? undefined : 'Requires an evidence note'}
                 onClick={() => void run('verify-email')}
               />
               <ActionButton label="Resend verification" busy={busy === 'resend-verification'} onClick={() => void run('resend-verification')} />

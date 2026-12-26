@@ -38,28 +38,57 @@ type Recipient = {
   emailVerifiedAt: Date | null
 }
 
-async function deliver(to: Recipient, body: EmailBody): Promise<boolean> {
+/** Deliver one built email. Any failure throws a sanitized error (pg-boss
+ *  stores job errors, so addresses and email content never enter them). */
+async function deliver(to: Recipient, body: EmailBody): Promise<void> {
   try {
     await sendEmail({ to: to.email, ...body })
-    return true
-  } catch (error) {
-    // never log the address or contents — just which email failed
-    console.error(`Email "${body.subject}" to user ${to.id} failed:`, error)
-    return false
+    // In development without an API key sendEmail returns { sent: false };
+    // that is the expected console fallback, not a delivery failure.
+  } catch {
+    console.error(`Email delivery failed for user ${to.id}`)
+    throw new Error(`Email delivery failed for user ${to.id}`)
+  }
+}
+
+/** Build the body before a send-once claim exists; template errors are
+ *  sanitized too because pg-boss stores thrown job errors. */
+function buildEmail(
+  kind: string,
+  refId: string,
+  recipientId: string,
+  build: () => EmailBody,
+): EmailBody {
+  try {
+    return build()
+  } catch {
+    console.error(`Email template failed (${kind} for ${refId}, user ${recipientId})`)
+    throw new Error(`Email template failed (${kind} for ${refId}, user ${recipientId})`)
   }
 }
 
 /** Claims an EmailLog row, sends, and releases the claim if sending fails. */
-async function sendOnce(kind: string, refId: string, to: Recipient, body: EmailBody): Promise<void> {
+async function sendOnce(
+  kind: string,
+  refId: string,
+  to: Recipient,
+  build: () => EmailBody,
+): Promise<void> {
   if (!to.emailVerifiedAt) return
+  // Build before claiming so a template error never leaves a stale claim.
+  const body = buildEmail(kind, refId, to.id, build)
   try {
     await prisma.emailLog.create({ data: { kind, refId, userId: to.id } })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return // already sent
     throw error
   }
-  const ok = await deliver(to, body)
-  if (!ok) await prisma.emailLog.deleteMany({ where: { kind, refId, userId: to.id } })
+  try {
+    await deliver(to, body)
+  } catch (error) {
+    await prisma.emailLog.deleteMany({ where: { kind, refId, userId: to.id } })
+    throw error
+  }
 }
 
 // ---- payments: purchase receipt + sale notification ------------------------
@@ -137,20 +166,36 @@ export async function sendPaymentEmails(paymentId: string): Promise<void> {
   })
   if (!payment || payment.status !== 'SUCCEEDED') return
 
+  const failures: Error[] = []
+
   // receipt: always on (a record of the transaction)
   if (payment.receiptSentAt === null && payment.artist.emailVerifiedAt) {
-    if (await claimPaymentMarker(payment.id, 'receiptSentAt')) {
-      const ok = await deliver(payment.artist, receiptEmail(receiptDetailsFromPayment(payment)))
-      if (!ok) await releasePaymentMarker(payment.id, 'receiptSentAt')
+    let body: EmailBody | null = null
+    try {
+      // Build before claiming: a template error must leave receiptSentAt null.
+      body = buildEmail('PAYMENT_RECEIPT', payment.id, payment.artist.id, () =>
+        receiptEmail(receiptDetailsFromPayment(payment)),
+      )
+    } catch (error) {
+      failures.push(error instanceof Error ? error : new Error('Email template failed'))
+    }
+    if (body && (await claimPaymentMarker(payment.id, 'receiptSentAt'))) {
+      try {
+        await deliver(payment.artist, body)
+      } catch (error) {
+        await releasePaymentMarker(payment.id, 'receiptSentAt')
+        failures.push(error instanceof Error ? error : new Error('Email delivery failed'))
+      }
     }
   }
 
-  // sale notice: respects the producer's "Sales of my beats" toggle
+  // sale notice: respects the producer's "Sales of my beats" toggle. It is
+  // attempted even when the receipt failed.
   const producer = payment.beat.producer
   if (payment.saleNoticeSentAt === null && producer.emailVerifiedAt && producer.emailSales) {
-    if (await claimPaymentMarker(payment.id, 'saleNoticeSentAt')) {
-      const ok = await deliver(
-        producer,
+    let body: EmailBody | null = null
+    try {
+      body = buildEmail('PAYMENT_SALE_NOTICE', payment.id, producer.id, () =>
         saleNoticeEmail({
           beatTitle: payment.beat.title,
           buyerUsername: payment.artist.username,
@@ -159,10 +204,23 @@ export async function sendPaymentEmails(paymentId: string): Promise<void> {
           producerAmountCents: payment.producerAmountCents,
           date: payment.createdAt,
           testMode: paymentWasTestMode(payment.stripeSessionId),
-        })
+        }),
       )
-      if (!ok) await releasePaymentMarker(payment.id, 'saleNoticeSentAt')
+    } catch (error) {
+      failures.push(error instanceof Error ? error : new Error('Email template failed'))
     }
+    if (body && (await claimPaymentMarker(payment.id, 'saleNoticeSentAt'))) {
+      try {
+        await deliver(producer, body)
+      } catch (error) {
+        await releasePaymentMarker(payment.id, 'saleNoticeSentAt')
+        failures.push(error instanceof Error ? error : new Error('Email delivery failed'))
+      }
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(`Payment emails failed for payment ${payment.id}: ${failures[0]!.message}`)
   }
 }
 
@@ -183,12 +241,14 @@ export async function sendPayoutFailedEmail(payoutId: string): Promise<void> {
   if (!payout || payout.status !== 'FAILED') return
   const producer = payout.producer
   if (!producer.emailSales) return
-  await sendOnce('PAYOUT_FAILED', payout.id, producer, payoutFailedEmail({
-    amountCents: payout.amountCents,
-    reason: payout.failureMessage,
-    bankLast4: payout.bankLast4,
-    testMode: isStripeTestMode(),
-  }))
+  await sendOnce('PAYOUT_FAILED', payout.id, producer, () =>
+    payoutFailedEmail({
+      amountCents: payout.amountCents,
+      reason: payout.failureMessage,
+      bankLast4: payout.bankLast4,
+      testMode: isStripeTestMode(),
+    }),
+  )
 }
 
 // ---- free claims ---------------------------------------------------------
@@ -204,16 +264,13 @@ export async function sendFreeClaimEmail(licenseId: string): Promise<void> {
     },
   })
   if (!license) return
-  await sendOnce(
-    'FREE_CLAIM',
-    license.id,
-    license.artist,
+  await sendOnce('FREE_CLAIM', license.id, license.artist, () =>
     freeClaimEmail({
       beatTitle: license.beat.title,
       producerName: license.beat.producer.name,
       licenseType: license.licenseType,
       date: license.createdAt,
-    })
+    }),
   )
 }
 
@@ -270,25 +327,23 @@ export async function sendOfferEmail(event: OfferEvent, offerId: string): Promis
   switch (event) {
     case 'NEW':
       if (!offer.producer.emailOffers) return
-      return sendOnce('OFFER_NEW', offer.id, offer.producer, newOfferEmail(offerInput(offer, offer.amountCents)))
+      return sendOnce('OFFER_NEW', offer.id, offer.producer, () =>
+        newOfferEmail(offerInput(offer, offer.amountCents)),
+      )
     case 'COUNTERED':
       if (!offer.artist.emailOffers || offer.counterAmountCents === null) return
-      return sendOnce(
-        'OFFER_COUNTERED',
-        offer.id,
-        offer.artist,
-        offerCounteredEmail(offerInput(offer, offer.counterAmountCents))
+      return sendOnce('OFFER_COUNTERED', offer.id, offer.artist, () =>
+        offerCounteredEmail(offerInput(offer, offer.counterAmountCents!)),
       )
     case 'ACCEPTED':
       if (!offer.artist.emailOffers) return
-      return sendOnce('OFFER_ACCEPTED', offer.id, offer.artist, offerAcceptedEmail(offerInput(offer, latestAmount(offer))))
+      return sendOnce('OFFER_ACCEPTED', offer.id, offer.artist, () =>
+        offerAcceptedEmail(offerInput(offer, latestAmount(offer))),
+      )
     case 'DECLINED':
       if (!offer.artist.emailOffers) return
-      return sendOnce(
-        'OFFER_DECLINED',
-        offer.id,
-        offer.artist,
-        offerClosedEmail(offerInput(offer, latestAmount(offer)), 'declined')
+      return sendOnce('OFFER_DECLINED', offer.id, offer.artist, () =>
+        offerClosedEmail(offerInput(offer, latestAmount(offer)), 'declined'),
       )
   }
 }
@@ -300,13 +355,22 @@ async function sendToArtists(
 ): Promise<void> {
   if (offerIds.length === 0) return
   const offers = await prisma.offer.findMany({ where: { id: { in: offerIds } }, select: offerSelect })
+  const failures: Error[] = []
   for (const offer of offers) {
     if (!offer.artist.emailOffers) continue
     try {
-      await sendOnce(kind, offer.id, offer.artist, build(offerInput(offer, latestAmount(offer))))
+      await sendOnce(kind, offer.id, offer.artist, () =>
+        build(offerInput(offer, latestAmount(offer))),
+      )
     } catch (error) {
-      console.error(`Offer email ${kind} for offer ${offer.id} failed:`, error)
+      console.error(`Offer email ${kind} for offer ${offer.id} failed for user ${offer.artist.id}`)
+      failures.push(error instanceof Error ? error : new Error('Email delivery failed'))
     }
+  }
+  if (failures.length > 0) {
+    throw new Error(
+      `Offer emails failed for ${failures.length} recipient(s): ${failures[0]!.message}`,
+    )
   }
 }
 

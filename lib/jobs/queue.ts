@@ -73,10 +73,10 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
       name: QUEUE_NAMES.email,
       options: {
         policy: 'standard' as const,
-        retryLimit: 5,
+        retryLimit: 12,
         retryDelay: 30,
         retryBackoff: true,
-        retryDelayMax: 600,
+        retryDelayMax: 3600,
         expireInSeconds: 120,
         deleteAfterSeconds: 604800,
       },
@@ -107,6 +107,10 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
   ]
   for (const definition of definitions) {
     await boss.createQueue(definition.name, definition.options)
+    // createQueue leaves an existing queue unchanged; updateQueue makes changed
+    // options (retry limits, backoff, dead-letter, ...) reach deployed schemas.
+    const { policy: _policy, ...update } = definition.options
+    await boss.updateQueue(definition.name, update)
   }
 }
 

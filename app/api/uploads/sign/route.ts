@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
+import { getYouTubeImportAvailability } from '@/lib/youtube/availability'
 import {
   UPLOAD_RULES,
   buildKey,
@@ -35,11 +36,20 @@ export async function POST(request: Request) {
 
   const { kind, contentType, size } = body
 
-  if (kind !== 'audio' && kind !== 'artwork' && kind !== 'avatar' && kind !== 'banner') {
+  if (
+    kind !== 'audio' &&
+    kind !== 'artwork' &&
+    kind !== 'avatar' &&
+    kind !== 'banner' &&
+    kind !== 'import-source'
+  ) {
     return NextResponse.json(
-      { error: 'kind must be "audio", "artwork", "avatar" or "banner"' },
+      { error: 'kind must be "audio", "artwork", "avatar", "banner" or "import-source"' },
       { status: 400 }
     )
+  }
+  if (kind === 'import-source' && !getYouTubeImportAvailability().available) {
+    return NextResponse.json({ error: 'YouTube import is unavailable' }, { status: 403 })
   }
   const rule = UPLOAD_RULES[kind as UploadKind]
 

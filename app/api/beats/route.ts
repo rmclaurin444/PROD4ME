@@ -10,11 +10,19 @@ import { MAX_PRICE_DOLLARS } from '@/lib/money'
 import { acceptsPayments, SET_UP_PAYOUTS_FIRST } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, paidPriceTooLowError } from '@/lib/platform-settings'
 import { rebuildBeatVector } from '@/lib/recommendations/vectors.ts'
+import { getYouTubeImportAvailability } from '@/lib/youtube/availability'
 import {
   PlaylistFullError,
   PlaylistNotFoundError,
   reservePlaylistSlotForNewBeat,
 } from '@/lib/playlists'
+
+class ImportAlreadyPublishedError extends Error {
+  constructor() {
+    super('This import was already published')
+    this.name = 'ImportAlreadyPublishedError'
+  }
+}
 
 function slugify(value: string) {
   return value
@@ -92,6 +100,7 @@ export async function POST(request: Request) {
     durationSec?: number | null
     playlistId?: string | null
     visibility?: string
+    importId?: string | null
   }
 
   try {
@@ -123,6 +132,27 @@ export async function POST(request: Request) {
 
   if (!audioKey) {
     return NextResponse.json({ error: 'Audio file is required' }, { status: 400 })
+  }
+
+  // Imported YouTube rows may still publish after replacing their audio with
+  // the producer's original file; the import row proves the source video ID.
+  let importRow: Awaited<ReturnType<typeof prisma.youTubeImport.findFirst>> = null
+  if (body.importId !== undefined && body.importId !== null && body.importId !== '') {
+    if (!getYouTubeImportAvailability().available) {
+      return NextResponse.json({ error: 'YouTube import is unavailable' }, { status: 403 })
+    }
+    if (typeof body.importId !== 'string') {
+      return NextResponse.json({ error: 'Invalid import' }, { status: 400 })
+    }
+    importRow = await prisma.youTubeImport.findFirst({
+      where: { id: body.importId, producerId: session.user.id, beatId: null },
+    })
+    if (!importRow) {
+      return NextResponse.json({ error: 'Import not found or already published' }, { status: 400 })
+    }
+    if (importRow.status !== 'READY') {
+      return NextResponse.json({ error: 'Import audio is not ready yet' }, { status: 400 })
+    }
   }
 
   // Verify the uploads the client references actually landed in R2
@@ -222,7 +252,7 @@ export async function POST(request: Request) {
       if (playlistId) {
         playlistPosition = await reservePlaylistSlotForNewBeat(tx, playlistId, session.user.id)
       }
-      return tx.beat.create({
+      const created = await tx.beat.create({
         data: {
           title: title.trim(),
           bpm: typeof bpm === 'number' ? bpm : null,
@@ -236,6 +266,7 @@ export async function POST(request: Request) {
           visibility,
           peaks: isValidPeaks(peaks) ? peaks : Prisma.JsonNull,
           durationSec: typeof durationSec === 'number' ? durationSec : null,
+          youtubeVideoId: importRow?.youtubeVideoId ?? null,
           playlistId,
           playlistPosition,
           producerId: session.user.id,
@@ -249,6 +280,14 @@ export async function POST(request: Request) {
         },
         include: beatInclude,
       })
+      if (importRow) {
+        const claimed = await tx.youTubeImport.updateMany({
+          where: { id: importRow.id, producerId: session.user.id, beatId: null },
+          data: { beatId: created.id },
+        })
+        if (claimed.count !== 1) throw new ImportAlreadyPublishedError()
+      }
+      return created
     })
 
     const createdTags = await prisma.tag.findMany({
@@ -279,6 +318,9 @@ export async function POST(request: Request) {
     }
     if (error instanceof PlaylistNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 400 })
+    }
+    if (error instanceof ImportAlreadyPublishedError) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
     }
     console.error('Beat create error:', error)
     return NextResponse.json({ error: 'Could not save beat' }, { status: 500 })

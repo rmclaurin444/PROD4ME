@@ -139,13 +139,16 @@ export async function stopProducerBoss(): Promise<void> {
 }
 
 /**
- * One deduplicated taste-vector rebuild per user per 30-second window. The
- * short delay is intentional: next-page reads use events directly, while the
- * stored vector catches up via the worker.
+ * One deduplicated taste-vector rebuild per user per 30-second window.
+ * `sendDebounced` keeps the first send for the current window and moves any
+ * later send in that window to the next one (at most two queued jobs), so an
+ * event arriving after the first job ran is not dropped — it rebuilds in the
+ * following window. The short delay is intentional: next-page reads use
+ * events directly, while the stored vector catches up via the worker.
  */
 export async function enqueueTasteRebuild(userId: string): Promise<void> {
   const boss = await getProducerBoss()
-  await boss.sendThrottled(
+  await boss.sendDebounced(
     QUEUE_NAMES.tasteRebuild,
     { userId },
     { retryLimit: 3, retryDelay: 30, expireInSeconds: 120, deleteAfterSeconds: 300 },

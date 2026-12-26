@@ -411,6 +411,10 @@ export function BulkUploadView() {
     updateRow(rowId, { artworkFile: null, artworkPreview: null, artworkPreset: presetId })
   }
 
+  const clearRowArtwork = (rowId: string) => {
+    updateRow(rowId, { artworkFile: null, artworkPreview: null, artworkPreset: null })
+  }
+
   async function uploadRowArtwork(row: BulkRow): Promise<string | null> {
     if (!row.artworkFile) return null
     const { uploadUrl, key } = await presign('artwork', row.artworkFile)
@@ -744,6 +748,71 @@ export function BulkUploadView() {
             </p>
           </div>
 
+          {/* ---- apply-to-all settings ---- */}
+          <div className="rounded-2xl border border-border bg-surface p-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className="text-xs font-bold text-muted-foreground">Apply to all</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={sharedPlaylistRef}
+                  onChange={e => setSharedPlaylistRef(e.target.value)}
+                  aria-label="Playlist to apply to all rows"
+                  className="input w-auto max-w-56 px-2 py-1.5 text-xs"
+                  disabled={busy || playlistOptionsLoading}
+                >
+                  <option value="">Choose playlist…</option>
+                  <option value="__none__">No playlist</option>
+                  {playlistOptions
+                    .filter(option => !option.isFull)
+                    .map(option => (
+                      <option key={option.id} value={option.id}>
+                        {option.title} ({usedSlots(option.id)}/{MAX_BEATS_PER_PLAYLIST})
+                      </option>
+                    ))}
+                  {drafts.map(draft => (
+                    <option key={draft.id} value={draft.id}>
+                      {draft.title || 'Untitled'} (new · {usedSlots(draft.id)}/{MAX_BEATS_PER_PLAYLIST})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={applyPlaylistToAll}
+                  disabled={busy}
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  APPLY PLAYLIST
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openNewDraftDialog(null)}
+                  disabled={busy}
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  NEW PLAYLIST
+                </button>
+                <TagInput value={sharedTags} onChange={setSharedTags} />
+                <button
+                  onClick={applySharedTags}
+                  disabled={busy}
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  APPLY TAGS
+                </button>
+                <button
+                  onClick={applyPlaylistArtworkToAll}
+                  disabled={busy}
+                  title="Clear every beat's custom artwork"
+                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
+                >
+                  CLEAR BEAT ARTWORK
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Beats without their own artwork inherit the cover of the playlist they are added to.
+              </p>
+            </div>
+          </div>
+
           {drafts.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-4">
               <p className="text-xs font-bold text-muted-foreground">New playlists in this batch</p>
@@ -786,6 +855,7 @@ export function BulkUploadView() {
           <div className="flex flex-col gap-2">
             {rows.map((row, index) => {
               const error = rowError(row, fees.minPaidPriceCents)
+              const hasOwnArtwork = Boolean(row.artworkFile || row.artworkPreset)
               return (
                 <div
                   key={row.id}
@@ -825,8 +895,16 @@ export function BulkUploadView() {
                     <button
                       onClick={() => pickRowArtwork(row.id)}
                       disabled={busy || row.status === 'done'}
-                      aria-label={`Set artwork for ${row.title}`}
-                      title="Click to set this beat's own artwork"
+                      aria-label={
+                        hasOwnArtwork
+                          ? `Change artwork for ${row.title}`
+                          : `Add artwork for ${row.title}`
+                      }
+                      title={
+                        hasOwnArtwork
+                          ? 'Change this beat\'s own artwork'
+                          : 'Add artwork for this beat (optional — otherwise it inherits the playlist artwork)'
+                      }
                       className="size-10 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-2"
                     >
                       {row.artworkPreview ? (
@@ -837,7 +915,7 @@ export function BulkUploadView() {
                         </span>
                       ) : (
                         <span className="grid size-full place-items-center text-[8px] font-bold text-muted-foreground">
-                          art
+                          Add
                         </span>
                       )}
                     </button>
@@ -961,6 +1039,23 @@ export function BulkUploadView() {
                         )}
                       <option value="__new__">+ New playlist…</option>
                     </select>
+                    <span className="text-[10px] text-muted-foreground">
+                      {hasOwnArtwork
+                        ? 'Custom artwork'
+                        : row.playlistRef
+                          ? `Inherits “${playlistTitleForRef(row.playlistRef)}” artwork`
+                          : 'No artwork'}
+                    </span>
+                    {hasOwnArtwork && row.status !== 'done' && (
+                      <button
+                        type="button"
+                        onClick={() => clearRowArtwork(row.id)}
+                        disabled={busy}
+                        className="text-[10px] font-black text-muted-foreground underline hover:text-foreground disabled:opacity-40"
+                      >
+                        Remove artwork
+                      </button>
+                    )}
                     {row.status !== 'done' && (
                       <>
                         <TagInput
@@ -1001,69 +1096,8 @@ export function BulkUploadView() {
             })}
           </div>
 
-          {/* ---- apply-to-all + publish ---- */}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <p className="text-xs font-bold text-muted-foreground">Apply to all</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={sharedPlaylistRef}
-                  onChange={e => setSharedPlaylistRef(e.target.value)}
-                  aria-label="Playlist to apply to all rows"
-                  className="input w-auto max-w-56 px-2 py-1.5 text-xs"
-                  disabled={busy || playlistOptionsLoading}
-                >
-                  <option value="">Choose playlist…</option>
-                  <option value="__none__">No playlist</option>
-                  {playlistOptions
-                    .filter(option => !option.isFull)
-                    .map(option => (
-                      <option key={option.id} value={option.id}>
-                        {option.title} ({usedSlots(option.id)}/{MAX_BEATS_PER_PLAYLIST})
-                      </option>
-                    ))}
-                  {drafts.map(draft => (
-                    <option key={draft.id} value={draft.id}>
-                      {draft.title || 'Untitled'} (new · {usedSlots(draft.id)}/{MAX_BEATS_PER_PLAYLIST})
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={applyPlaylistToAll}
-                  disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
-                >
-                  APPLY PLAYLIST
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openNewDraftDialog(null)}
-                  disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
-                >
-                  NEW PLAYLIST
-                </button>
-                <TagInput value={sharedTags} onChange={setSharedTags} />
-                <button
-                  onClick={applySharedTags}
-                  disabled={busy}
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
-                >
-                  APPLY TAGS
-                </button>
-                <button
-                  onClick={applyPlaylistArtworkToAll}
-                  disabled={busy}
-                  title="Clear every beat's custom artwork"
-                  className="rounded-full border border-border px-3 py-1.5 text-[10px] font-black hover:bg-surface-2 disabled:opacity-40"
-                >
-                  CLEAR BEAT ARTWORK
-                </button>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Beats without their own artwork inherit the cover of the playlist they are added to.
-              </p>
-            </div>
+          {/* ---- publish ---- */}
+          <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border bg-surface p-4">
             <Button
               onClick={() => void publish(false)}
               disabled={busy || !allValid || paidBlocked}

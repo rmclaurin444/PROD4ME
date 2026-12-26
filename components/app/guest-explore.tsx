@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Flame, Mic2, Trophy, Zap } from 'lucide-react'
+import { Flame, LifeBuoy, Mic2, Trophy, Zap } from 'lucide-react'
 import { Feed, FeedChrome } from '@/components/app/feed'
 import { FeedScroller } from '@/components/app/feed-scroller'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
@@ -185,7 +185,17 @@ export function GuestExplore({
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
-          <ThemeToggleCompact variant="plain" />
+          <div className="hidden min-[380px]:block">
+            <ThemeToggleCompact variant="plain" />
+          </div>
+          <Link
+            href="/support"
+            aria-label="Get support"
+            title="Support"
+            className="grid size-9 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+          >
+            <LifeBuoy size={16} />
+          </Link>
           <FeedbackButton className="hidden rounded-xl px-3 py-2 text-xs font-bold text-muted-foreground hover:text-foreground sm:inline-flex" />
           {signedIn ? (
             <Link

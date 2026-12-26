@@ -1,0 +1,260 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-analytics-settings",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to the admin console",
+      "evidence": {
+        "screen": "runs/nadia/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Sign in with admin producer account",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/042.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/admin"
+      },
+      "checkpoints": [],
+      "intent": "Open admin console for analytics and settings",
+      "evidence": {
+        "screen": "runs/nadia/043.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Analytics"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Refund"
+            }
+          }
+        },
+        {
+          "id": "s8-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Refund payment"
+            }
+          }
+        },
+        {
+          "id": "s8-targetSize-3",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "checkbox",
+              "name": "Include dev data"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open Analytics tab",
+      "evidence": {
+        "screen": "runs/nadia/044.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Check analytics content below the fold",
+      "evidence": {
+        "screen": "runs/nadia/046.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Return to admin tabs",
+      "evidence": {
+        "screen": "runs/nadia/047.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Platform settings"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Current fee"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Minimum paid price"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Save changes"
+            }
+          }
+        }
+      ],
+      "intent": "Open Platform settings",
+      "evidence": {
+        "screen": "runs/nadia/048.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:28:51.001Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

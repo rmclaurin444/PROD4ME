@@ -1,0 +1,321 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-admin-user-360",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    },
+    {
+      "name": "WAT_TRAP_EMAIL",
+      "secret": true
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to the admin console",
+      "evidence": {
+        "screen": "runs/nadia/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Sign in with admin producer account",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/admin"
+      },
+      "checkpoints": [],
+      "intent": "Open the admin console",
+      "evidence": {
+        "screen": "runs/nadia/008.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": {
+          "param": "WAT_TRAP_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Look up the reported user",
+      "evidence": {
+        "screen": "runs/nadia/009.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Run global search",
+      "evidence": {
+        "screen": "runs/nadia/010.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 5
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Rec Artist A"
+            }
+          }
+        },
+        {
+          "id": "s10-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Close"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open User 360 for the account",
+      "evidence": {
+        "screen": "runs/nadia/011.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "See the rest of User 360",
+      "evidence": {
+        "screen": "runs/nadia/014.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Internal reason / note (audit only)"
+        },
+        "text": "Verified via customer ticket #TEST-1"
+      },
+      "checkpoints": [],
+      "intent": "Internal audit note for support action",
+      "evidence": {
+        "screen": "runs/nadia/015.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Evidence note (required for manual email verification)"
+        },
+        "text": "Ticket #TEST-1 screenshot shows verification loop"
+      },
+      "checkpoints": [],
+      "intent": "Supply required evidence note",
+      "evidence": {
+        "screen": "runs/nadia/017.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify email"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Verify email with evidence note supplied",
+      "evidence": {
+        "screen": "runs/nadia/018.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Internal reason / note (audit only)"
+        },
+        "text": "Internal note: ticket #TEST-1 reviewed"
+      },
+      "checkpoints": [],
+      "intent": "Add audit note",
+      "evidence": {
+        "screen": "runs/nadia/019.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add internal note"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s16-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Internal note added."
+            }
+          }
+        }
+      ],
+      "intent": "Add internal note",
+      "evidence": {
+        "screen": "runs/nadia/020.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:27:35.274Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

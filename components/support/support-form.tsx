@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 const TOPIC_OPTIONS = [
   'Account and login',
   'Buying and licenses',
-  'Payments, refunds, and payouts',
+  'Payments, billing, and payouts',
   'Privacy and data requests',
   'Safety and abuse',
   'Something else',
@@ -21,10 +21,20 @@ const MSG_MAX = 4000
  * guests and logged-in users; posts to /api/support, which rate-limits,
  * stores the request, and emails the support inbox (replyTo the sender).
  */
-export function SupportForm() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [topic, setTopic] = useState('')
+export function SupportForm({
+  initialName = '',
+  initialEmail = '',
+  initialTopic = '',
+}: {
+  initialName?: string
+  initialEmail?: string
+  initialTopic?: string
+} = {}) {
+  const [name, setName] = useState(initialName)
+  const [email, setEmail] = useState(initialEmail)
+  const [topic, setTopic] = useState(
+    TOPIC_OPTIONS.includes(initialTopic) ? initialTopic : ''
+  )
   const [message, setMessage] = useState('')
   const [website, setWebsite] = useState('') // honeypot
   const [sending, setSending] = useState(false)
@@ -121,7 +131,7 @@ export function SupportForm() {
         <select
           value={topic}
           onChange={e => setTopic(e.target.value)}
-          className="input mt-2"
+          className="input mt-2 min-h-11 w-full"
           aria-label="Topic"
         >
           <option value="">Choose a topic (optional)</option>

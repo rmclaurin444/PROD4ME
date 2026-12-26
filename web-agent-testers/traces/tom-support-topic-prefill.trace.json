@@ -1,0 +1,307 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-support-topic-prefill",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_tom"
+    },
+    {
+      "name": "WAT_PROFILE_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to sign in to my account",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/tom/033.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/support?topic=Account%20and%20login"
+      },
+      "checkpoints": [],
+      "intent": "Open support with account topic selected from my link",
+      "evidence": {
+        "screen": "runs/tom/034.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "0/4000"
+            }
+          }
+        },
+        {
+          "id": "s9-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "textbox",
+              "name": "Your name"
+            }
+          }
+        },
+        {
+          "id": "s9-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "combobox",
+              "name": "Topic"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/035.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/036.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/037.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/038.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/039.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/040.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s15-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Billing and final sales"
+            }
+          }
+        },
+        {
+          "id": "s15-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Beat licenses are digital products delivered immediately, so all sales are final once purchased. If you were charged in duplicate, charged without authorization, or could not receive your files because of a technical delivery failure, contact us using the form above with your account email and order details. We will investigate billing errors and delivery failures. Nothing in this policy limits non-waivable rights you may have under applicable law. See our Terms of Service for full details."
+            }
+          }
+        },
+        {
+          "id": "s15-targetSize-3",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Terms of Service"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s15-targetSize-4",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Privacy Policy"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s15-targetSize-5",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Back to PROD4ME"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/041.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:28:12.458Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

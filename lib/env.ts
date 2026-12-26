@@ -46,6 +46,7 @@ export const OPTIONAL_ENV = [
   'PLATFORM_FEE_PERCENT',
   'INSTANT_PAYOUTS_ENABLED',
   'PAYOUT_DELAY_DAYS',
+  'SUPPORT_EMAILS',
 ] as const
 
 export const REQUIRED_ENV = [

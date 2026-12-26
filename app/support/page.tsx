@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldCheck, Music2, CreditCard, UserRound, LifeBuoy, LockKeyhole, Zap } from 'lucide-react'
 import { SupportForm } from '@/components/support/support-form'
+import { auth } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 
 export const metadata: Metadata = {
   title: 'Support',
@@ -21,8 +23,8 @@ const TOPICS = [
   },
   {
     icon: CreditCard,
-    title: 'Payments, refunds, and payouts',
-    body: 'Billing questions, duplicate or unauthorized charges, delivery issues, and Stripe Connect producer payouts.',
+    title: 'Payments, billing, and payouts',
+    body: 'Billing questions, payment errors, delivery issues, and Stripe Connect producer payouts.',
   },
   {
     icon: LockKeyhole,
@@ -41,7 +43,19 @@ const TOPICS = [
   },
 ]
 
-export default function SupportPage() {
+export default async function SupportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string; email?: string }>
+}) {
+  const params = await searchParams
+  const session = await auth()
+  const account = session?.user?.id
+    ? await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { name: true, email: true },
+      })
+    : null
   return (
     <main className="min-h-screen bg-background px-5 py-12 text-foreground">
       <div className="mx-auto w-full max-w-3xl">
@@ -59,7 +73,11 @@ export default function SupportPage() {
           Need help with PROD4ME? Send our support team a message and we will get back to you. We aim to respond within 1–2 business days.
         </p>
 
-        <SupportForm />
+        <SupportForm
+          initialName={account?.name ?? ''}
+          initialEmail={account?.email ?? params.email ?? ''}
+          initialTopic={params.topic ?? ''}
+        />
 
         <section className="mt-10">
           <h2 className="text-lg font-black">Common topics</h2>
@@ -80,20 +98,24 @@ export default function SupportPage() {
         </section>
 
         <section className="mt-10 rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-lg font-black">Refunds and billing</h2>
+          <h2 className="text-lg font-black">Billing and final sales</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Beat licenses are digital products delivered immediately, so sales are final once delivered or downloaded. If you were charged in duplicate, charged without authorization, or could not receive your files because of a technical delivery failure, email support@prod4me.com within 7 days of the charge with your account email and order details. Approved refunds are returned through the original payment method where possible. See our Terms of Service for full details.
+            Beat licenses are digital products delivered immediately, so all sales are final once purchased. We do not issue refunds except where required by applicable law. If you were charged in duplicate, charged without authorization, or could not receive your files because of a technical delivery failure, contact us using the form above with your account email and order details. We will investigate billing errors and delivery failures. Nothing in this policy limits non-waivable rights you may have under applicable law. See our{' '}
+            <Link href="/terms" className="font-bold text-foreground underline underline-offset-2">
+              Terms of Service
+            </Link>{' '}
+            for full details.
           </p>
         </section>
 
         <footer className="mt-16 flex flex-wrap gap-4 border-t border-border pt-6 text-xs font-bold text-muted-foreground">
-          <Link href="/terms" className="hover:text-foreground">
+          <Link href="/terms" className="inline-flex min-h-9 items-center hover:text-foreground">
             Terms of Service
           </Link>
-          <Link href="/privacy" className="hover:text-foreground">
+          <Link href="/privacy" className="inline-flex min-h-9 items-center hover:text-foreground">
             Privacy Policy
           </Link>
-          <Link href="/" className="hover:text-foreground">
+          <Link href="/" className="inline-flex min-h-9 items-center hover:text-foreground">
             Back to PROD4ME
           </Link>
         </footer>

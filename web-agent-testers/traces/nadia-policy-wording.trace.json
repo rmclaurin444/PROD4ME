@@ -1,0 +1,295 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-policy-wording",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PRODUCER_EMAIL",
+      "secret": true,
+      "description": "the email of the test account producer"
+    },
+    {
+      "name": "WAT_PRODUCER_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account producer"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in to the admin console",
+      "evidence": {
+        "screen": "runs/nadia/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PRODUCER_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sign out"
+            }
+          }
+        }
+      ],
+      "intent": "Sign in with admin producer account",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/nadia/050.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/support"
+      },
+      "checkpoints": [],
+      "intent": "Read support page policy wording",
+      "evidence": {
+        "screen": "runs/nadia/051.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Read the rest of support page",
+      "evidence": {
+        "screen": "runs/nadia/052.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Billing and final sales"
+            }
+          }
+        },
+        {
+          "id": "s9-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "refund"
+            }
+          }
+        },
+        {
+          "id": "s9-notVisible-3",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Refund"
+            }
+          }
+        }
+      ],
+      "intent": "Read bottom of support page",
+      "evidence": {
+        "screen": "runs/nadia/053.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "goto",
+        "path": "/terms"
+      },
+      "checkpoints": [],
+      "intent": "Read terms page wording",
+      "evidence": {
+        "screen": "runs/nadia/054.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Payments, fees, and billing"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s11-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "5. Payments, fees, and billing"
+            }
+          }
+        },
+        {
+          "id": "s11-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "platform fee of 12%"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Jump to payments, fees, and billing section",
+      "evidence": {
+        "screen": "runs/nadia/055.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Return to terms table of contents",
+      "evidence": {
+        "screen": "runs/nadia/056.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "intent": "Return to top of terms",
+      "evidence": {
+        "screen": "runs/nadia/057.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s14-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Payments, fees, and billing"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Return to terms top",
+      "evidence": {
+        "screen": "runs/nadia/058.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:29:36.581Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

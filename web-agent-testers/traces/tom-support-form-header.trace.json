@@ -1,0 +1,424 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-support-form-header",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_TOM_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_tom"
+    },
+    {
+      "name": "WAT_PROFILE_TOM_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_tom"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to sign in to my account",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_TOM_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s7-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "link",
+              "name": "Get support"
+            }
+          }
+        },
+        {
+          "id": "s7-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "name": "Get support"
+            }
+          }
+        }
+      ],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/tom/008.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Get support"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need help, the support icon is at the top",
+      "evidence": {
+        "screen": "runs/tom/011.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/012.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/013.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/014.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/015.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/016.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/017.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/018.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/019.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/020.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/021.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/022.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/023.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/024.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Topic"
+        },
+        "option": "Account and login"
+      },
+      "checkpoints": [
+        {
+          "id": "s22-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "combobox",
+              "name": "Topic"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "I need help with my account",
+      "evidence": {
+        "screen": "runs/tom/025.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Your message"
+        },
+        "text": "Unique WAT tom mobile support test 20261226-1710: cannot log in from iPhone SE, please advise."
+      },
+      "checkpoints": [],
+      "intent": "I need help with my account",
+      "evidence": {
+        "screen": "runs/tom/027.png"
+      }
+    },
+    {
+      "id": "s24",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/028.png"
+      }
+    },
+    {
+      "id": "s25",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Send message"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Send my support message",
+      "evidence": {
+        "screen": "runs/tom/029.png"
+      }
+    },
+    {
+      "id": "s26",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/030.png"
+      }
+    },
+    {
+      "id": "s27",
+      "action": {
+        "kind": "scroll",
+        "direction": "up"
+      },
+      "checkpoints": [
+        {
+          "id": "s27-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Message sent — thank you!"
+            }
+          }
+        },
+        {
+          "id": "s27-url-2",
+          "check": {
+            "kind": "url",
+            "path": "/support"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/031.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:27:45.507Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

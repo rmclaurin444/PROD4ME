@@ -25,7 +25,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * 200), a per-user/IP hourly rate limit, and the row is stored BEFORE the
  * notification email so a failed send never loses the message. The request
  * is recorded as a Feedback row with source "SUPPORT"; the sender's name
- * goes in `fromAddress` and the chosen topic is folded into the message.
+ * goes in `fromAddress` and `topic` is stored separately for triage/search.
  */
 export async function POST(request: Request) {
   const session = await auth()
@@ -70,14 +70,13 @@ export async function POST(request: Request) {
     )
   }
 
-  const storedMessage = topic ? `[${topic}]\n\n${message}` : message
-
   const row = await prisma.feedback.create({
     data: {
       userId,
       email,
       source: 'SUPPORT',
-      message: storedMessage,
+      topic: topic || null,
+      message,
       fromAddress: name || null,
     },
     select: { id: true },

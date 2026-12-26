@@ -115,6 +115,11 @@ model User {
   passwordChangedAt  DateTime?
   pendingEmail       String?
   notificationsSeenAt DateTime?
+  // Support console moderation / session revocation
+  suspendedAt        DateTime?
+  suspendedBy        String?
+  suspensionReason   String?
+  sessionVersion     Int        @default(0)
   // Prompt 15: transactional email preferences (receipts are always sent)
   emailOffers        Boolean  @default(true)
   emailSales         Boolean  @default(true)
@@ -168,6 +173,10 @@ model Beat {
   artUrl      String?
   artPreset   String?
   visibility  Visibility @default(PUBLIC)
+  // Admin content moderation: removed beats stay in the DB for records/audit.
+  removedAt   DateTime?
+  removedBy   String?
+  removalReason String?
   peaks       Json?
   durationSec Int?
   streams     Int      @default(0)
@@ -211,6 +220,9 @@ model Comment {
   authorId  String
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
   text      String
+  removedAt DateTime?
+  removedBy String?
+  removalReason String?
   createdAt DateTime @default(now())
 
   @@index([beatId, createdAt])
@@ -518,6 +530,7 @@ model Feedback {
   user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   email       String?
   source      String   @default("APP")
+  topic       String?
   message     String
   status      String   @default("NEW")
   emailId     String?  @unique
@@ -525,4 +538,27 @@ model Feedback {
   createdAt   DateTime @default(now())
 
   @@index([status, createdAt])
+}
+
+/// Append-only audit trail for staff actions in /admin. No foreign keys on
+/// actor/target so records survive account deletion; emails are snapshots.
+model AdminAction {
+  id            String   @id @default(cuid())
+  actorEmail    String
+  actorRole     String
+  actorUserId   String?
+  action        String
+  targetType    String
+  targetId      String
+  targetUserId  String?
+  reason        String?
+  evidenceNote  String?
+  userMessage   String?
+  metadata      Json?
+  result        String   @default("OK")
+  errorSummary  String?
+  createdAt     DateTime @default(now())
+  @@index([targetUserId, createdAt])
+  @@index([createdAt])
+  @@index([action])
 }

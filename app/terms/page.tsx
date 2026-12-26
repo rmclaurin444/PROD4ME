@@ -47,13 +47,13 @@ function sections(feePercent: string): LegalSection[] {
     },
     {
       id: 'payments',
-      title: 'Payments, fees, and refunds',
+      title: 'Payments, fees, and billing',
       body: [
         'Payments are processed by Stripe. PROD4ME does not store your full card details. Stripe’s own terms and privacy policy also apply to payments.',
         'Prices are set by producers. Offers expire if they are not answered or paid in time. Paid beats must meet the minimum price shown when a producer sets a price.',
-        `PROD4ME charges a platform fee of ${feePercent} on each paid sale. The fee is deducted from the producer’s share of the sale — the artist pays the listed price and nothing more. Free beats carry no fee. The fee that applies to a sale is the fee rate in effect at the moment the sale is made. Changing the fee later does not change past sales, receipts, or payouts. The fee is collected through Stripe Connect as part of the payment.`,
-        'Because beat licenses are digital products delivered immediately, all sales are final once the license is purchased and delivered or downloaded. We will consider a refund if you were charged in duplicate, charged without authorization, or unable to receive the licensed files because of a technical delivery failure. Contact support@prod4me.com within 7 days of the charge with the order details. Nothing in this policy limits non-waivable rights you may have under applicable consumer law.',
-        'Approved refunds are returned through the original payment method where possible. Chargebacks and disputes are handled under Stripe’s rules. Producers receive payouts through Stripe Connect and must complete Stripe onboarding before receiving paid sales; payouts are subject to Stripe’s availability, identity, and payout rules.',
+        `PROD4ME charges a platform fee of ${feePercent}% on each paid sale. The fee is deducted from the producer’s share of the sale — the artist pays the listed price and nothing more. Free beats carry no fee. The fee that applies to a sale is the fee rate in effect at the moment the sale is made. Changing the fee later does not change past sales, receipts, or payouts. The fee is collected through Stripe Connect as part of the payment.`,
+        'Because beat licenses are digital products delivered immediately, all sales are final once the license is purchased. PROD4ME does not issue refunds except where required by applicable law. If you believe you were charged in duplicate, charged without authorization, or could not receive the licensed files because of a technical delivery failure, contact support@prod4me.com with your account email and order details so we can investigate. Nothing in this policy limits non-waivable rights you may have under applicable consumer law.',
+        'Chargebacks and payment disputes are handled under Stripe’s rules. Producers receive payouts through Stripe Connect and must complete Stripe onboarding before receiving paid sales; payouts are subject to Stripe’s availability, identity, and payout rules.',
       ],
     },
     {
@@ -61,7 +61,7 @@ function sections(feePercent: string): LegalSection[] {
       title: 'Ending your use of PROD4ME',
       body: [
         'You may stop using PROD4ME at any time and request deletion of your account (see the Privacy Policy). Licenses already granted to artists continue after a producer leaves.',
-        'We may suspend or terminate your account if you violate these terms, create risk, or if required by law. Outstanding payment, license, and refund obligations survive termination.',
+        'We may suspend or terminate your account if you violate these terms, create risk, or if required by law. Outstanding payment, license, and billing obligations survive termination.',
       ],
     },
     {

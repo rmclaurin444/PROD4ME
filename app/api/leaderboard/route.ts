@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     if (kind === 'BEAT') {
       const top = score.beats.slice(0, 50)
       const beatRows = await prisma.beat.findMany({
-        where: { id: { in: top.map(entry => entry.beatId) } },
+        where: { id: { in: top.map(entry => entry.beatId) }, removedAt: null, producer: { suspendedAt: null } },
         include: beatInclude,
       })
       const shaped = new Map<string, ShapedBeat>()
@@ -93,7 +93,7 @@ export async function GET(request: Request) {
     } else {
       const top = score.producers.slice(0, 50)
       const producerRows = await prisma.user.findMany({
-        where: { id: { in: top.map(entry => entry.producerId) } },
+        where: { id: { in: top.map(entry => entry.producerId) }, suspendedAt: null },
         select: { id: true, name: true, username: true, avatar: true },
       })
       const rowsById = new Map(producerRows.map(row => [row.id, row]))
@@ -145,7 +145,7 @@ export async function GET(request: Request) {
       const beatIds = rows.map(row => row.beatId).filter((id): id is string => id !== null)
       const beatRows = beatIds.length
         ? await prisma.beat.findMany({
-            where: { id: { in: beatIds }, visibility: 'PUBLIC' },
+            where: { id: { in: beatIds }, visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } },
             include: beatInclude,
           })
         : []
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
       const producerIds = rows.map(row => row.producerId).filter((id): id is string => id !== null)
       const producerRows = producerIds.length
         ? await prisma.user.findMany({
-            where: { id: { in: producerIds } },
+            where: { id: { in: producerIds }, suspendedAt: null },
             select: { id: true, name: true, username: true, avatar: true },
           })
         : []

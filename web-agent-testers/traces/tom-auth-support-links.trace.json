@@ -1,0 +1,230 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-auth-support-links",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/068.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/login"
+      },
+      "checkpoints": [],
+      "intent": "Find support link on login page",
+      "evidence": {
+        "screen": "runs/tom/069.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Contact support"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/070.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Contact support"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/support"
+          }
+        }
+      ],
+      "intent": "Use support link from login page",
+      "evidence": {
+        "screen": "runs/tom/071.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/signup"
+      },
+      "checkpoints": [],
+      "intent": "Find support link on sign up page",
+      "evidence": {
+        "screen": "runs/tom/072.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/tom/073.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Contact support"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/074.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "goto",
+        "path": "/forgot"
+      },
+      "checkpoints": [
+        {
+          "id": "s8-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Contact support"
+            }
+          }
+        }
+      ],
+      "intent": "Check forgot password page support link",
+      "evidence": {
+        "screen": "runs/tom/075.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "goto",
+        "path": "/verify-pending"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Still can’t verify? Contact support"
+            }
+          }
+        }
+      ],
+      "intent": "Check verify pending page support link",
+      "evidence": {
+        "screen": "runs/tom/076.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Still can’t verify? Contact support"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/support?topic=Account%20and%20login"
+          }
+        }
+      ],
+      "intent": "Use support link from verify pending page",
+      "evidence": {
+        "screen": "runs/tom/077.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s11-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "combobox",
+              "name": "Topic"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/078.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:29:49.377Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

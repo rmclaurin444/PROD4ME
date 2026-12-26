@@ -17,10 +17,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react'
-import { AnalyticsSection } from '@/components/dev/analytics-section'
-import { FeeSettingsSection } from '@/components/dev/fee-settings-section'
 import { PayoutsDevSection } from '@/components/dev/payouts-section'
-import { FeedbackSection } from '@/components/dev/feedback-section'
 
 type SeedAccount = { email: string; role: string; interests: string[] }
 
@@ -253,9 +250,7 @@ export function DevPanel({ devTools }: { devTools: boolean }) {
                 DEV <span className="text-brand">PANEL</span>
               </h1>
               <p className="text-xs text-muted-foreground">
-                {devTools
-                  ? 'Test-data tooling — disabled in production builds.'
-                  : 'Admin area — analytics only in this environment.'}
+                Testing-only tooling — not available in production unless DEV_PANEL=1.
               </p>
             </div>
           </div>
@@ -268,14 +263,8 @@ export function DevPanel({ devTools }: { devTools: boolean }) {
           </Link>
         </div>
 
-        {/* ---------------- analytics (admins, every environment) ---------------- */}
-        <AnalyticsSection />
 
-        {/* ---------------- platform fee settings (admins, every environment) ---------------- */}
-        <FeeSettingsSection />
 
-        {/* ---------------- feedback (in-app + emailed; admins, every environment) ---------------- */}
-        <FeedbackSection />
 
         {/* ---------------- payouts tooling (dev tools only: it fakes payout state) ---------------- */}
         {devTools && <PayoutsDevSection />}

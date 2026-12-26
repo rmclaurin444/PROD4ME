@@ -10,5 +10,6 @@ export type AppJwtClaims = {
   id?: string
   role?: string
   emailVerified?: boolean
+  sessionVersion?: number
   pendingGoogle?: PendingGoogleClaims
 }

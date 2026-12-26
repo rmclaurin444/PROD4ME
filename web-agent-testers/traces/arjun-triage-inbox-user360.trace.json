@@ -1,0 +1,241 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-triage-inbox-user360",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/arjun/007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/admin"
+      },
+      "checkpoints": [],
+      "intent": "Open support console",
+      "evidence": {
+        "screen": "runs/arjun/008.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Support inbox"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Check support inbox",
+      "evidence": {
+        "screen": "runs/arjun/009.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Triaged"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "TRIAGED"
+            }
+          }
+        }
+      ],
+      "intent": "Triage this support request",
+      "evidence": {
+        "screen": "runs/arjun/010.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Open user"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s10-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Close"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open User 360 from the inbox",
+      "evidence": {
+        "screen": "runs/arjun/011.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "View more User 360 details",
+      "evidence": {
+        "screen": "runs/arjun/013.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "See remaining User 360 actions",
+      "evidence": {
+        "screen": "runs/arjun/014.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/015.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:27:18.429Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

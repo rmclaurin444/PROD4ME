@@ -1,0 +1,381 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-support-user360-no-admin-controls",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/arjun/016.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/admin"
+      },
+      "checkpoints": [],
+      "intent": "Search for a user to test email verification",
+      "evidence": {
+        "screen": "runs/arjun/017.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": "test"
+      },
+      "checkpoints": [],
+      "intent": "Find a test user",
+      "evidence": {
+        "screen": "runs/arjun/018.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/019.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": "a"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/020.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/021.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": ""
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/023.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": "e"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/024.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/025.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": "rec_producer"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/026.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/027.png"
+      }
+    },
+    {
+      "id": "s17",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 4
+        }
+      },
+      "checkpoints": [],
+      "intent": "Open a producer User 360 to check beats and support-staff controls",
+      "evidence": {
+        "screen": "runs/arjun/028.png"
+      }
+    },
+    {
+      "id": "s18",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Inspect producer actions and beat list",
+      "evidence": {
+        "screen": "runs/arjun/029.png"
+      }
+    },
+    {
+      "id": "s19",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/030.png"
+      }
+    },
+    {
+      "id": "s20",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/031.png"
+      }
+    },
+    {
+      "id": "s21",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/032.png"
+      }
+    },
+    {
+      "id": "s22",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/033.png"
+      }
+    },
+    {
+      "id": "s23",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s23-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Suspend user"
+            }
+          }
+        },
+        {
+          "id": "s23-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Remove beat"
+            }
+          }
+        },
+        {
+          "id": "s23-notVisible-3",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Remove comment"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/034.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:28:14.165Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

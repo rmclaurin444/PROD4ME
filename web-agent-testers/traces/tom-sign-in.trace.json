@@ -37,7 +37,7 @@
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\357.png"
+        "screen": "runs/tom/001.png"
       }
     },
     {
@@ -50,21 +50,20 @@
         }
       },
       "checkpoints": [],
-      "intent": "logging into test artist account",
+      "intent": "I want to sign in to my account",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\358.png"
+        "screen": "runs/tom/002.png"
       }
     },
     {
       "id": "s3",
       "action": {
-        "kind": "press",
-        "key": "Enter"
+        "kind": "scroll",
+        "direction": "down"
       },
       "checkpoints": [],
-      "intent": "open login page",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\359.png"
+        "screen": "runs/tom/003.png"
       }
     },
     {
@@ -81,7 +80,7 @@
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\360.png"
+        "screen": "runs/tom/004.png"
       }
     },
     {
@@ -97,39 +96,29 @@
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\361.png"
+        "screen": "runs/tom/005.png"
       }
     },
     {
       "id": "s6",
       "action": {
-        "kind": "press",
-        "key": "Enter"
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
       },
       "checkpoints": [],
-      "intent": "submit login",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\362.png"
-      }
-    },
-    {
-      "id": "s7",
-      "action": {
-        "kind": "scroll",
-        "direction": "down"
-      },
-      "checkpoints": [],
-      "intent": "find login button under the fold",
-      "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\tom\\363.png"
+        "screen": "runs/tom/006.png"
       }
     }
   ],
   "evidence": {
-    "origin": "http://localhost:3100"
+    "origin": "http://localhost:3000"
   },
   "provenance": {
-    "exploredAt": "2026-12-23T23:06:08.989Z",
+    "exploredAt": "2026-12-26T05:26:44.290Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

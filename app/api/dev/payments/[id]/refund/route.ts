@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { isAdmin } from '@/lib/admin'
+import { devPanelEnabled } from '@/lib/dev-seed'
 import { prisma } from '@/lib/prisma'
 import { getStripe, stripeConfigError } from '@/lib/stripe'
 import { recordRefund, refundParams } from '@/lib/refunds'
@@ -9,7 +10,7 @@ import { stripeErrorSummary } from '@/lib/payouts-route'
 export const dynamic = 'force-dynamic'
 
 /**
- * POST /api/dev/payments/[id]/refund — admin only, every environment
+ * POST /api/dev/payments/[id]/refund — admin only, testing-only (DEV_PANEL=1)
  * (Prompt 17). Refunds the payment in full through Stripe. For destination
  * charges it also reverses the transfer and refunds the application fee, so
  * both the producer's share and PROD4ME's fee go back to the buyer. Then the
@@ -18,6 +19,7 @@ export const dynamic = 'force-dynamic'
  * second one to arrive is a no-op.
  */
 export async function POST(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (!devPanelEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isAdmin(session.user.email)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

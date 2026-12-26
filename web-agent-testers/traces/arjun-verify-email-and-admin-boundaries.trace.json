@@ -1,0 +1,284 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-verify-email-and-admin-boundaries",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [
+    {
+      "name": "WAT_PROFILE_ARJUN_EMAIL",
+      "secret": true,
+      "description": "the email of the test account profile_arjun"
+    },
+    {
+      "name": "WAT_PROFILE_ARJUN_PASSWORD",
+      "secret": true,
+      "description": "the password of the test account profile_arjun"
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I need to sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email, username, or phone"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Password"
+        },
+        "text": {
+          "param": "WAT_PROFILE_ARJUN_PASSWORD"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site, signed in",
+      "evidence": {
+        "screen": "runs/arjun/061.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "goto",
+        "path": "/admin"
+      },
+      "checkpoints": [],
+      "intent": "Test support staff verification controls and admin boundaries",
+      "evidence": {
+        "screen": "runs/arjun/062.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Search users, beats, payments, and feedback"
+        },
+        "text": "test_artist"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/063.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Search"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/064.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "nth": 3
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/066.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/067.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/068.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Evidence note (required for manual email verification)"
+        },
+        "text": "Ticket #WAT-123, screenshot checked"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/069.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Verify email"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s14-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Email was already verified."
+            }
+          }
+        }
+      ],
+      "intent": "Verify email with evidence note",
+      "evidence": {
+        "screen": "runs/arjun/070.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "goto",
+        "path": "/admin/analytics"
+      },
+      "checkpoints": [
+        {
+          "id": "s15-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Page not found · PROD4ME"
+          }
+        }
+      ],
+      "intent": "Check admin analytics is denied",
+      "evidence": {
+        "screen": "runs/arjun/071.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "goto",
+        "path": "/admin/settings"
+      },
+      "checkpoints": [
+        {
+          "id": "s16-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Page not found · PROD4ME"
+          }
+        }
+      ],
+      "intent": "Check platform settings are denied",
+      "evidence": {
+        "screen": "runs/arjun/072.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://localhost:3000"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-26T05:30:09.595Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

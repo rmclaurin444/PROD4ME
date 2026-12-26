@@ -35,7 +35,10 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const title = params.get('title')
   if (title) {
-    const beat = await prisma.beat.findFirst({ where: { title, visibility: 'PUBLIC' }, include: beatInclude })
+    const beat = await prisma.beat.findFirst({
+      where: { title, visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } },
+      include: beatInclude,
+    })
     return NextResponse.json({ beats: beat ? [await shapeBeat(beat)] : [] })
   }
   if (params.has('offset') || params.has('limit')) {

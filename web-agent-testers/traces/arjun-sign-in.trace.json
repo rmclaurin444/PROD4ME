@@ -33,16 +33,31 @@
       "id": "s1",
       "action": {
         "kind": "goto",
-        "path": "/login"
+        "path": "/"
       },
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\689.png"
+        "screen": "runs/arjun/079.png"
       }
     },
     {
       "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Log in"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Sign in as support staff",
+      "evidence": {
+        "screen": "runs/arjun/080.png"
+      }
+    },
+    {
+      "id": "s3",
       "action": {
         "kind": "fill",
         "target": {
@@ -54,13 +69,12 @@
         }
       },
       "checkpoints": [],
-      "intent": "my email",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\690.png"
+        "screen": "runs/arjun/081.png"
       }
     },
     {
-      "id": "s3",
+      "id": "s4",
       "action": {
         "kind": "fill",
         "target": {
@@ -71,13 +85,12 @@
         }
       },
       "checkpoints": [],
-      "intent": "my password",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\691.png"
+        "screen": "runs/arjun/082.png"
       }
     },
     {
-      "id": "s4",
+      "id": "s5",
       "action": {
         "kind": "click",
         "target": {
@@ -87,26 +100,36 @@
       },
       "checkpoints": [
         {
-          "id": "s4-visible-1",
+          "id": "s5-visible-1",
           "check": {
             "kind": "visible",
             "target": {
-              "text": "Dashboard"
+              "role": "textbox",
+              "name": "Search people"
+            }
+          }
+        },
+        {
+          "id": "s5-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Log in"
             }
           }
         }
       ],
-      "intent": "log in",
+      "intent": "Sign in as support staff",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\arjun\\692.png"
+        "screen": "runs/arjun/083.png"
       }
     }
   ],
   "evidence": {
-    "origin": "http://localhost:3100"
+    "origin": "http://localhost:3000"
   },
   "provenance": {
-    "exploredAt": "2026-12-23T23:14:43.776Z",
+    "exploredAt": "2026-12-26T05:30:47.511Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

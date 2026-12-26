@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, KeyRound, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
+import { Check, KeyRound, LifeBuoy, Link2, Loader2, Mail, Phone, UserRound, X } from 'lucide-react'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { signOut } from 'next-auth/react'
 import { EmailCheckHint, useEmailCheck } from '@/components/app/email-check-hint'
@@ -42,12 +42,15 @@ export function SettingsView({
   onClose,
   focusSection,
   isAdmin = false,
+  isStaff = false,
 }: {
   onClose: () => void
   /** section id to scroll to once loaded (email deep link: email-notifications) */
   focusSection?: string | null
-  /** Admin-only: expose the Dev panel link that used to sit in mobile nav. */
+  /** Admin-only compatibility prop. */
   isAdmin?: boolean
+  /** Staff-only: expose the support console shortcut. */
+  isStaff?: boolean
 }) {
   const [account, setAccount] = useState<Account | null>(null)
   const router = useRouter()
@@ -338,12 +341,19 @@ export function SettingsView({
         >
           Open Studio
         </Link>
-        {isAdmin && (
+        <Link
+          href="/support"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
+        >
+          <LifeBuoy size={14} />
+          Support
+        </Link>
+        {isStaff && (
           <Link
-            href="/dev"
+            href="/admin"
             className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 py-2 hover:bg-surface-2"
           >
-            Dev panel
+            Support console
           </Link>
         )}
       </div>

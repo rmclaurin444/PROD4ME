@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Search, Settings } from 'lucide-react'
+import Link from 'next/link'
+import { LifeBuoy, Search, Settings } from 'lucide-react'
 import { Avatar } from '@/components/app/ui'
 import { ThemeToggleCompact } from '@/components/app/theme-toggle'
 import { searchUsers, type SearchedUser } from '@/components/app/messages/user-search'
@@ -145,6 +146,14 @@ export function Header({
 
       <div className="flex shrink-0 items-center gap-2 md:gap-3">
         <ThemeToggleCompact />
+        <Link
+          href="/support"
+          aria-label="Get support"
+          title="Support"
+          className="grid size-9 place-items-center rounded-full border border-white/15 bg-black/30 text-white backdrop-blur transition hover:bg-black/50"
+        >
+          <LifeBuoy size={16} />
+        </Link>
         <button
           onClick={onOpenSettings}
           aria-label="Open settings"

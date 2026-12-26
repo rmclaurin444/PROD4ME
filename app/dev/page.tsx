@@ -7,12 +7,13 @@ import { DevPanel } from '@/components/dev/dev-panel'
 export const dynamic = 'force-dynamic'
 
 /**
- * Admin-only page. Logged-out users go to /login; logged-in non-admins get a
- * 404. Admins always have access — including in production, where the page
- * shows the admin Analytics area (the dev tools additionally require
- * `devPanelEnabled()`).
+ * Testing-only dev tools page. Not available in production unless DEV_PANEL=1;
+ * live support and analytics live at /admin.
  */
 export default async function DevPage() {
+  if (!devPanelEnabled()) {
+    notFound()
+  }
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -23,5 +24,5 @@ export default async function DevPage() {
     notFound()
   }
 
-  return <DevPanel devTools={devPanelEnabled()} />
+  return <DevPanel devTools />
 }

@@ -29,6 +29,7 @@ export async function GET(request: Request) {
         },
         // not me, and nobody who blocked me
         { id: { not: verified.userId } },
+        { suspendedAt: null },
         { blocksSent: { none: { blockedId: verified.userId } } },
       ],
     },

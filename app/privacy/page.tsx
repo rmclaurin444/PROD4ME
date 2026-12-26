@@ -46,7 +46,7 @@ const SECTIONS: LegalSection[] = [
     id: 'use',
     title: 'How we use information',
     body: [
-      'We use information to provide and secure the service; create and manage accounts; verify email addresses and sign-in; process payments, payouts, licenses, and refunds; run the feed, recommendations, leaderboard, and insights; send transactional emails and SMS; respond to support requests; prevent fraud, abuse, and security incidents; and comply with legal obligations.',
+      'We use information to provide and secure the service; create and manage accounts; verify email addresses and sign-in; process payments, payouts, licenses, and billing disputes; run the feed, recommendations, leaderboard, and insights; send transactional emails and SMS; respond to support requests; prevent fraud, abuse, and security incidents; and comply with legal obligations.',
       'Where applicable law requires a legal basis, we rely on performance of a contract, our legitimate interests in operating and improving PROD4ME, legal obligations, and consent where required.',
     ],
   },

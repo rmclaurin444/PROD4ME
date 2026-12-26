@@ -16,14 +16,14 @@
   },
   "params": [
     {
-      "name": "WAT_PROFILE_NADIA_EMAIL",
+      "name": "WAT_PRODUCER_EMAIL",
       "secret": true,
-      "description": "the email of the test account profile_nadia"
+      "description": "the email of the test account producer"
     },
     {
-      "name": "WAT_PROFILE_NADIA_PASSWORD",
+      "name": "WAT_PRODUCER_PASSWORD",
       "secret": true,
-      "description": "the password of the test account profile_nadia"
+      "description": "the password of the test account producer"
     }
   ],
   "invariants": [],
@@ -37,7 +37,7 @@
       "checkpoints": [],
       "intent": "Open the site",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\550.png"
+        "screen": "runs/nadia/001.png"
       }
     },
     {
@@ -50,9 +50,9 @@
         }
       },
       "checkpoints": [],
-      "intent": "sign in as producer",
+      "intent": "Sign in to the admin console",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\551.png"
+        "screen": "runs/nadia/002.png"
       }
     },
     {
@@ -64,12 +64,12 @@
           "name": "Email, username, or phone"
         },
         "text": {
-          "param": "WAT_PROFILE_NADIA_EMAIL"
+          "param": "WAT_PRODUCER_EMAIL"
         }
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\552.png"
+        "screen": "runs/nadia/003.png"
       }
     },
     {
@@ -80,12 +80,12 @@
           "label": "Password"
         },
         "text": {
-          "param": "WAT_PROFILE_NADIA_PASSWORD"
+          "param": "WAT_PRODUCER_PASSWORD"
         }
       },
       "checkpoints": [],
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\553.png"
+        "screen": "runs/nadia/004.png"
       }
     },
     {
@@ -103,22 +103,22 @@
           "check": {
             "kind": "visible",
             "target": {
-              "text": "Open PROD4ME"
+              "text": "Sign out"
             }
           }
         }
       ],
-      "intent": "sign in",
+      "intent": "Sign in with admin producer account",
       "evidence": {
-        "screen": "C:\\Users\\premi\\PROD4ME\\web-agent-testers\\runs\\nadia\\555.png"
+        "screen": "runs/nadia/005.png"
       }
     }
   ],
   "evidence": {
-    "origin": "http://localhost:3100"
+    "origin": "http://localhost:3000"
   },
   "provenance": {
-    "exploredAt": "2026-12-23T23:06:55.021Z",
+    "exploredAt": "2026-12-26T05:26:38.671Z",
     "agent": "web-agent-testers (Claude Code)"
   }
 }

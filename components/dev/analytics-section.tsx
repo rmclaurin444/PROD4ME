@@ -21,70 +21,7 @@ type PaymentRow = {
 
 const cents2 = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
-/**
- * Prompt 17: admin-only Refund. Two clicks (Refund → Confirm refund) instead
- * of a browser dialog. POST /api/dev/payments/[id]/refund refunds through
- * Stripe (reversing the producer transfer and the platform fee) and revokes
- * the license.
- */
-function RefundButton({ paymentId, onRefunded }: { paymentId: string; onRefunded: () => void }) {
-  const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const refund = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      const res = await fetch(`/api/dev/payments/${encodeURIComponent(paymentId)}/refund`, { method: 'POST' })
-      const body = (await res.json()) as { error?: string }
-      if (!res.ok) throw new Error(body.error ?? `Refund failed (${res.status})`)
-      onRefunded()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Refund failed')
-      setConfirming(false)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-col items-end gap-1">
-      {confirming ? (
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => void refund()}
-            disabled={busy}
-            className="flex items-center gap-1 rounded-md bg-error px-2 py-1 text-[10px] font-black text-background disabled:opacity-50"
-          >
-            {busy && <Loader2 size={10} className="animate-spin" />}
-            Confirm refund
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirming(false)}
-            disabled={busy}
-            className="rounded-md border border-border px-2 py-1 text-[10px] font-black text-muted-foreground"
-          >
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="rounded-md border border-error/40 px-2 py-1 text-[10px] font-black text-error hover:bg-error/10"
-        >
-          Refund
-        </button>
-      )}
-      {error && <span className="max-w-[14rem] text-right text-[10px] font-bold text-error">{error}</span>}
-    </div>
-  )
-}
-
-function PaymentsTable({ rows, onRefunded }: { rows: PaymentRow[]; onRefunded: () => void }) {
+function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4">
       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Payments</h3>
@@ -101,7 +38,6 @@ function PaymentsTable({ rows, onRefunded }: { rows: PaymentRow[]; onRefunded: (
                 <th className="pb-2 pr-2 text-right font-bold">Gross</th>
                 <th className="pb-2 pr-2 text-right font-bold">Producer</th>
                 <th className="pb-2 pr-2 text-right font-bold">Fee</th>
-                <th className="pb-2 text-right font-bold" />
               </tr>
             </thead>
             <tbody>
@@ -120,21 +56,17 @@ function PaymentsTable({ rows, onRefunded }: { rows: PaymentRow[]; onRefunded: (
                     {row.applicationFeeCents === null ? '—' : cents2(row.applicationFeeCents)}
                   </td>
                   <td className="py-2 text-right">
-                    {row.status === 'REFUNDED' ? (
-                      <span className="rounded-md bg-surface-2 px-2 py-1 text-[10px] font-black text-muted-foreground">
-                        Refunded
-                      </span>
-                    ) : (
-                      <RefundButton paymentId={row.id} onRefunded={onRefunded} />
-                    )}
+                    <span className="rounded-md bg-surface-2 px-2 py-1 text-[10px] font-black text-muted-foreground">
+                      {row.status === 'REFUNDED' ? 'Refunded' : 'Paid'}
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-2 text-[10px] text-muted-foreground/70">
-            Refunds return the full amount: the producer&apos;s transfer is reversed and the platform fee refunded. The
-            license is removed, so downloads stop. — = paid before Stripe Connect (no split).
+            Read-only payment history. Sales are final; refunds issued in the Stripe Dashboard are recorded by the
+            webhook. — = paid before Stripe Connect (no split).
           </p>
         </div>
       )}
@@ -325,12 +257,12 @@ export function AnalyticsSection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-bold uppercase tracking-widest text-brand">Analytics</h2>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
+          <label className="flex min-h-6 items-center gap-2 text-[11px] font-bold text-muted-foreground">
             <input
               type="checkbox"
               checked={includeDev}
               onChange={e => setIncludeDev(e.target.checked)}
-              className="accent-brand"
+              className="size-6 accent-brand"
             />
             Include dev data
           </label>
@@ -482,7 +414,7 @@ export function AnalyticsSection() {
           </div>
 
           <div className="mt-4">
-            <PaymentsTable rows={data.recentPayments} onRefunded={() => void load()} />
+            <PaymentsTable rows={data.recentPayments} />
           </div>
         </>
       ) : null}

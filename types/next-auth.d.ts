@@ -6,6 +6,7 @@ declare module 'next-auth' {
       id: string
       role: string
       emailVerified: boolean
+      sessionVersion?: number
     } & DefaultSession['user']
     /** Present when Google sign-in succeeded but role/username are still needed. */
     pendingOnboarding?: {
@@ -18,5 +19,6 @@ declare module 'next-auth' {
   interface User {
     role: string
     emailVerified?: boolean
+    sessionVersion?: number
   }
 }

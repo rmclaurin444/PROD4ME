@@ -27,6 +27,7 @@ export const authConfig = {
         token.name = user.name
         token.email = user.email
         token.emailVerified = Boolean((user as { emailVerified?: boolean }).emailVerified)
+        token.sessionVersion = (user as { sessionVersion?: number }).sessionVersion ?? 0
       }
       if (trigger === 'update') {
         // Re-read the verification state from the database — never trust a
@@ -48,6 +49,7 @@ export const authConfig = {
           name: string
           email: string
           emailVerified: boolean
+          sessionVersion?: number
         }
         if (claims.id) {
           user.id = claims.id
@@ -55,6 +57,7 @@ export const authConfig = {
           user.name = token.name ?? ''
           user.email = token.email ?? ''
           user.emailVerified = Boolean(claims.emailVerified)
+          user.sessionVersion = claims.sessionVersion ?? 0
         } else {
           // Pending Google signup: no authenticated user until onboarding
           // creates the row. Keeping id empty makes `!!auth?.user?.id` false.

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { isAdmin } from '@/lib/admin'
+import { isAdmin, staffRole } from '@/lib/admin'
 import { getBeats, getOwnBeats } from '@/lib/beats'
 import { getProducerPlaylists } from '@/lib/playlists'
 import { getArtistLibrary } from '@/lib/licenses'
@@ -31,7 +31,7 @@ export default async function Page() {
   // old mock `users` array with fabricated follower counts is gone — header
   // search hits GET /api/users/search).
   const producers = await prisma.user.findMany({
-    where: { role: 'PRODUCER' },
+    where: { role: 'PRODUCER', suspendedAt: null },
     select: { id: true, name: true, username: true, avatar: true, bio: true },
     orderBy: { name: 'asc' },
   })
@@ -109,6 +109,7 @@ export default async function Page() {
       producers={producers}
       playlists={playlists}
       isAdmin={isAdmin(user.email)}
+      isStaff={staffRole(user.email) !== null}
     />
   )
 }

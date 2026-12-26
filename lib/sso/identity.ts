@@ -9,6 +9,8 @@ export type SsoUserRecord = {
   name: string
   role: string
   emailVerifiedAt: Date | null
+  sessionVersion: number
+  suspendedAt: Date | null
 }
 
 export type PendingGoogleSignIn = {
@@ -38,6 +40,8 @@ const userSelect = {
   name: true,
   role: true,
   emailVerifiedAt: true,
+  sessionVersion: true,
+  suspendedAt: true,
 } as const
 
 async function userForGoogleSub(sub: string): Promise<SsoUserRecord | null> {
@@ -70,6 +74,7 @@ export async function resolveGoogleSignIn(profile: GoogleProfile): Promise<Resol
     select: { id: true, userId: true, user: { select: userSelect } },
   })
   if (existing) {
+    if (existing.user.suspendedAt) return { status: 'rejected' }
     await prisma.authIdentity
       .update({
         where: { id: existing.id },
@@ -84,6 +89,7 @@ export async function resolveGoogleSignIn(profile: GoogleProfile): Promise<Resol
     select: userSelect,
   })
 
+  if (byEmail?.suspendedAt) return { status: 'rejected' }
   if (!byEmail) {
     return {
       status: 'pending',

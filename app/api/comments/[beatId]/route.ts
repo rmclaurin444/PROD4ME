@@ -24,12 +24,15 @@ function shape(comment: { id: string; text: string; author: { username: string }
  */
 export async function GET(_request: Request, ctx: { params: Promise<{ beatId: string }> }) {
   const { beatId } = await ctx.params
-  const beat = await prisma.beat.findUnique({ where: { id: beatId }, select: { visibility: true } })
+  const beat = await prisma.beat.findFirst({
+    where: { id: beatId, removedAt: null, producer: { suspendedAt: null } },
+    select: { visibility: true },
+  })
   if (!beat || beat.visibility === 'PRIVATE') {
     return NextResponse.json({ error: 'Beat not found' }, { status: 404 })
   }
   const rows = await prisma.comment.findMany({
-    where: { beatId },
+    where: { beatId, removedAt: null },
     orderBy: { createdAt: 'asc' },
     select: { id: true, text: true, author: { select: { username: true } } },
     take: 200,
@@ -60,7 +63,10 @@ export async function POST(request: Request, ctx: { params: Promise<{ beatId: st
     return NextResponse.json({ error: `Comment is too long (max ${MAX_LENGTH} characters)` }, { status: 400 })
   }
 
-  const beat = await prisma.beat.findUnique({ where: { id: beatId }, select: { id: true, visibility: true } })
+  const beat = await prisma.beat.findFirst({
+    where: { id: beatId, removedAt: null, producer: { suspendedAt: null } },
+    select: { id: true, visibility: true },
+  })
   if (!beat || beat.visibility === 'PRIVATE') return NextResponse.json({ error: 'Beat not found' }, { status: 404 })
 
   const created = await prisma.$transaction([

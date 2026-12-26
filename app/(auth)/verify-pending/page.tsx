@@ -28,7 +28,7 @@ export default function VerifyPendingPage() {
   const [password, setPassword] = useState('')
   const emailCheck = useEmailCheck()
 
-  const { update: updateSession } = useSession()
+  const { update: updateSession, status } = useSession()
   const updateRef = useRef(updateSession)
   useEffect(() => {
     updateRef.current = updateSession
@@ -90,6 +90,7 @@ export default function VerifyPendingPage() {
   }, [])
 
   useEffect(() => {
+    if (status !== 'authenticated') return
     void refresh()
     const interval = setInterval(() => void refresh(), 5000)
     const onFocus = () => void refresh()
@@ -101,7 +102,7 @@ export default function VerifyPendingPage() {
       window.removeEventListener('focus', onFocus)
       channel.close()
     }
-  }, [refresh])
+  }, [refresh, status])
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -162,6 +163,40 @@ export default function VerifyPendingPage() {
     }
   }
 
+  if (status === 'loading') {
+    return (
+      <div className="rounded-3xl border border-border bg-surface p-6">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 size={16} className="animate-spin" /> Checking your session…
+        </p>
+      </div>
+    )
+  }
+  if (status === 'unauthenticated') {
+    return (
+      <div className="rounded-3xl border border-border bg-surface p-6">
+        <div className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand">
+          <MailWarning size={22} />
+        </div>
+        <h1 className="mt-4 text-2xl font-black">Sign in to verify your email</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You are signed out. Log in to continue email verification.
+        </p>
+        <Link
+          href="/login"
+          className="mt-5 flex w-full items-center justify-center rounded-xl bg-brand px-4 py-3 text-sm font-black text-brand-foreground"
+        >
+          Log in
+        </Link>
+        <Link
+          href="/support?topic=Account%20and%20login"
+          className="mt-3 flex w-full items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 text-sm font-black text-foreground hover:bg-surface-2"
+        >
+          Contact support
+        </Link>
+      </div>
+    )
+  }
   return (
     <div className="rounded-3xl border border-border bg-surface p-6">
       <div className="flex items-center justify-between">
@@ -220,10 +255,16 @@ export default function VerifyPendingPage() {
         </div>
       )}
 
+      <Link
+        href={`/support?topic=${encodeURIComponent('Account and login')}${email ? `&email=${encodeURIComponent(email)}` : ''}`}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-black text-foreground hover:bg-surface-2"
+      >
+        Still can’t verify? Contact support
+      </Link>
       <button
         onClick={() => void resend()}
         disabled={resending || cooldown > 0}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-black text-brand-foreground disabled:opacity-50"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-black text-brand-foreground disabled:opacity-50"
       >
         {resending ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
         {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend email'}

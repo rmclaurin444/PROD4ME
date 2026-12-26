@@ -16,8 +16,8 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
   if (verified instanceof NextResponse) return verified
 
   const { username } = await ctx.params
-  const user = await prisma.user.findUnique({
-    where: { username: username.toLowerCase() },
+  const user = await prisma.user.findFirst({
+    where: { username: username.toLowerCase(), suspendedAt: null },
     select: {
       id: true,
       name: true,
@@ -41,7 +41,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
       select: { followerId: true },
     }),
     prisma.beat.findMany({
-      where: { producerId: user.id, ...(isSelf ? {} : { visibility: 'PUBLIC' }) },
+      where: { producerId: user.id, removedAt: null, ...(isSelf ? {} : { visibility: 'PUBLIC' }) },
       include: beatInclude,
       orderBy: { createdAt: 'desc' },
       take: 50,

@@ -41,7 +41,7 @@ export function LegalPage({
           <ol className="list-decimal space-y-1 pl-5 text-sm">
             {sections.map(section => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="font-semibold hover:underline">
+                <a href={`#${section.id}`} className="inline-flex min-h-6 items-center font-semibold hover:underline">
                   {section.title}
                 </a>
               </li>
@@ -65,16 +65,16 @@ export function LegalPage({
         </div>
 
         <footer className="mt-16 flex flex-wrap gap-4 border-t border-border pt-6 text-xs font-bold text-muted-foreground">
-          <Link href="/terms" className="hover:text-foreground">
+          <Link href="/terms" className="inline-flex min-h-9 items-center hover:text-foreground">
             Terms
           </Link>
-          <Link href="/privacy" className="hover:text-foreground">
+          <Link href="/privacy" className="inline-flex min-h-9 items-center hover:text-foreground">
             Privacy
           </Link>
-          <Link href="/support" className="hover:text-foreground">
+          <Link href="/support" className="inline-flex min-h-9 items-center hover:text-foreground">
             Support
           </Link>
-          <Link href="/" className="hover:text-foreground">
+          <Link href="/" className="inline-flex min-h-9 items-center hover:text-foreground">
             Back to PROD4ME
           </Link>
         </footer>

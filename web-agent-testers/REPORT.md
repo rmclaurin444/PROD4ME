@@ -1,52 +1,67 @@
-# PROD4ME web-agent test report — commerce flows
+# PROD4ME web-agent test report — support console + support access
 
-Site: `http://localhost:3000` · Date: 2026-12-24
-Personas: **tom** (iPhone SE, WebKit), **arjun** (Galaxy S24, Chromium), **paul** (Desktop Safari, keyboard-only), **lena** (iPhone 15 Pro Max, reduced motion).
+Site: `http://localhost:3000` · Date: 2026-12-26
+Personas: **nadia** (Desktop Chrome, admin), **tom** (iPhone SE, WebKit, artist), **arjun** (Galaxy S24, Chromium, support staff).
 
 ## Problems found + fixes
 
-1. **Pay with card failed with HTTP 502 / "Could not start checkout" — tom, arjun, lena.**
-   - Root cause: `app/api/checkout/route.ts` set Checkout `expires_at` to exactly `now + 24h`; Stripe rejects boundary timestamps (`expires_at must be less than 24 hours from creation`).
-   - Fix: use 23h55m maximum (5-minute margin), still capped by offer expiry and floored at 30 minutes.
-   - Recheck PASS: Stripe embedded checkout form loaded on iPhone SE, Galaxy S24, iPhone 15 Pro Max and Desktop Safari for $19 non-exclusive and $49 exclusive; no error/502. No card details entered or payment submitted.
+1. **Terms page platform fee was missing its percent sign — nadia.**
+   - Section 5 said `platform fee of 12` instead of `12%`.
+   - Fix: render `${feePercent}%` in `app/terms/page.tsx`.
 
-2. **Purchase modal did not take or trap focus, Escape did not close — paul.**
-   - Fix: wired `useDialogFocus` into `PurchaseModal` (focus moves inside on open, Tab/Shift+Tab cycle inside, Escape closes, focus returns to trigger). Also fixed non-tabbable status focus so Tab wraps inside rather than escaping to background.
-   - Recheck PASS: BUY NOW → focus Close → Tab cycle license/Pay/Make offer; Escape closes; focus returns BUY NOW. Free claim focus lands on "Added to your library." then wraps to Close.
+2. **User 360 Close button was a 32.7 × 16 px touch target — nadia, arjun.**
+   - Fix: enlarged to a minimum 24 × 24 px target with padding.
 
-3. **Stale checkout error remained after switching to offer mode — arjun.**
-   - Fix: mode switches clear `errorText`; payment SDK cleared on offer switch.
-   - Recheck PASS: Buy ↔ Offer switching works; Exclusive $49 offer submission returned 48h confirmation.
+3. **Analytics "Include dev data" checkbox was 13 × 13 px — nadia.**
+   - Fix: checkbox is now 24 × 24 px with a 24 px-high label.
 
-4. **Native `<audio controls>` trapped keyboard Tab on beat detail pages — paul.**
-   - Fix: replaced native controls with custom accessible Play/Pause + Seek range/time player; no shadow-DOM focus trap.
-   - Recheck PASS: paid and free beat pages Tab through Back to Explore → Play preview → Seek → Open in app to buy.
+4. **Support topic select was 230 × 21 px on iPhone SE — tom.**
+   - Fix: minimum height 44 px to match the other form fields.
 
-5. **Beat detail links unreachable by Safari keyboard Tab — paul.**
-   - Fix: explicit `tabIndex={0}` on "Back to Explore" and "Open in app to buy" links.
-   - Recheck PASS.
+5. **Support footer links were 16 px high on iPhone SE — tom.**
+   - Fix: footer links now use a 36 px-high inline touch target. Same fix applied to legal page footer.
 
-6. **Disabled BUY NOW / MAKE OFFER looked enabled — lena.**
-   - Fix: clearer dimmed disabled styling; note remains visible and unclipped. Recheck PASS.
+6. **Terms table-of-contents links were 16 px high — nadia.**
+   - Fix: TOC links now use a 24 px-high inline target.
 
-7. **Free claim flow** — paul verified GET FREE → Get Free claims, "Added to your library." shows, card shows IN LIBRARY, no payment fields; Escape closes with focus fallback to Beat feed region (now with focus outline).
+7. **Auth support links were below the fold on login/signup — tom.**
+   - Fix: moved "Need help? Contact support" to the top bar next to the theme toggle, visible without scrolling.
 
-8. **Preexisting/known local-data notes:** CSP style-src report-only console errors; local seed audio/artwork 404s for some beats (`Preview unavailable` / broken cover) because local R2 objects are missing. Not commerce code failures.
+8. **Signed-out `/verify-pending` showed "Sign out" and polled 401 — tom.**
+   - Fix: shows a loading state while session resolves; signed-out visitors now see "Sign in to verify your email" with Log in and Contact support links. Polling only runs for authenticated sessions.
 
-## Verified working
+9. **Signed-out Explore header had no support link — tom.**
+   - Fix: added a "Get support" lifebuoy link to the guest Explore header; theme toggle moves to 380 px+ widths to keep the 320 px header within width.
 
-- Mobile feed BUY NOW and MAKE OFFER visible, first-tap responsive, open correct modals (tom/arjun/lena).
-- Offers: mobile and keyboard offer submit succeeds with amount/message and 48h confirmation (tom, arjun, lena, paul).
-- Embedded Stripe Checkout form initializes: $19 non-exclusive, $49 exclusive, on iPhone/Android/desktop WebKit/Chromium; no payment submitted.
-- Free beat claim works; modal focus trap/Escape/restore works; beat page keyboard order fixed.
-- Disabled-payments beat shows note and clearly disabled buttons.
+10. **Admin placeholders clipped on 360 px phones — arjun.**
+    - Fix: shortened the user search and evidence-note placeholders.
 
-## Reports
+11. **Support page mentioned Terms of Service as plain text — nadia.**
+    - Fix: made it a link to `/terms`. Also updated the support policy copy to explicitly state no refunds except where required by law, and updated Terms/Privacy wording.
 
-`web-agent-testers/runs/{tom,arjun,paul,lena}/report.md`
+Note: Arjun could not observe unverified → verified with seed data because all seeded users were verified. Verified separately via API test: setting a user unverified then running `verify-email` with evidence marked the user verified and wrote the audit row.
 
-## Checks
+## What worked well
 
-- `pnpm exec tsc --noEmit` pass
-- `pnpm test` — 68 passed
-- `pnpm build` pending final run
+- Admin console global search, User 360, Support inbox triage, and "Open user" worked on desktop and mobile.
+- Guardrails held: Verify email disabled without evidence, Remove disabled without reason, internal notes and beat remove/restore wrote audit, analytics read-only with no Refund control, support staff had no admin controls and admin routes 404'd.
+- Mobile support entry points worked signed in: header icon, Settings shortcut, topic/email prefill, form submission success, sales-final policy copy.
+- No horizontal overflow or cut-off critical controls on Support or `/admin` mobile layouts. No unnamed controls or placeholder-only labels.
+
+## Tests
+
+- `web-agent-testers/tests/nadia-sign-in.spec.ts` — admin sign-in.
+- `web-agent-testers/tests/nadia-admin-user-360.spec.ts` — search, User 360, verify-email evidence guardrail, internal note.
+- `web-agent-testers/tests/nadia-support-inbox.spec.ts` — support inbox listing and open-user deep link.
+- `web-agent-testers/tests/nadia-moderate-beat.spec.ts` — remove/restore beat with reason.
+- `web-agent-testers/tests/nadia-analytics-settings.spec.ts` — read-only analytics, no Refund, platform settings.
+- `web-agent-testers/tests/nadia-policy-wording.spec.ts` — support/terms sales-final wording and fee percentage.
+- `web-agent-testers/tests/tom-sign-in.spec.ts` — normal artist sign-in.
+- `web-agent-testers/tests/tom-support-form-header.spec.ts` — mobile header support icon and form submission.
+- `web-agent-testers/tests/tom-settings-support-shortcut.spec.ts` — mobile Settings support shortcut.
+- `web-agent-testers/tests/tom-support-topic-prefill.spec.ts` — topic query prefill, mobile layout, policy copy.
+- `web-agent-testers/tests/tom-auth-support-links.spec.ts` — login/signup/forgot/verify-pending support links.
+- `web-agent-testers/tests/arjun-sign-in.spec.ts` — support staff sign-in.
+- `web-agent-testers/tests/arjun-triage-inbox-user360.spec.ts` — triage and User 360 context.
+- `web-agent-testers/tests/arjun-support-user360-no-admin-controls.spec.ts` — admin controls absent for support staff.
+- `web-agent-testers/tests/arjun-verify-email-and-admin-boundaries.spec.ts` — verification evidence and 404 admin boundaries.

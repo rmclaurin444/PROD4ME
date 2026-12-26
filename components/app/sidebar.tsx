@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Zap, FlaskConical, AudioLines } from 'lucide-react'
+import { Zap, LifeBuoy, ShieldCheck, AudioLines } from 'lucide-react'
 import { getNav, type View } from '@/components/app/nav'
 import { ThemeToggle } from '@/components/app/theme-toggle'
 import { FeedbackButton } from '@/components/app/feedback'
@@ -13,8 +13,8 @@ export function Sidebar({
   userName,
   userRole,
   onSignOut,
-  /** Admin-only: renders the /dev panel link (Analytics in prod, tools in dev). */
-  isAdmin,
+  /** Staff-only: renders the /admin support console link. */
+  isStaff,
   /** Unread notification count, shown on the nav item that opens the inbox. */
   unread = 0,
 }: {
@@ -24,7 +24,7 @@ export function Sidebar({
   userName: string
   userRole: string
   onSignOut: () => void
-  isAdmin?: boolean
+  isStaff?: boolean
   unread?: number
 }) {
   const nav = getNav(isArtist)
@@ -70,13 +70,20 @@ export function Sidebar({
           <AudioLines size={19} />
           Studio
         </Link>
-        {isAdmin && (
+        <Link
+          href="/support"
+          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-muted-foreground hover:bg-surface-2"
+        >
+          <LifeBuoy size={19} />
+          Support
+        </Link>
+        {isStaff && (
           <a
-            href="/dev"
+            href="/admin"
             className="mt-2 flex items-center gap-3 rounded-xl px-4 py-2 text-xs font-semibold text-muted-foreground/60 hover:bg-surface-2 hover:text-brand"
           >
-            <FlaskConical size={14} />
-            Dev panel
+            <ShieldCheck size={14} />
+            Support console
           </a>
         )}
       </nav>

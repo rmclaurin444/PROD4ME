@@ -119,14 +119,17 @@ export async function shapeBeat(beat: BeatWithRelations): Promise<ShapedBeat> {
 }
 
 export async function getBeat(id: string): Promise<ShapedBeat | null> {
-  const beat = await prisma.beat.findUnique({ where: { id }, include: beatInclude })
+  const beat = await prisma.beat.findFirst({
+    where: { id, removedAt: null, producer: { suspendedAt: null } },
+    include: beatInclude,
+  })
   return beat ? shapeBeat(beat) : null
 }
 
 /** All of a producer's own beats, including PRIVATE ones (dashboard/profile). */
 export async function getOwnBeats(producerId: string): Promise<ShapedBeat[]> {
   const beats = await prisma.beat.findMany({
-    where: { producerId },
+    where: { producerId, removedAt: null },
     include: beatInclude,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   })
@@ -139,20 +142,20 @@ export async function getBeatsPage(
 ): Promise<{ beats: ShapedBeat[]; total: number }> {
   const [rows, total] = await Promise.all([
     prisma.beat.findMany({
-      where: { visibility: 'PUBLIC' },
+      where: { visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } },
       include: beatInclude,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: Math.max(0, offset),
       take: Math.max(1, limit),
     }),
-    prisma.beat.count({ where: { visibility: 'PUBLIC' } }),
+    prisma.beat.count({ where: { visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } } }),
   ])
   return { beats: await Promise.all(rows.map(beat => shapeBeat(beat))), total }
 }
 
 export async function getBeats(take = 50, interestNames: string[] = []): Promise<ShapedBeat[]> {
   const beats = await prisma.beat.findMany({
-    where: { visibility: 'PUBLIC' },
+    where: { visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } },
     include: beatInclude,
     orderBy: { createdAt: 'desc' },
     take,

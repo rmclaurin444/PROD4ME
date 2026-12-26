@@ -360,4 +360,62 @@ export const EMAIL_TEMPLATES = {
       'If this wasn’t you, contact support immediately.',
     ],
   }),
+  emailVerifiedBySupport: (userMessage?: string) => ({
+    subject: 'Your PROD4ME email was verified by support',
+    heading: 'Email verified',
+    lines: [
+      'Our support team reviewed your verification evidence and marked your email address as verified.',
+      ...(userMessage ? [escapeHtml(userMessage)] : []),
+    ],
+  }),
+  accountSuspended: (userMessage?: string) => ({
+    subject: 'Your PROD4ME account was suspended',
+    heading: 'Account suspended',
+    lines: [
+      'Your PROD4ME account has been suspended. You cannot sign in or publish content while the suspension is active.',
+      ...(userMessage ? [escapeHtml(userMessage)] : []),
+      'Contact support@prod4me.com if you have questions.',
+    ],
+  }),
+  accountUnsuspended: (userMessage?: string) => ({
+    subject: 'Your PROD4ME account was restored',
+    heading: 'Account restored',
+    lines: [
+      'Your PROD4ME account suspension has been lifted. You can sign in again.',
+      ...(userMessage ? [escapeHtml(userMessage)] : []),
+    ],
+  }),
+  forcedLogout: () => ({
+    subject: 'You were signed out of PROD4ME',
+    heading: 'Signed out for security',
+    lines: ['Support ended your active sessions. Sign in again to continue using PROD4ME.'],
+  }),
+  beatRemoved: (title: string, userMessage?: string) => ({
+    subject: 'A PROD4ME beat was removed',
+    heading: 'Beat removed',
+    lines: [
+      `Your beat <b>${escapeHtml(title)}</b> was removed from public view by support. Your payment and license records remain intact.`,
+      ...(userMessage ? [escapeHtml(userMessage)] : []),
+      'Contact support@prod4me.com if you have questions.',
+    ],
+  }),
+  beatRestored: (title: string) => ({
+    subject: 'A PROD4ME beat was restored',
+    heading: 'Beat restored',
+    lines: [`Your beat <b>${escapeHtml(title)}</b> is visible again.`],
+  }),
+  commentRemoved: (beatTitle: string, userMessage?: string) => ({
+    subject: 'A PROD4ME comment was removed',
+    heading: 'Comment removed',
+    lines: [
+      `Your comment on <b>${escapeHtml(beatTitle)}</b> was removed by support.`,
+      ...(userMessage ? [escapeHtml(userMessage)] : []),
+      'Contact support@prod4me.com if you have questions.',
+    ],
+  }),
+  commentRestored: (beatTitle: string) => ({
+    subject: 'A PROD4ME comment was restored',
+    heading: 'Comment restored',
+    lines: [`Your comment on <b>${escapeHtml(beatTitle)}</b> is visible again.`],
+  }),
 }

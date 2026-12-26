@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   if (ids.length === 0) return NextResponse.json({ statuses: {} })
 
   const rows = await prisma.beat.findMany({
-    where: { id: { in: ids }, visibility: 'PUBLIC' },
+    where: { id: { in: ids }, visibility: 'PUBLIC', removedAt: null, producer: { suspendedAt: null } },
     select: {
       id: true,
       producer: { select: { stripeAccountId: true, payoutsStatus: true } },

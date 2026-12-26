@@ -26,7 +26,8 @@ export async function GET(request: Request) {
   const rows = await prisma.beat.findMany({
     where: {
       id: { in: ids },
-      OR: [{ visibility: 'PUBLIC' }, { producerId: verified.userId }],
+      removedAt: null,
+      OR: [{ visibility: 'PUBLIC', producer: { suspendedAt: null } }, { producerId: verified.userId }],
     },
     select: {
       id: true,

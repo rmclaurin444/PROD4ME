@@ -47,6 +47,8 @@ const providers: NextAuthConfig['providers'] = [
         password: string | null
         phoneVerifiedAt: Date | null
         emailVerifiedAt: Date | null
+        suspendedAt: Date | null
+        sessionVersion: number
       } | null = null
 
       if (identifier.includes('@')) {
@@ -62,7 +64,7 @@ const providers: NextAuthConfig['providers'] = [
         user = await prisma.user.findUnique({ where: { username: identifier } })
       }
 
-      if (!user) return null
+      if (!user || user.suspendedAt) return null
       // Google-created accounts start without a password and must use Google
       // (or set a password in Settings) instead of password login.
       if (!user.password) return null
@@ -75,6 +77,7 @@ const providers: NextAuthConfig['providers'] = [
         name: user.name,
         role: user.role,
         emailVerified: !!user.emailVerifiedAt,
+        sessionVersion: user.sessionVersion,
       }
     },
   }),
@@ -97,7 +100,7 @@ const providers: NextAuthConfig['providers'] = [
  * identity, auto-links a matching verified email, or stores a pending signup
  * in the encrypted JWT until /onboarding creates the User row.
  */
-export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
   providers,
   callbacks: {
@@ -135,6 +138,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           token.name = dbUser.name
           token.email = dbUser.email
           claims.emailVerified = Boolean(dbUser.emailVerifiedAt)
+          claims.sessionVersion = dbUser.sessionVersion
           delete claims.pendingGoogle
         } else if (result.status === 'pending') {
           claims.pendingGoogle = result.pending
@@ -160,6 +164,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         token.name = user.name
         token.email = user.email
         claims.emailVerified = Boolean((user as { emailVerified?: boolean }).emailVerified)
+        claims.sessionVersion = (user as { sessionVersion?: number }).sessionVersion ?? 0
         delete claims.pendingGoogle
       }
 
@@ -173,6 +178,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           token.name = dbUser.name
           token.email = dbUser.email
           claims.emailVerified = Boolean(dbUser.emailVerifiedAt)
+          claims.sessionVersion = dbUser.sessionVersion
           delete claims.pendingGoogle
           return token
         }
@@ -183,16 +189,36 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         // value sent by the client.
         const dbUser = await prisma.user.findUnique({
           where: { id: claims.id },
-          select: { emailVerifiedAt: true, email: true, name: true, role: true },
+          select: { emailVerifiedAt: true, email: true, name: true, role: true, sessionVersion: true, suspendedAt: true },
         })
-        if (dbUser) {
+        if (dbUser && !dbUser.suspendedAt) {
           claims.emailVerified = !!dbUser.emailVerifiedAt
           token.email = dbUser.email
           token.name = dbUser.name
           claims.role = dbUser.role
+          claims.sessionVersion = dbUser.sessionVersion
         }
       }
       return token
     },
   },
 })
+export const handlers = nextAuth.handlers
+export const signIn = nextAuth.signIn
+export const signOut = nextAuth.signOut
+export const unstable_update = nextAuth.unstable_update
+/**
+ * Auth.js session access with one extra server-side check: suspended accounts
+ * and stale session versions (force logout) are treated as signed out.
+ */
+export async function auth() {
+  const session = await nextAuth.auth()
+  if (!session?.user?.id) return session
+  const row = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { suspendedAt: true, sessionVersion: true },
+  })
+  if (!row || row.suspendedAt) return null
+  if (row.sessionVersion !== (session.user.sessionVersion ?? 0)) return null
+  return session
+}

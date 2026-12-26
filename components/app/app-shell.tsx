@@ -149,6 +149,7 @@ export function AppShell({
   producers,
   playlists = [],
   isAdmin,
+  isStaff,
 }: {
   user: SessionUser
   beats: ShapedBeat[]
@@ -165,8 +166,10 @@ export function AppShell({
   openOffers: number
   producers: { id: string; name: string; username: string; avatar: string | null; bio: string | null }[]
   playlists?: ShapedPlaylist[]
-  /** Admin-only: shows the /dev panel link in the sidebar. */
+  /** Admin-only compatibility prop. */
   isAdmin?: boolean
+  /** Staff-only: shows the support console link in the sidebar/settings. */
+  isStaff?: boolean
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -1970,7 +1973,7 @@ export function AppShell({
             }
             signOut({ callbackUrl: '/login' })
           }}
-          isAdmin={isAdmin}
+          isStaff={isStaff}
           unread={inboxBadge}
         />
 
@@ -2150,7 +2153,12 @@ export function AppShell({
               }}
             />
           ) : view === 'settings' ? (
-            <SettingsView onClose={() => navigateView('feed')} focusSection={settingsFocus} isAdmin={isAdmin} />
+            <SettingsView
+              onClose={() => navigateView('feed')}
+              focusSection={settingsFocus}
+              isAdmin={isAdmin}
+              isStaff={isStaff}
+            />
           ) : view === 'dashboard' ? (
             isProducer ? (
               <div className="min-w-0 flex-1">

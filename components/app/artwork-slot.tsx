@@ -59,7 +59,7 @@ export function ArtworkSlot({
       >
         <input
           type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp,video/mp4"
+          accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,.mov"
           aria-label={uploadLabel}
           className="absolute inset-0 z-[1] size-full cursor-pointer opacity-0"
           onChange={e => {
@@ -70,7 +70,7 @@ export function ArtworkSlot({
         />
         {showUpload ? (
           <>
-            {file?.type.startsWith('video') || /\.(mp4|webm)(\?|$)/i.test(previewUrl!) ? (
+            {file?.type.startsWith('video') || /\.(mp4|webm|mov)(\?|$)/i.test(previewUrl!) ? (
               <video src={previewUrl!} className="size-full object-cover" muted loop autoPlay playsInline />
             ) : (
               <img src={previewUrl!} alt="Artwork preview" className="size-full object-cover" />

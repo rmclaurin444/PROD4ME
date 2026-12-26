@@ -8,11 +8,11 @@ export function presetCss(id: string | null): string {
 }
 
 /** Video detection on the object key without query strings (presigned URLs
- *  carry ?X-Amz-… params). Only mp4/webm are accepted at upload. */
+ *  carry ?X-Amz-… params). Only mp4/webm/mov are accepted at upload. */
 export function isVideoCover(url: string | null | undefined): boolean {
   if (!url) return false
   const path = url.split('?')[0]!
-  return path.endsWith('.mp4') || path.endsWith('.webm')
+  return path.endsWith('.mp4') || path.endsWith('.webm') || path.endsWith('.mov')
 }
 
 function useReducedMotion(): boolean {

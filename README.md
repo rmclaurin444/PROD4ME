@@ -98,7 +98,7 @@ Storage keys are namespaced `audio/{userId}/{uuid}.{ext}` and `artwork/{userId}/
 | Kind | Allowed types | Max size |
 |---|---|---|
 | Audio | mp3, wav, aiff, flac | 250 MB |
-| Artwork | png, jpg, gif, webp, mp4, webm | 20 MB |
+| Artwork | png, jpg, gif, webp, mp4, webm, mov | 20 MB |
 
 If a producer skips artwork upload, `artPreset` stores one of 6 built-in gradient presets (`components/app/artwork-slot.tsx`) and the feed renders that CSS gradient instead of an image.
 

@@ -15,7 +15,7 @@ import {
  *
  * Per kind (UPLOAD_RULES in lib/storage.ts):
  *  - audio         → private bucket, mpeg/wav, 100MB, producers only
- *  - artwork       → public bucket, jpeg/png/webp/gif/mp4, 25MB
+ *  - artwork       → public bucket, jpeg/png/webp/gif/mp4/webm/mov, 25MB
  *  - avatar/banner → public bucket, jpeg/png/webp, 5MB
  *
  * The client PUTs the file to uploadUrl, then submits the form with the

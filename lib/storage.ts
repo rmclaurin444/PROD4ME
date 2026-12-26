@@ -87,6 +87,7 @@ export const ARTWORK_MIME_TYPES = [
   'image/webp',
   'video/mp4',
   'video/webm',
+  'video/quicktime',
 ]
 
 /** Per-kind upload rules enforced by POST /api/uploads/sign. */
@@ -111,7 +112,7 @@ export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
   artwork: {
     get bucket() { return BUCKET_ARTWORK },
     prefix: 'artwork',
-    mimes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4'],
+    mimes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'],
     maxBytes: 25 * 1024 * 1024,
     producersOnly: false,
   },
@@ -305,6 +306,7 @@ export function extensionFromMime(mime: string) {
     'image/webp': 'webp',
     'video/mp4': 'mp4',
     'video/webm': 'webm',
+    'video/quicktime': 'mov',
   }
   return map[mime.toLowerCase()] ?? 'bin'
 }

@@ -762,7 +762,7 @@ export function BulkUploadView() {
       <input
         ref={rowArtworkInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4"
+        accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,.mov"
         className="hidden"
         onChange={e => {
           const picked = e.target.files?.[0]

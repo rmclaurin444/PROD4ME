@@ -202,6 +202,83 @@ Google sign-in (SSO) is off until both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`
 4. The migration `add_google_sso` (`prisma/migrations/20261223182407_add_google_sso`) makes `User.password` nullable and creates `AuthIdentity`. Railway's pre-deploy `pnpm db:deploy` applies it automatically before traffic moves. It is backward compatible with the previous app version.
 5. Verify: log in with Google as a new user → onboarding creates the account; log in with Google using the verified email of an existing password account → it auto-links; use Settings → Connected accounts to connect/disconnect Google and Settings → Password to set a first password.
 
+### 3c-3. YouTube import (optional)
+
+YouTube import has a separate OAuth client and a server-side switch. Leave
+`YOUTUBE_IMPORT_ENABLED` unset and the upload UI is hidden and every YouTube
+endpoint refuses requests; existing imported beats stay visible.
+
+1. In Google Cloud, enable **YouTube Data API v3** in the same project.
+2. In **Google Auth Platform → Data Access**, add the sensitive scope
+   `https://www.googleapis.com/auth/youtube.readonly` (approval/verification is
+   Google's process; the app requests only this scope and no refresh token).
+3. Create a **separate** OAuth 2.0 Web application client named
+   `PROD4ME YouTube Import` (do not reuse the Google sign-in client). Authorized
+   redirect URIs:
+   - Production: `https://prod4me.com/api/youtube/oauth/callback`
+   - Local dev: `http://localhost:3000/api/youtube/oauth/callback`
+4. Set these on the `prod4me` web service (Railway → `prod4me` → **Variables**):
+   ```env
+   YOUTUBE_CLIENT_ID=...
+   YOUTUBE_CLIENT_SECRET=...
+   YOUTUBE_IMPORT_ENABLED=1
+   ```
+   Optional: `YOUTUBE_IMPORT_APP_DISABLED=1` disables only the future App Store
+   client through the shared availability check (`GET /api/youtube/availability?client=app`).
+5. Worker-only settings (set on `prod4me-worker`, not the web service):
+   ```env
+   YOUTUBE_IMPORT_ENABLED=1
+   BGUTIL_POT_BASE_URL=http://bgutil-ytdlp-pot-provider.railway.internal:4416
+   # Optional private proxy (never use public proxy lists or personal cookies):
+   # YTDLP_PROXY=http://user:pass@private-proxy.example:8080
+   ```
+   Create the private provider service once: **+ Create → Docker Image**,
+   image `brainicism/bgutil-ytdlp-pot-provider:2.0.2`, name it
+   `bgutil-ytdlp-pot-provider`, do **not** expose a public domain, and confirm
+   from the worker console:
+   `curl -fsS http://bgutil-ytdlp-pot-provider.railway.internal:4416/ping`
+   (must return HTTP 200).
+6. The web app stores the short-lived access token only in an encrypted
+   httpOnly cookie; it is never sent to client JavaScript, logs, job payloads
+   or Postgres. Job payloads contain only the import row ID.
+7. Imported files live under the producer's `audio/` (private bucket) and
+   `artwork/` (public bucket) keys from `buildKey`; unpublished imports expire
+   after 24 hours and the worker cleanup never deletes a beat-referenced file.
+
+#### Worker image, pinned yt-dlp, ffmpeg, POT provider and proxy
+
+The worker needs `yt-dlp`, `ffmpeg`/`ffprobe`, a Node JS runtime (for yt-dlp's
+JavaScript challenge; the worker passes its own `process.execPath` as
+`node:<path>`), and the bgutil plugin + provider. Use the checked-in
+`worker/Dockerfile` for the `prod4me-worker` service (Railway → worker →
+**Settings → Build → Builder: Dockerfile**, path `worker/Dockerfile`).
+
+- **Pinned versions:** `worker/Dockerfile` uses `YTDLP_VERSION=2026.12.12` and
+  `BGUTIL_VERSION=2.0.2`, matching the versions proven by the Railway smoke
+  test (5/5 public videos, 320 kbps MP3, attempt 1).
+- **Update procedure (YouTube changes often):**
+  1. Change the `YTDLP_VERSION` ARG (and `BGUTIL_VERSION` only if needed).
+  2. Run the smoke test on a worker/container with the new versions:
+     ```bash
+     YOUTUBE_SMOKE_VIDEOS="<id1>,<id2>,<id3>,<id4>,<id5>" \
+     BGUTIL_POT_BASE_URL=http://bgutil-ytdlp-pot-provider.railway.internal:4416 \
+     YTDLP_PLUGIN_DIRS=/opt/yt-dlp-plugins \
+     node scripts/youtube-download-smoke.mjs
+     ```
+     It must print the success rate and exit 0; fix or pin an older release
+     before deploying. Use public test videos you own or have permission to
+     test; no cookies are used.
+  3. Update the ARG and `DEPLOY.md` version note in the same commit.
+- **Runtime dependencies confirmed on Railway:** Debian slim with glibc,
+  `ca-certificates`, ffmpeg/ffprobe 7.1.6, pinned standalone yt-dlp
+  2026.12.12, Node 26.15.0, bgutil provider 2.0.2 HTTP service, optional
+  `YTDLP_PROXY`. `YTDLP_PATH`, `FFMPEG_PATH`, `FFPROBE_PATH`,
+  `YTDLP_PLUGIN_DIRS`, `YTDLP_JS_RUNTIMES` and
+  `YOUTUBE_IMPORT_PROCESS_TIMEOUT_MS` remain configurable without code changes.
+  The worker enforces the 8-minute limit, 100MB audio cap, 25MB artwork cap,
+  process timeouts and removes temp directories in `finally`; every external
+  command is spawned as an argument array with `shell: false`.
+
 ### 3d. Domain
 
 1. **Settings → Networking → Generate Domain** gives you `something.up.railway.app`. Until you add a custom domain, you can set `APP_URL` to that address (or leave `APP_URL` unset, since the app falls back to `RAILWAY_PUBLIC_DOMAIN`).
@@ -286,6 +363,9 @@ when the current week has no rows).
    ```
    node_modules/.bin/tsx worker/index.ts
    ```
+   When YouTube import is enabled, build this service from `worker/Dockerfile`
+   (see 3c-3) so the pinned yt-dlp/ffmpeg/POT plugin are present. Without the
+   image the normal jobs still run, but YouTube imports fail to a fallback state.
 5. Do not generate a public domain. Health is the process staying up; Railway
    restarts it if it exits. The worker gracefully drains jobs on SIGTERM.
 6. The worker creates/migrates the `pgboss` schema on start. If deploying to a

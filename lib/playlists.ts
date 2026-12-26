@@ -21,9 +21,13 @@ export type ShapedPlaylist = {
  * Public profile views pass includePrivate=false: private playlists and
  * private beats inside public playlists are owner-only.
  */
+export const PLAYLISTS_PAGE_SIZE = 12
+export const PLAYLIST_BEATS_PAGE_SIZE = 100
+
 export async function getProducerPlaylists(
   producerId: string,
-  includePrivate = true
+  includePrivate = true,
+  opts: { take?: number; skip?: number; beatsTake?: number } = {},
 ): Promise<ShapedPlaylist[]> {
   const playlists = await prisma.playlist.findMany({
     where: {
@@ -31,10 +35,13 @@ export async function getProducerPlaylists(
       ...(includePrivate ? {} : { visibility: 'PUBLIC' as const }),
     },
     orderBy: { createdAt: 'desc' },
+    ...(opts.take !== undefined ? { take: Math.max(0, opts.take) } : {}),
+    ...(opts.skip !== undefined ? { skip: Math.max(0, opts.skip) } : {}),
     include: {
       beats: {
         where: { removedAt: null, ...(includePrivate ? {} : { visibility: 'PUBLIC' as const }) },
         orderBy: [{ playlistPosition: 'asc' }, { createdAt: 'asc' }],
+        ...(opts.beatsTake !== undefined ? { take: Math.max(0, opts.beatsTake) } : {}),
         include: {
           producer: { select: { name: true, stripeAccountId: true, payoutsStatus: true } },
           tags: { select: { name: true } },

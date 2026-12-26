@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma.ts'
 import { publicBeatSql, publicBeatWhere } from '../beat-visibility.ts'
 import { CANDIDATE_LIMIT, DECAY_HALF_LIFE_DAYS, EVENT_WINDOW_DAYS, EVENT_WEIGHTS, FOLLOW_BONUS, PRODUCER_AFFINITY_MAX, PRODUCER_AFFINITY_MIN, RECENCY_ZERO_DAYS, SCORE_WEIGHTS, SEEN_EXCLUSION_DAYS, type EventTypeName } from './constants.ts'
+import { getFeedStatsForBeats, producerAffinitiesForCandidates } from './stats.ts'
 
 export type Candidate = { beatId: string; similarity: number }
 
@@ -92,23 +93,30 @@ export async function getCandidates(
   // session-level dedupe (pagination); validated cuid chars, inlined safely
   const cursorExcluded = safeIds(options.excludeBeatIds ?? [])
 
-  const rows = await prisma.$queryRaw<Array<{ id: string; sim: number }>>`
-    SELECT b.id,
-           1 - (b."tagVector" <=> ${taste}::vector) AS sim
-    FROM "Beat" b
-    WHERE b."tagVector" IS NOT NULL
-      AND ${publicBeatSql}
-      AND b."producerId" <> ${userId}
-      AND NOT b."exclusiveSold"
-      AND b.id NOT IN (
-        SELECT e."beatId"
-        FROM "EngagementEvent" e
-        WHERE e."userId" = ${userId}
-          AND (e."createdAt" >= ${seenSince} OR e."type"::text = 'NOT_INTERESTED')
-      )
-      ${cursorExcluded.length > 0 ? Prisma.sql`AND b.id NOT IN (${Prisma.join(cursorExcluded.map(id => Prisma.sql`${id}`))})` : Prisma.empty}
-    ORDER BY sim DESC
-    LIMIT ${CANDIDATE_LIMIT}`
+  const rows = await prisma.$transaction(async tx => {
+    // pgvector 0.8+ iterative scan: keep scanning the HNSW index past rows
+    // rejected by the visibility/seen/exclusion filters, so filtered users
+    // still receive a full candidate set. SET LOCAL is transaction-scoped.
+    await tx.$executeRawUnsafe(`SET LOCAL hnsw.iterative_scan = 'strict_order'`)
+    await tx.$executeRawUnsafe(`SET LOCAL hnsw.max_scan_tuples = 1000000`)
+    return tx.$queryRaw<Array<{ id: string; sim: number }>>`
+      SELECT b.id,
+             1 - (b."tagVector" <=> ${taste}::vector) AS sim
+      FROM "Beat" b
+      WHERE b."tagVector" IS NOT NULL
+        AND ${publicBeatSql}
+        AND b."producerId" <> ${userId}
+        AND NOT b."exclusiveSold"
+        AND b.id NOT IN (
+          SELECT e."beatId"
+          FROM "EngagementEvent" e
+          WHERE e."userId" = ${userId}
+            AND (e."createdAt" >= ${seenSince} OR e."type"::text = 'NOT_INTERESTED')
+        )
+        ${cursorExcluded.length > 0 ? Prisma.sql`AND b.id NOT IN (${Prisma.join(cursorExcluded.map(id => Prisma.sql`${id}`))})` : Prisma.empty}
+      ORDER BY b."tagVector" <=> ${taste}::vector ASC
+      LIMIT ${CANDIDATE_LIMIT}`
+  })
 
   return rows.map(row => ({ beatId: row.id, similarity: Number(row.sim) }))
 }
@@ -197,24 +205,14 @@ export async function buildContext(
   followedProducerIds: string[] = [],
 ): Promise<ScoreContext> {
   const beatIds = candidates.map(candidate => candidate.beatId)
-  const windowStart = new Date(Date.now() - EVENT_WINDOW_DAYS * DAY_MS)
 
-  const events = await prisma.engagementEvent.findMany({
-    where: { userId, createdAt: { gte: windowStart } },
-    select: { type: true, createdAt: true, beat: { select: { producerId: true } } },
-  })
-
-  const producerAffinities: Record<string, number> = {}
-  for (const event of events) {
-    const producerId = event.beat?.producerId
-    if (!producerId) continue
-    producerAffinities[producerId] =
-      (producerAffinities[producerId] ?? 0) + decayWeight(event)
-  }
+  const [producerAffinities, stats] = await Promise.all([
+    producerAffinitiesForCandidates(userId, beatIds),
+    getFeedStatsForBeats(beatIds),
+  ])
 
   const maxProducerAffinity = Math.max(0, ...Object.values(producerAffinities))
-
-  const eventCountsPerBeat = await positiveEngagerCounts(beatIds, windowStart)
+  const eventCountsPerBeat = stats.popularity
   const maxEventCount = Math.max(0, ...Object.values(eventCountsPerBeat))
 
   return {

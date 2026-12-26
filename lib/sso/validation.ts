@@ -1,4 +1,4 @@
-import { normalizeGenres, type NormalizedGenre } from '@/lib/tags'
+import { normalizeGenres, type NormalizedGenre } from '@/lib/genres'
 import {
   normalizePhone,
   normalizeUsername,

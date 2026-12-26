@@ -1,5 +1,4 @@
 import { prisma } from './prisma.ts'
-import { expireStaleOffers } from './offers.ts'
 import { Prisma } from '@prisma/client'
 
 /**
@@ -100,9 +99,6 @@ export async function getAnalytics(
   const start = rangeStart(range)
   const userWhere = userFilter(includeDev)
 
-  // lazy expiry so overdue offers don't count as accepted (AWAITING_PAYMENT)
-  await expireStaleOffers()
-
   const since = (col: 'createdAt') => (start ? { [col]: { gte: start } } : {})
 
   const [totalUsers, producers, artists, newUsers, activeUsers, totalBeats, newBeats] =
@@ -141,11 +137,17 @@ export async function getAnalytics(
 
   const [offersMade, offersAccepted, purchases, freeClaims, revenueAgg, feedRefreshes] = await Promise.all([
     prisma.offer.count({ where: { artist: userWhere, ...(start ? { createdAt: { gte: start } } : {}) } }),
-    // acceptance = offers that reached AWAITING_PAYMENT or PAID
+    // acceptance = offers that reached AWAITING_PAYMENT (not overdue) or PAID
     prisma.offer.count({
       where: {
         artist: userWhere,
-        status: { in: ['AWAITING_PAYMENT', 'PAID'] },
+        OR: [
+          { status: 'PAID' },
+          {
+            status: 'AWAITING_PAYMENT',
+            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+          },
+        ],
         ...(start ? { createdAt: { gte: start } } : {}),
       },
     }),

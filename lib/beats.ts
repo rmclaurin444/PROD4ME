@@ -127,13 +127,38 @@ export async function getBeat(id: string): Promise<ShapedBeat | null> {
 }
 
 /** All of a producer's own beats, including PRIVATE ones (dashboard/profile). */
-export async function getOwnBeats(producerId: string): Promise<ShapedBeat[]> {
+export const OWN_BEATS_PAGE_SIZE = 24
+export const PLAYLISTS_PAGE_SIZE = 12
+
+/** One page of a producer's own beats, including PRIVATE ones (dashboard/profile). */
+export async function getOwnBeats(
+  producerId: string,
+  opts: { take?: number; skip?: number } = {},
+): Promise<ShapedBeat[]> {
   const beats = await prisma.beat.findMany({
     where: { producerId, removedAt: null },
     include: beatInclude,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    ...(opts.take !== undefined ? { take: Math.max(0, opts.take) } : {}),
+    ...(opts.skip !== undefined ? { skip: Math.max(0, opts.skip) } : {}),
   })
   return Promise.all(beats.map(beat => shapeBeat(beat)))
+}
+
+/** Keyset/offset page helper for the owner dashboard/profile. */
+export async function getOwnBeatsPage(
+  producerId: string,
+  offset = 0,
+  limit = OWN_BEATS_PAGE_SIZE,
+): Promise<{ beats: ShapedBeat[]; nextOffset: number | null }> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100)
+  const safeOffset = Math.max(0, Math.trunc(offset))
+  const beats = await getOwnBeats(producerId, { take: safeLimit + 1, skip: safeOffset })
+  const hasMore = beats.length > safeLimit
+  return {
+    beats: hasMore ? beats.slice(0, safeLimit) : beats,
+    nextOffset: hasMore ? safeOffset + safeLimit : null,
+  }
 }
 
 export async function getBeatsPage(

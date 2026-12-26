@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
-import { scoreWeek, type ScoredBeat, type ScoredProducer, type LeaderboardBreakdown } from '@/lib/leaderboard/score'
+import { publicBeatWhere } from '@/lib/beat-visibility'
+import { getLiveLeaderboard, getLiveLeaderboardMine } from '@/lib/leaderboard/live'
+import type { LeaderboardBreakdown } from '@/lib/leaderboard/score'
 import { weekStartFor, weekLabel, parseWeekLabel, prevWeekStart } from '@/lib/leaderboard/week'
 import { beatInclude, shapeBeat, type ShapedBeat } from '@/lib/beats'
 import { getInitials } from '@/components/app/data'
@@ -11,22 +13,9 @@ import { getInitials } from '@/components/app/data'
  * Leaderboard reads for the app UI.
  *   GET /api/leaderboard?kind=beat|producer&week=current|YYYY-MM-DD
  *
- * The current week is scored live and cached in memory for 15 minutes, so new
- * engagement shows up within that window. Past weeks read from snapshots
- * (immutable once saved).
+ * The current week reads the precomputed LiveLeaderboardEntry table (refreshed
+ * by cron every 10-15 minutes). Past weeks read immutable snapshots.
  */
-
-const CACHE_TTL_MS = 15 * 60 * 1000
-const cache = new Map<string, { at: number; score: Awaited<ReturnType<typeof scoreWeek>> }>()
-
-async function scoreCached(weekStart: Date, excludeDev: boolean) {
-  const key = `${weekStart.toISOString()}|${excludeDev}`
-  const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.score
-  const score = await scoreWeek(weekStart, { excludeDev })
-  cache.set(key, { at: Date.now(), score })
-  return score
-}
 
 type LeaderEntry = {
   rank: number
@@ -46,7 +35,6 @@ export async function GET(request: Request) {
   const weekParam = url.searchParams.get('week') ?? 'current'
   const isLive = weekParam === 'current'
 
-  const excludeDev = process.env.NODE_ENV === 'production'
   const currentWeekStart = weekStartFor(new Date())
 
   let weekStart: Date
@@ -72,37 +60,41 @@ export async function GET(request: Request) {
   let mine: { rank: number | null; score: number; breakdown: LeaderboardBreakdown } | null = null
 
   if (isLive) {
-    const score = await scoreCached(weekStart, excludeDev)
+    const top = await getLiveLeaderboard(weekStart, kind, 50)
     if (kind === 'BEAT') {
-      const top = score.beats.slice(0, 50)
-      const beatRows = await prisma.beat.findMany({
-        where: { id: { in: top.map(entry => entry.beatId) }, removedAt: null, producer: { suspendedAt: null } },
-        include: beatInclude,
-      })
+      const ids = top.map(entry => entry.beatId).filter((id): id is string => id !== null)
+      const beatRows = ids.length
+        ? await prisma.beat.findMany({
+            where: { id: { in: ids }, removedAt: null, producer: { suspendedAt: null } },
+            include: beatInclude,
+          })
+        : []
       const shaped = new Map<string, ShapedBeat>()
       for (const row of beatRows) shaped.set(row.id, await shapeBeat(row))
       entries = top
-        .map((entry, index) => ({
-          rank: index + 1,
+        .map(entry => ({
+          rank: entry.rank,
           score: Math.round(entry.score),
           breakdown: entry.breakdown,
-          beat: shaped.get(entry.beatId) ?? null,
+          beat: entry.beatId ? shaped.get(entry.beatId) ?? null : null,
           producer: null as LeaderEntry['producer'],
         }))
         .filter(entry => entry.beat)
     } else {
-      const top = score.producers.slice(0, 50)
-      const producerRows = await prisma.user.findMany({
-        where: { id: { in: top.map(entry => entry.producerId) }, suspendedAt: null },
-        select: { id: true, name: true, username: true, avatar: true },
-      })
+      const ids = top.map(entry => entry.producerId).filter((id): id is string => id !== null)
+      const producerRows = ids.length
+        ? await prisma.user.findMany({
+            where: { id: { in: ids }, suspendedAt: null },
+            select: { id: true, name: true, username: true, avatar: true },
+          })
+        : []
       const rowsById = new Map(producerRows.map(row => [row.id, row]))
       entries = top
-        .map((entry, index) => {
-          const row = rowsById.get(entry.producerId)
+        .map(entry => {
+          const row = entry.producerId ? rowsById.get(entry.producerId) : null
           if (!row) return null
           const result: LeaderEntry = {
-            rank: index + 1,
+            rank: entry.rank,
             score: Math.round(entry.score),
             breakdown: entry.breakdown,
             beat: null,
@@ -119,20 +111,14 @@ export async function GET(request: Request) {
     }
 
     if (session.user.role === 'PRODUCER') {
-      const list = kind === 'BEAT' ? score.beats : score.producers
-      const own = kind === 'BEAT' ? list.find(entry => entry.producerId === session.user.id) : null
-      const ownProducer = kind === 'PRODUCER' ? list.find(entry => entry.producerId === session.user.id) : null
-      const found = own ?? ownProducer
-      if (found) {
-        const rank = list.findIndex(entry => (kind === 'BEAT' ? entry.producerId === session.user.id : entry.producerId === session.user.id)) + 1
-        mine = {
-          rank: rank > 0 ? rank : null,
-          score: Math.round(found.score),
-          breakdown: found.breakdown,
-        }
-      } else {
-        mine = { rank: null, score: 0, breakdown: { streams: 0, likes: 0, comments: 0, shares: 0, saves: 0, purchases: 0 } }
-      }
+      const found = await getLiveLeaderboardMine(weekStart, kind, session.user.id)
+      mine = found
+        ? {
+            rank: found.rank,
+            score: Math.round(found.score),
+            breakdown: found.breakdown,
+          }
+        : { rank: null, score: 0, breakdown: { streams: 0, likes: 0, comments: 0, shares: 0, saves: 0, purchases: 0 } }
     }
   } else {
     const rows = await prisma.leaderboardSnapshot.findMany({

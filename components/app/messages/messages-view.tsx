@@ -38,6 +38,8 @@ export function MessagesView({
   const [newMessageOpen, setNewMessageOpen] = useState(false)
   const [startError, setStartError] = useState('')
   const [focusListTick, setFocusListTick] = useState(0)
+  const [nextOffset, setNextOffset] = useState<number | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -45,6 +47,7 @@ export function MessagesView({
       if (!res.ok) return
       const data = await res.json()
       setConversations(data.conversations ?? [])
+      setNextOffset(data.nextOffset ?? null)
       onUnreadChange?.(
         (data.conversations ?? []).reduce(
           (sum: number, c: ConversationSummary) => sum + c.unreadCount,
@@ -58,6 +61,24 @@ export function MessagesView({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const loadMore = useCallback(async () => {
+    if (nextOffset === null || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await fetch(`/api/conversations?offset=${nextOffset}`, { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      const page: ConversationSummary[] = data.conversations ?? []
+      setConversations(current => {
+        const known = new Set(current.map(c => c.id))
+        return [...current, ...page.filter(c => !known.has(c.id))]
+      })
+      setNextOffset(data.nextOffset ?? null)
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [loadingMore, nextOffset])
 
   usePoll(load, CONVERSATION_POLL_MS, true)
 
@@ -153,6 +174,16 @@ export function MessagesView({
               setNewMessageOpen(true)
             }}
           />
+          {nextOffset !== null && (
+            <button
+              type="button"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+              className="mt-3 w-full rounded-xl border border-border py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
+            >
+              {loadingMore ? 'Loading…' : 'Load more conversations'}
+            </button>
+          )}
         </div>
       )}
     </div>

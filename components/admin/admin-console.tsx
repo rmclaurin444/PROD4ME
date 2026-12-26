@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowLeft, CheckCircle2, Loader2, Search, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { StaffRole } from '@/lib/admin'
@@ -50,6 +50,10 @@ type SearchResult = {
     fromAddress: string | null
     createdAt: string
   }[]
+  totalUsers: number
+  offset: number
+  limit?: number
+  hasMore: boolean
 }
 
 type ActionRow = {
@@ -227,32 +231,91 @@ export function AdminConsole({ role, email }: { role: StaffRole; email: string }
   )
 }
 
+const SEARCH_PAGE_SIZE = 50
+
 function SearchPanel({ role, initialUserId }: { role: StaffRole; initialUserId?: string | null }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult | null>(null)
+  const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [selectedUserId, setSelectedUserId] = useState<string | null>(initialUserId ?? null)
+  const requestId = useRef(0)
+  const debounceRef = useRef<number | null>(null)
   useEffect(() => {
     if (initialUserId) setSelectedUserId(initialUserId)
   }, [initialUserId])
 
-  async function search() {
-    const q = query.trim()
-    if (!q) return
-    setSearching(true)
-    setError('')
+  const load = useCallback(async (q: string, offset: number, append: boolean, signal?: AbortSignal) => {
+    const id = ++requestId.current
+    if (append) setLoadingMore(true)
+    else {
+      setLoading(true)
+      setSearching(true)
+      setError('')
+    }
     try {
-      const res = await fetch(`/api/admin/search?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
-      const body = await res.json()
+      const params = new URLSearchParams({
+        limit: String(SEARCH_PAGE_SIZE),
+        offset: String(offset),
+      })
+      if (q) params.set('q', q)
+      const res = await fetch(`/api/admin/search?${params.toString()}`, {
+        cache: 'no-store',
+        signal,
+      })
+      const body = (await res.json()) as SearchResult & { error?: string }
       if (!res.ok) throw new Error(body.error ?? 'Search failed')
-      setResults(body as SearchResult)
+      if (id !== requestId.current) return
+      if (append) {
+        setResults(prev =>
+          prev
+            ? {
+                ...body,
+                users: [...prev.users, ...body.users],
+                beats: prev.beats,
+                payments: prev.payments,
+                feedback: prev.feedback,
+              }
+            : body
+        )
+      } else {
+        setResults(body)
+      }
     } catch (err) {
+      if ((err as { name?: string }).name === 'AbortError') return
+      if (id !== requestId.current) return
       setError(err instanceof Error ? err.message : 'Search failed')
     } finally {
-      setSearching(false)
+      if (id === requestId.current) {
+        setLoading(false)
+        setSearching(false)
+        setLoadingMore(false)
+      }
     }
-  }
+  }, [])
+
+  // Preload all accounts when the tab opens, then debounce each typed query
+  // so matching users update as characters enter. Clearing restores the list.
+  useEffect(() => {
+    const controller = new AbortController()
+    const q = query.trim()
+    requestId.current += 1
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
+    debounceRef.current = window.setTimeout(
+      () => void load(q, 0, false, controller.signal),
+      q ? 200 : 0
+    )
+    return () => {
+      controller.abort()
+      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
+    }
+  }, [query, load])
+
+  const title = query.trim()
+    ? `Matching users (${results?.totalUsers ?? 0})`
+    : `All accounts (${results?.totalUsers ?? 0})`
 
   return (
     <div className="grid gap-6">
@@ -260,7 +323,8 @@ function SearchPanel({ role, initialUserId }: { role: StaffRole; initialUserId?:
         <form
           onSubmit={event => {
             event.preventDefault()
-            void search()
+            if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
+            void load(query.trim(), 0, false)
           }}
           className="flex flex-col gap-2 sm:flex-row"
         >
@@ -286,11 +350,26 @@ function SearchPanel({ role, initialUserId }: { role: StaffRole; initialUserId?:
         {error && <p className="mt-3 text-xs font-bold text-error">{error}</p>}
       </section>
 
+      {loading && !results && (
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 size={15} className="animate-spin" /> Loading accounts…
+          </p>
+        </section>
+      )}
+
       {results && (
         <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-sm font-black uppercase tracking-widest text-muted-foreground">Results</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-black uppercase tracking-widest text-muted-foreground">
+              {title}
+            </h2>
+            {loading && <Loader2 size={14} className="animate-spin text-muted-foreground" />}
+          </div>
           {results.users.length + results.beats.length + results.payments.length + results.feedback.length === 0 && (
-            <p className="mt-3 text-sm text-muted-foreground">Nothing matched.</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {query.trim() ? 'No accounts matched.' : 'No accounts yet.'}
+            </p>
           )}
           <div className="mt-4 grid gap-5">
             {results.users.length > 0 && (
@@ -317,6 +396,22 @@ function SearchPanel({ role, initialUserId }: { role: StaffRole; initialUserId?:
                     </button>
                   ))}
                 </div>
+                {results.hasMore && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Showing {results.users.length} of {results.totalUsers}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void load(query.trim(), results.users.length, true)}
+                      disabled={loadingMore}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs font-black hover:border-brand disabled:opacity-50"
+                    >
+                      {loadingMore && <Loader2 size={13} className="animate-spin" />}
+                      Load more
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {results.beats.length > 0 && (

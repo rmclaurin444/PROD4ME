@@ -11,11 +11,13 @@ export const publicBeatWhere = {
   producer: { suspendedAt: null },
 } satisfies Prisma.BeatWhereInput
 
-/** The same rule for raw SQL, where the "Beat" table is aliased as `b`. */
+/** The same rule for raw SQL, where the "Beat" table is aliased as `b`.
+ *  The suspended check is a NOT IN subquery rather than NOT EXISTS so the
+ *  planner keeps the pgvector HNSW index scan for ordered ANN queries. */
 export const publicBeatSql = Prisma.sql`(
   b."visibility" = 'PUBLIC'
   AND b."removedAt" IS NULL
-  AND NOT EXISTS (
-    SELECT 1 FROM "User" bp WHERE bp.id = b."producerId" AND bp."suspendedAt" IS NOT NULL
+  AND b."producerId" NOT IN (
+    SELECT bp.id FROM "User" bp WHERE bp."suspendedAt" IS NOT NULL
   )
 )`

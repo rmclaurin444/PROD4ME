@@ -5,12 +5,11 @@ import { publicBeatWhere } from '@/lib/beat-visibility'
 import { beatInclude } from '@/lib/beats'
 import {
   dollarsToCents,
-  expireStaleOffers,
   isStripeSafeAmount,
   newOfferExpiry,
   shapeOffer,
 } from '@/lib/offers'
-import { afterResponse } from '@/lib/emails/after'
+import { enqueueEmailJob } from '@/lib/jobs/queue'
 import { acceptsPayments, NOT_ACCEPTING_PAYMENTS } from '@/lib/payouts'
 import { getMinPaidPriceCents, meetsMinPaidPrice, offerTooLowError } from '@/lib/platform-settings'
 import { sendOfferEmail } from '@/lib/emails/send'
@@ -23,7 +22,6 @@ export async function GET() {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  await expireStaleOffers()
   const offers = await prisma.offer.findMany({
     where: role === 'PRODUCER' ? { producerId: verified.userId } : { artistId: verified.userId },
     orderBy: { createdAt: 'desc' },
@@ -114,8 +112,10 @@ export async function POST(request: Request) {
       },
       include: { beat: true, artist: true, producer: true },
     })
-    // Prompt 15: "new offer" email to the producer, after the create commits
-    afterResponse(() => sendOfferEmail('NEW', offer.id))
+    // Prompt 15: "new offer" email to the producer, persisted in the job queue
+    await enqueueEmailJob({ type: 'offer', event: 'NEW', offerId: offer.id }).catch(error =>
+      console.error('Offer email enqueue failed:', error),
+    )
     return NextResponse.json({ offer: shapeOffer(offer) }, { status: 201 })
   } catch (error) {
     console.error('Offer create error:', error)

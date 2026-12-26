@@ -5,18 +5,29 @@ import {
   avatarUrl,
   blockedEitherDirection,
   findOrCreateConversation,
-  unreadCountsByConversation,
 } from '@/lib/messaging'
+import { CONVERSATIONS_PER_PAGE } from '@/lib/messaging/constants'
 
 /**
- * GET /api/conversations — the user's conversations that aren't hidden,
- * newest activity first, each with the other person, the last message
- * preview, and an unread count (their messages after my lastReadAt).
+ * GET /api/conversations?offset=0&limit=30 — the user's conversations that
+ * aren't hidden, newest activity first, paginated, each with the other
+ * person, the last message preview, and the cached participant unreadCount.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const verified = await requireVerifiedUser()
   if (verified instanceof NextResponse) return verified
   const me = verified.userId
+
+  const url = new URL(request.url)
+  const rawOffset = Number.parseInt(url.searchParams.get('offset') ?? '0', 10)
+  const rawLimit = Number.parseInt(
+    url.searchParams.get('limit') ?? String(CONVERSATIONS_PER_PAGE),
+    10,
+  )
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(rawLimit, 1), 100)
+    : CONVERSATIONS_PER_PAGE
 
   const rows = await prisma.conversationParticipant.findMany({
     where: { userId: me, hiddenAt: null },
@@ -31,11 +42,13 @@ export async function GET() {
       },
     },
     orderBy: { conversation: { lastMessageAt: 'desc' } },
+    skip: offset,
+    take: limit + 1,
   })
 
-  const unread = await unreadCountsByConversation(me)
-
-  const conversations = rows
+  const hasMore = rows.length > limit
+  const pageRows = hasMore ? rows.slice(0, limit) : rows
+  const conversations = pageRows
     .map(row => {
       const other = row.conversation.participants.find(p => p.userId !== me)?.user
       if (!other) return null
@@ -43,7 +56,7 @@ export async function GET() {
       return {
         id: row.conversation.id,
         lastMessageAt: row.conversation.lastMessageAt.toISOString(),
-        unreadCount: unread.get(row.conversation.id) ?? 0,
+        unreadCount: row.unreadCount,
         other: {
           id: other.id,
           name: other.name,
@@ -62,7 +75,10 @@ export async function GET() {
     })
     .filter(Boolean)
 
-  return NextResponse.json({ conversations })
+  return NextResponse.json({
+    conversations,
+    nextOffset: hasMore ? offset + limit : null,
+  })
 }
 
 /**

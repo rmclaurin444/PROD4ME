@@ -4,8 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { getStripe } from '@/lib/stripe'
 import { WAITING_OFFER_STATUSES } from '@/lib/offers'
 import { recordEngagementEvent } from '@/lib/recommendations/record.ts'
-import { afterResponse } from '@/lib/emails/after'
-import { sendExclusiveSoldEmails, sendPaymentEmails } from '@/lib/emails/send'
+import { enqueueEmailJob, enqueueRefundRetry } from '@/lib/jobs/queue'
 import { refundParams } from '@/lib/refunds'
 
 export class UnpurchaseableError extends Error {}
@@ -29,6 +28,7 @@ async function refundUnfulfilled(
   payment: { id: string; producerId: string | null },
   intentId: string | null,
   reason: string,
+  opts: { scheduleRetry?: boolean } = {},
 ) {
   // never step over a payment that was fulfilled or refunded in the meantime
   const parked = await prisma.payment.updateMany({
@@ -49,6 +49,11 @@ async function refundUnfulfilled(
   } catch (error) {
     if ((error as { code?: string }).code !== 'charge_already_refunded') {
       console.error(`Refund failed for payment ${payment.id}:`, error)
+      if (opts.scheduleRetry !== false) {
+        await enqueueRefundRetry(payment.id).catch(queueError =>
+          console.error(`Refund retry enqueue failed for payment ${payment.id}:`, queueError),
+        )
+      }
       return { handled: true, refunded: false, retry: true, reason }
     }
   }
@@ -71,9 +76,11 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
   }
 
   if (payment.status === 'SUCCEEDED') {
-    // redelivered webhook / success-page self-heal: retries any email that
+    // redelivered webhook / success-page self-heal: re-queues any email that
     // didn't go out the first time (each one still sends only once)
-    afterResponse(() => sendPaymentEmails(payment.id))
+    await enqueueEmailJob({ type: 'payment', paymentId: payment.id }).catch(error =>
+      console.error('Payment email enqueue failed:', error),
+    )
     return { handled: true, idempotent: true }
   }
   // Paid, but parked as FAILED: an earlier refund didn't go through, or the
@@ -155,12 +162,17 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
     })
     if (!claimed) return { handled: true, idempotent: true }
 
-    // Prompt 15: emails go out after the transaction commits and never affect
-    // the result (receipt + sale notice send once, even on redelivery)
-    afterResponse(() => sendPaymentEmails(payment.id))
+    // Prompt 15: emails go through the persistent job queue after the
+    // transaction commits and never affect the result (receipt + sale notice
+    // send once, even on redelivery)
+    await enqueueEmailJob({ type: 'payment', paymentId: payment.id }).catch(error =>
+      console.error('Payment email enqueue failed:', error),
+    )
     if (closedByExclusive.length > 0) {
       const ids = closedByExclusive
-      afterResponse(() => sendExclusiveSoldEmails(ids))
+      await enqueueEmailJob({ type: 'exclusive-sold', offerIds: ids }).catch(error =>
+        console.error('Exclusive-sold email enqueue failed:', error),
+      )
     }
 
     // engagement: library addition, recorded server-side so it also covers
@@ -173,4 +185,39 @@ export async function finalizeCheckoutSession(session: CheckoutSessionLike) {
     if (error instanceof UnpurchaseableError) return refundUnfulfilled(payment, intentId, error.message)
     throw error
   }
+}
+
+/**
+ * Worker-side retry for a refund that Stripe redeliveries stopped retrying.
+ * Reuses refundUnfulfilled; throws when Stripe still refuses so pg-boss
+ * retries with backoff. When retries are exhausted the worker alerts.
+ */
+export async function retryRefundPayment(
+  paymentId: string,
+): Promise<{ done: boolean; retry?: boolean; reason?: string }> {
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId } })
+  if (!payment) return { done: true }
+  if (payment.status === 'REFUNDED' || payment.status === 'SUCCEEDED') {
+    return { done: true }
+  }
+
+  let intentId = payment.stripePaymentIntentId
+  if (!intentId) {
+    const stripe = getStripe()
+    if (stripe) {
+      const session = await stripe.checkout.sessions.retrieve(payment.stripeSessionId)
+      intentId =
+        typeof session.payment_intent === 'string'
+          ? session.payment_intent
+          : session.payment_intent?.id ?? null
+    }
+  }
+
+  const result = await refundUnfulfilled(payment, intentId, 'Refund retry', {
+    scheduleRetry: false,
+  })
+  if (result.retry) {
+    throw new Error(`Refund still failing for payment ${paymentId}`)
+  }
+  return { done: true }
 }

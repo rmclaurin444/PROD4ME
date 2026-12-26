@@ -103,6 +103,9 @@ export const FEED_CURSOR_MAX_IDS = 300
 /** Candidate pool size before ranking. */
 export const CANDIDATE_LIMIT = 200
 
+/** Max candidates returned by one feed candidate-selection call. */
+export const FEED_CANDIDATE_LIMIT = 400
+
 /** SKIP is logged when a beat has been visible for less than this long. */
 export const SKIP_UNDER_MILLIS = 3000
 

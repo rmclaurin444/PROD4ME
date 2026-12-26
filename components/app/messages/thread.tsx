@@ -9,10 +9,11 @@ import { BeatCover } from '@/components/app/beat-cover'
 import type { ShapedMessageBeat } from '@/lib/messaging'
 import {
   MESSAGE_GROUP_WINDOW_MS,
+  MESSAGE_IDLE_MAX_POLL_MS,
   MESSAGE_MAX_CHARS,
   MESSAGE_POLL_MS,
 } from '@/lib/messaging/constants'
-import { usePoll } from './use-poll'
+import { useAdaptivePoll } from './use-poll'
 import { clockTime, dayLabel } from './time'
 import { Composer } from './composer'
 
@@ -223,26 +224,27 @@ export function Thread({
     })
   }, [])
 
-  // poll for messages newer than the newest one rendered (4s, visible only)
-  usePoll(
-    () => {
+  // poll for messages newer than the newest one rendered (4s base, backs off
+  // exponentially up to 30s while the thread is idle)
+  useAdaptivePoll(
+    async () => {
       const newest = messages?.length ? messages[messages.length - 1] : null
-      if (!newest) return
-      void fetch(`/api/conversations/${conversationId}/messages?after=${encodeURIComponent(newest.id)}`, {
-        cache: 'no-store',
-      })
-        .then(res => (res.ok ? res.json() : null))
-        .then(data => {
-          if (!data) return
-          mergeIncoming(data.messages ?? [])
-          if (data.messages?.length > 0) {
-            // new activity while open → mark read
-            void fetch(`/api/conversations/${conversationId}/read`, { method: 'POST' }).catch(() => {})
-          }
-        })
-        .catch(() => {})
+      if (!newest) return false
+      const res = await fetch(
+        `/api/conversations/${conversationId}/messages?after=${encodeURIComponent(newest.id)}`,
+        { cache: 'no-store' },
+      )
+      if (!res.ok) return false
+      const data = await res.json()
+      const incoming: ThreadMessage[] = data.messages ?? []
+      if (incoming.length === 0) return false
+      mergeIncoming(incoming)
+      // new activity while open → mark read
+      void fetch(`/api/conversations/${conversationId}/read`, { method: 'POST' }).catch(() => {})
+      return true
     },
     MESSAGE_POLL_MS,
+    MESSAGE_IDLE_MAX_POLL_MS,
     true
   )
 

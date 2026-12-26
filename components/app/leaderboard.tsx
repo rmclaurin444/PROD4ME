@@ -52,7 +52,7 @@ export function LeaderboardView({
 }: {
   isProducer: boolean
   onOpenBeat: (beatId: string) => void
-  onOpenProducer: (producerId: string) => void
+  onOpenProducer: (username: string) => void
 }) {
   const [kind, setKind] = useState<'BEAT' | 'PRODUCER'>('BEAT')
   const [week, setWeek] = useState<'current' | string>('current')
@@ -264,7 +264,7 @@ export function LeaderboardView({
                   </>
                 ) : entry.producer ? (
                   <button
-                    onClick={() => onOpenProducer(entry.producer!.id)}
+                    onClick={() => onOpenProducer(entry.producer!.username)}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     title="Open the producer's profile"
                   >

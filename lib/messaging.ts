@@ -117,15 +117,43 @@ export async function sendRateLimited(userId: string): Promise<boolean> {
   return !ok
 }
 
-/** Unread counts per conversation for one user, in one query. */
+/** Unread counts per conversation for one user, from their participant rows only. */
 export async function unreadCountsByConversation(userId: string): Promise<Map<string, number>> {
-  const rows = await prisma.$queryRaw<Array<{ conversationId: string; n: bigint }>>`
-    SELECT m."conversationId", COUNT(*)::bigint AS n
-    FROM "Message" m
-    JOIN "ConversationParticipant" cp
-      ON cp."conversationId" = m."conversationId" AND cp."userId" = ${userId}
-    WHERE m."senderId" <> ${userId}
-      AND m."createdAt" > COALESCE(cp."lastReadAt", to_timestamp(0))
-    GROUP BY m."conversationId"`
-  return new Map(rows.map(row => [row.conversationId, Number(row.n)]))
+  const rows = await prisma.conversationParticipant.findMany({
+    where: { userId },
+    select: { conversationId: true, unreadCount: true },
+  })
+  return new Map(rows.map(row => [row.conversationId, row.unreadCount]))
+}
+
+/** Total unread badge count: one aggregate over the caller's participant rows. */
+export async function unreadTotalForUser(userId: string): Promise<number> {
+  const aggregate = await prisma.conversationParticipant.aggregate({
+    where: { userId },
+    _sum: { unreadCount: true },
+  })
+  return aggregate._sum.unreadCount ?? 0
+}
+
+/** Increment every recipient participant's unread count inside the send tx. */
+export async function incrementUnreadForRecipients(
+  tx: Pick<typeof prisma, 'conversationParticipant'>,
+  conversationId: string,
+  senderId: string,
+): Promise<void> {
+  await tx.conversationParticipant.updateMany({
+    where: { conversationId, userId: { not: senderId } },
+    data: { unreadCount: { increment: 1 } },
+  })
+}
+
+/** Mark a conversation read: lastReadAt=now and cached unreadCount=0. */
+export async function markConversationRead(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  await prisma.conversationParticipant.update({
+    where: { conversationId_userId: { conversationId, userId } },
+    data: { lastReadAt: new Date(), unreadCount: 0 },
+  })
 }

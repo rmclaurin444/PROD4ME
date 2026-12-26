@@ -2,7 +2,7 @@ import coreWebVitals from 'eslint-config-next/core-web-vitals'
 
 // Next 16 ships native flat config — no @eslint/eslintrc compat layer needed.
 export default [
-  { ignores: ['.next/', 'node_modules/', 'test-results/'] },
+  { ignores: ['.next/', 'node_modules/', 'test-results/', '.agents/'] },
   ...coreWebVitals,
   {
     rules: {

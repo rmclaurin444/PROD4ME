@@ -45,6 +45,8 @@ Outside Railway you'll use **Resend** (email), **Stripe** (test mode, with **Str
 
    You don't strictly need this step, because the migration `20261103053000_add_pgvector_tag_vectors` runs the same `CREATE EXTENSION`. It's a quick check that you picked the right template.
 
+   Also confirm the pgvector version is **0.8 or newer** (`SELECT extversion FROM pg_extension WHERE extname = 'vector';`). Feed candidate queries use `SET LOCAL hnsw.iterative_scan`, which older pgvector versions reject.
+
 ---
 
 ## 2. Create the storage buckets (Cloudflare R2)
@@ -217,10 +219,12 @@ Railway runs cron jobs as **separate services** that start on a schedule (in UTC
 |---|---|
 | `GET /api/cron/expire-offers` | Marks overdue offers `EXPIRED` and deletes rate-limit rows older than 24h |
 | `GET /api/cron/leaderboard` | Saves last week's top 50 beats and producers (does nothing if already saved) |
+| `GET /api/cron/live-leaderboard` | Recomputes the current-week leaderboard into `LiveLeaderboardEntry` atomically for Explore and `/api/leaderboard` |
+| `GET /api/cron/alerts` | Checks database connection usage, pg-boss job backlog and failed refund jobs, posting alerts to `ALERT_WEBHOOK_URL` |
 
-Offers are also expired the moment any offer-related screen loads, so the hourly job is a backstop, not the only check.
+Overdue offers are treated as expired at read time (`offerExpired` in `lib/offers.ts`), and checkout still expires them opportunistically. The hourly job is the writing backstop, not the only check.
 
-Create two services. For each one:
+Create four services. For each one:
 
 1. **+ Create → Docker Image**, enter `curlimages/curl`. There's no repo and no build.
 2. Rename it (see the names below).
@@ -238,9 +242,19 @@ Create two services. For each one:
      ```
      sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/leaderboard"'
      ```
+   - `cron-live-leaderboard`:
+     ```
+     sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/live-leaderboard"'
+     ```
+   - `cron-alerts`:
+     ```
+     sh -c 'curl -fsS -m 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/alerts"'
+     ```
 5. **Settings → Cron Schedule**:
    - `cron-expire-offers`: `0 * * * *` (every hour, on the hour)
    - `cron-leaderboard`: `5 5 * * 1` (Mondays 05:05 UTC, which is 00:05 Eastern in winter and 01:05 in summer, after the Monday–Sunday week has ended either way)
+   - `cron-live-leaderboard`: `*/10 * * * *` (every 10 minutes)
+   - `cron-alerts`: `*/5 * * * *` (every 5 minutes)
 
 `curl -f` exits with an error on any non-2xx response, so failed runs show up as failed in the service's cron history. Each run's output (e.g. `{"expired":0,"rateLimitsDeleted":12}`) is in its logs.
 
@@ -252,6 +266,92 @@ APP_URL=https://prod4me.studio CRON_SECRET=<secret> node scripts/cron-call.mjs e
 # or against your local dev server:
 node --env-file=.env scripts/cron-call.mjs expire-offers
 ```
+
+### 4a. Background worker (pg-boss)
+
+The app writes jobs to the Postgres-backed `pg-boss` schema (`lib/jobs/queue.ts`);
+a **separate Railway worker service** consumes them. Jobs: deduplicated taste
+vector rebuilds (at most once per user per 30 seconds), transactional emails
+(send-once guards stay in `lib/emails/send.ts`), failed-refund retries with
+backoff and alerting, and the feed `BeatStats` refresh every 5 minutes.
+
+1. **+ Create → GitHub Repo**, same repository as the web service.
+2. Name it `prod4me-worker`.
+3. **Variables** (same core variables as the web service, including
+   `DATABASE_URL=${{ pgvector.DATABASE_URL }}`, email/Stripe/R2 variables used
+   by the job handlers, and `ALERT_WEBHOOK_URL` if alerting is configured) plus:
+   ```env
+   PRISMA_CONNECTION_LIMIT=5
+   WORKER_QUEUE_POOL_MAX=4
+   ```
+4. **Settings → Deploy → Custom Start Command**:
+   ```
+   node_modules/.bin/tsx worker/index.ts
+   ```
+5. Do not generate a public domain. Health is the process staying up; Railway
+   restarts it if it exits. The worker gracefully drains jobs on SIGTERM.
+6. The worker creates/migrates the `pgboss` schema on start. If deploying to a
+   fresh database, start the worker once (or run the web deploy) before
+   expecting jobs to be accepted.
+
+### 4b. Connections, backups, recovery and alerts
+
+**Postgres connections.** Every process shares the database's `max_connections`
+limit. Check it with `SHOW max_connections;` (Railway's plan limit varies) and
+keep planned usage under ~70%:
+
+- Web replica: `PRISMA_CONNECTION_LIMIT` (default **10**) + `JOB_QUEUE_POOL_MAX`
+  (pg-boss producer pool, default **2**).
+- Worker: `PRISMA_CONNECTION_LIMIT` (**5**) + `WORKER_QUEUE_POOL_MAX` (**4**).
+- Example: 3 web replicas = 3 × (10 + 2) = 36; worker = 9; total = 45.
+
+The app applies `connection_limit` to `DATABASE_URL` automatically unless the
+URL already contains one. Set both variables explicitly on each Railway
+service so the arithmetic is visible in the Variables tab.
+
+**Automated backups and recovery.**
+
+- In Railway, open the `pgvector` Postgres service → **Backups** and enable
+  scheduled automated backups (daily snapshot + point-in-time recovery if your
+  plan supports it; set retention to at least 7 days). Record the backup
+  schedule/timezone here when the project is provisioned: ______.
+- **Test restore runbook** (run before launch and after any Postgres plan
+  change; never overwrite production while testing):
+  1. Take a fresh backup or download the latest Railway backup.
+  2. Restore into a **new** disposable database/service (not the production
+     database): for a Railway snapshot choose restore to a new service; for a
+     custom dump use `pg_restore --no-owner --no-acl -d "$RESTORE_URL" dump.dump`.
+  3. Point a temporary copy of the app at the restore URL, or run
+     `DATABASE_URL="$RESTORE_URL" npx prisma migrate status` and spot-check row
+     counts for `User`, `Beat`, `Payment`, `License`, `EngagementEvent`.
+  4. Verify `/api/health` returns `{ "ok": true, "db": true }` against the
+     restored copy, then delete the disposable database.
+  5. Record the date, backup timestamp, restore duration and row-count check in
+     the deploy log.
+
+  **Local test restore already completed:** on 2026-12-26 against the local
+  `prod4me-postgres` container, `pg_dump -Fc` → `pg_restore` into a fresh
+  database succeeded, `prisma migrate status` reported the schema up to date,
+  and `User`/`Beat`/`Payment`/`License`/`EngagementEvent` row counts matched the
+  source.
+
+**Alerts.** Set `ALERT_WEBHOOK_URL` on the web and worker services; alerts are
+JSON POSTed there (Slack-compatible incoming webhook works). The in-app sweep
+`GET /api/cron/alerts` runs every 5 minutes and the worker alerts on exhausted
+refund retries. Configure platform log/metrics alerts for the two aggregate
+signals:
+
+| Signal | Threshold / source | Cover |
+|---|---|---|
+| Error rate | 5xx responses or error logs > 1% of requests over 5 min | Railway log/metrics alert or log drain (reply URL: `ALERT_WEBHOOK_URL`) |
+| p95 latency | Feed pages p95 > 500 ms or event writes p95 > 200 ms over 5 min | Railway metrics/log drain (structured request timings) |
+| Database connections | ≥ 80% of `max_connections` (`ALERT_DB_CONNECTION_PCT`, default 80) | `/api/cron/alerts` → `db_connections` |
+| Job backlog | ≥ 500 queued+active jobs (`ALERT_JOB_BACKLOG_THRESHOLD`, default 500) | `/api/cron/alerts` → `job_backlog` |
+| Failed refunds | Any `refund-retry` job in `failed`, or retries exhausted | Worker `failed_refund` alert + `/api/cron/alerts` |
+
+The starting performance targets for the final load test are p95 < 500 ms for
+feed pages, < 200 ms for event writes, error rate < 0.1%, and stable database
+connections/job backlog for 30 minutes.
 
 ---
 

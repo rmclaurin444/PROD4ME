@@ -1,0 +1,66 @@
+/**
+ * Separate Railway worker service: consumes the pg-boss queues for taste
+ * vector rebuilds, transactional emails, failed-refund retries and the
+ * periodic feed stats refresh.
+ *
+ * Run locally: DATABASE_URL=... node --env-file=.env --env-file=.env.local --import tsx worker/index.ts
+ * (or pnpm worker with the variables already exported).
+ */
+import type { Job } from 'pg-boss'
+import { createBoss, ensureQueues, QUEUE_NAMES } from '../lib/jobs/queue.ts'
+import {
+  handleBeatStatsRefresh,
+  handleEmailJob,
+  handleRefundRetry,
+  handleTasteRebuild,
+} from '../lib/jobs/handlers.ts'
+import { isBeatStatsReady } from '../lib/recommendations/stats.ts'
+import { prisma } from '../lib/prisma.ts'
+
+async function main() {
+  const boss = createBoss('worker')
+  await boss.start()
+  await ensureQueues(boss)
+
+  await boss.work<{ userId: string }>(QUEUE_NAMES.tasteRebuild, async jobs => {
+    for (const job of jobs) await handleTasteRebuild(job)
+  })
+  await boss.work<import('../lib/jobs/queue.ts').EmailJob>(QUEUE_NAMES.email, async jobs => {
+    for (const job of jobs) await handleEmailJob(job)
+  })
+  await boss.work<{ paymentId: string }>(QUEUE_NAMES.refundRetry, async jobs => {
+    for (const job of jobs) await handleRefundRetry(job)
+  })
+  await boss.work(QUEUE_NAMES.beatStatsRefresh, async () => {
+    await handleBeatStatsRefresh()
+  })
+
+  // Refresh feed stats every 5 minutes.
+  await boss.schedule(QUEUE_NAMES.beatStatsRefresh, '*/5 * * * *')
+  if (!(await isBeatStatsReady())) {
+    await boss.send(QUEUE_NAMES.beatStatsRefresh, {})
+  }
+
+  console.log('PROD4ME worker started; queues:', Object.values(QUEUE_NAMES).join(', '))
+
+  let stopping = false
+  const shutdown = async (signal: string) => {
+    if (stopping) return
+    stopping = true
+    console.log(`Worker received ${signal}, stopping...`)
+    await boss.stop({ graceful: true, timeout: 30_000 }).catch(error =>
+      console.error('Worker stop error:', error),
+    )
+    await prisma.$disconnect().catch(() => {})
+    process.exit(0)
+  }
+  process.on('SIGINT', () => void shutdown('SIGINT'))
+  process.on('SIGTERM', () => void shutdown('SIGTERM'))
+}
+
+main().catch(error => {
+  console.error('Worker failed to start:', error)
+  process.exit(1)
+})
+
+export type { Job }

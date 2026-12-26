@@ -146,17 +146,18 @@ export function AppShell({
   initialLikeCounts = {},
   initialSavedCounts = {},
   openOffers,
-  producers,
+  myBeatsHasMore = false,
+  playlistsHasMore = false,
   playlists = [],
   isAdmin,
   isStaff,
 }: {
   user: SessionUser
   beats: ShapedBeat[]
-  /** All of the producer's own beats, including PRIVATE ones (dashboard/profile). */
+  /** First page of the producer's own beats, including PRIVATE ones. */
   myBeats?: ShapedBeat[]
   library: ShapedLicense[]
-  /** Persisted LIKE/SAVE beat ids for this user (rehydrated from events). */
+  /** Persisted LIKE/SAVE state for the beats returned on first paint. */
   initialLiked?: string[]
   initialSaved?: string[]
   /** Authoritative counts for liked/saved beats, even if the session cache of
@@ -164,7 +165,8 @@ export function AppShell({
   initialLikeCounts?: Record<string, number>
   initialSavedCounts?: Record<string, number>
   openOffers: number
-  producers: { id: string; name: string; username: string; avatar: string | null; bio: string | null }[]
+  myBeatsHasMore?: boolean
+  playlistsHasMore?: boolean
   playlists?: ShapedPlaylist[]
   /** Admin-only compatibility prop. */
   isAdmin?: boolean
@@ -275,9 +277,10 @@ export function AppShell({
   })
   const [purchase, setPurchase] = useState<{ mode: PurchaseMode } | null>(null)
   const [libraryState, setLibraryState] = useState<ShapedLicense[]>(library)
-  const [savedBeats, setSavedBeats] = useState<ShapedBeat[]>(() =>
-    beats.filter(b => initialSaved.includes(b.id))
-  )
+  const SAVED_PAGE_SIZE = 24
+  const [savedBeats, setSavedBeats] = useState<ShapedBeat[]>([])
+  const [savedNextOffset, setSavedNextOffset] = useState<number | null>(null)
+  const [savedLoadingMore, setSavedLoadingMore] = useState(false)
   const [libraryBeats, setLibraryBeats] = useState<ShapedBeat[]>([])
   const [editPriceBeat, setEditPriceBeat] = useState<ShapedBeat | null>(null)
   const [editingPlaylist, setEditingPlaylist] = useState<ShapedPlaylist | null>(null)
@@ -304,6 +307,10 @@ export function AppShell({
   const [ownProfileBeats, setOwnProfileBeats] = useState<ShapedBeat[]>(
     myBeatsProp ?? beats.filter(b => b.producerId === user.id)
   )
+  const [ownBeatsHasMore, setOwnBeatsHasMore] = useState(myBeatsHasMore)
+  const [ownPlaylistsHasMore, setOwnPlaylistsHasMore] = useState(playlistsHasMore)
+  const [ownBeatsLoadingMore, setOwnBeatsLoadingMore] = useState(false)
+  const [ownPlaylistsLoadingMore, setOwnPlaylistsLoadingMore] = useState(false)
   const [profileLoading, setProfileLoading] = useState(Boolean(userParam))
   const [profileError, setProfileError] = useState<string | null>(null)
   const [avatar, setAvatar] = useState(user.avatar ?? null)
@@ -341,21 +348,90 @@ export function AppShell({
     setOwnPlaylists(playlists)
   }, [playlists])
 
-  // Owner Saved Beats: resolve every saved ID (even outside the recent feed).
+  // Owner Saved Beats: paginated from the server (one bounded page at a time).
+  const loadSavedBeats = useCallback(async (offset: number, append: boolean) => {
+    try {
+      const res = await fetch(`/api/beats/saved?offset=${offset}&limit=${SAVED_PAGE_SIZE}`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        beats?: ShapedBeat[]
+        nextOffset?: number | null
+        likedBeatIds?: string[]
+        savedBeatIds?: string[]
+      }
+      const page = data.beats ?? []
+      setSavedBeats(current => (append ? [...current, ...page] : page))
+      setSavedNextOffset(data.nextOffset ?? null)
+      if (Array.isArray(data.likedBeatIds) && data.likedBeatIds.length > 0) {
+        setLiked(current => Array.from(new Set([...current, ...data.likedBeatIds!])))
+      }
+      // Keep the reaction icon state for these returned beats too, without
+      // re-triggering the load effect when nothing changed.
+      setSaved(current => {
+        const incoming = data.savedBeatIds ?? page.map(beat => beat.id)
+        const missing = incoming.filter(id => !current.includes(id))
+        return missing.length > 0 ? [...current, ...missing] : current
+      })
+    } catch {
+      // leave the existing list on failure
+    }
+  }, [])
+
   useEffect(() => {
-    let cancelled = false
-    const ids = Array.from(new Set(saved))
-    if (ids.length === 0) {
-      setSavedBeats([])
-      return
+    void loadSavedBeats(0, false)
+  }, [saved, loadSavedBeats])
+
+  const loadMoreSavedBeats = useCallback(async () => {
+    if (savedNextOffset === null || savedLoadingMore) return
+    setSavedLoadingMore(true)
+    try {
+      await loadSavedBeats(savedNextOffset, true)
+    } finally {
+      setSavedLoadingMore(false)
     }
-    void fetchBeatsByIds(ids).then(rows => {
-      if (!cancelled) setSavedBeats(rows)
-    })
-    return () => {
-      cancelled = true
+  }, [loadSavedBeats, savedLoadingMore, savedNextOffset])
+
+  const loadMoreOwnBeats = useCallback(async () => {
+    if (!ownBeatsHasMore || ownBeatsLoadingMore) return
+    setOwnBeatsLoadingMore(true)
+    try {
+      const res = await fetch(`/api/beats?mine=1&offset=${ownProfileBeats.length}&limit=24`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as { beats?: ShapedBeat[]; nextOffset?: number | null }
+      const page = data.beats ?? []
+      setOwnProfileBeats(current => {
+        const known = new Set(current.map(beat => beat.id))
+        return [...current, ...page.filter(beat => !known.has(beat.id))]
+      })
+      setOwnBeatsHasMore(data.nextOffset !== null && data.nextOffset !== undefined)
+    } finally {
+      setOwnBeatsLoadingMore(false)
     }
-  }, [saved])
+  }, [ownBeatsHasMore, ownBeatsLoadingMore, ownProfileBeats.length])
+
+  const loadMoreOwnPlaylists = useCallback(async () => {
+    if (!ownPlaylistsHasMore || ownPlaylistsLoadingMore) return
+    setOwnPlaylistsLoadingMore(true)
+    try {
+      const res = await fetch(`/api/playlists?offset=${ownPlaylists.length}&limit=12`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = (await res.json()) as { playlists?: ShapedPlaylist[]; nextOffset?: number | null }
+      const page = data.playlists ?? []
+      setOwnPlaylists(current => {
+        const known = new Set(current.map(playlist => playlist.id))
+        return [...current, ...page.filter(playlist => !known.has(playlist.id))]
+      })
+      setOwnPlaylistsHasMore(data.nextOffset !== null && data.nextOffset !== undefined)
+    } finally {
+      setOwnPlaylistsLoadingMore(false)
+    }
+  }, [ownPlaylists.length, ownPlaylistsHasMore, ownPlaylistsLoadingMore])
 
   // Owner My Library: full shaped beats (with preview audio) for licensed IDs.
   useEffect(() => {
@@ -836,6 +912,18 @@ export function AppShell({
   const clearFeedTag = () => setFeedTag(null)
 
   // ---- personalized feed loading (server: lib/recommendations/*) -----------
+  const applyFeedReactions = useCallback((data: {
+    likedBeatIds?: string[]
+    savedBeatIds?: string[]
+  }) => {
+    if (Array.isArray(data.likedBeatIds) && data.likedBeatIds.length > 0) {
+      setLiked(current => Array.from(new Set([...current, ...data.likedBeatIds!])))
+    }
+    if (Array.isArray(data.savedBeatIds) && data.savedBeatIds.length > 0) {
+      setSaved(current => Array.from(new Set([...current, ...data.savedBeatIds!])))
+    }
+  }, [])
+
   const loadFeed = (
     tag: string | null,
     mode: 'replace' | 'append',
@@ -854,6 +942,7 @@ export function AppShell({
         const res = await fetch(`/api/feed${params.size > 0 ? `?${params.toString()}` : ''}`)
         const data = await res.json()
         if (!res.ok) throw new Error(data.error ?? 'Feed failed')
+        applyFeedReactions(data)
         const page: ShapedBeat[] = data.beats ?? []
         const nextCursor: string | null = data.nextCursor ?? null
 
@@ -1700,6 +1789,7 @@ export function AppShell({
       const res = await fetch(`/api/feed?${params.toString()}`, { cache: 'no-store' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Refresh failed')
+      applyFeedReactions(data)
       setFeedBeats(data.beats ?? [])
       setIndex(0)
       setFeedCursor(data.nextCursor ?? null)
@@ -1711,7 +1801,7 @@ export function AppShell({
     } finally {
       setRefreshing(false)
     }
-  }, [feedMode, refreshing, showFeedToast])
+  }, [applyFeedReactions, feedMode, refreshing, showFeedToast])
 
   /** Prompt 13: optimistic follow toggle (rollback on failure). */
   const toggleFollow = useCallback(
@@ -1865,10 +1955,10 @@ export function AppShell({
           ownerPreview || inOverlay
             ? noOp
             : posterUser => {
-                // resolve the real producer row so the profile shows true
-                // data from the API — fall back to nothing if unknown
-                const real = producers.find(p => p.id === posterUser.producerId)
-                if (real) void openProfile(real.username)
+                // ShapedBeat already carries the producer's username.
+                if (posterUser.producerId === b.producerId && b.producer) {
+                  void openProfile(b.producer)
+                }
               }
         }
         onNext={opts.onNext}
@@ -2147,10 +2237,7 @@ export function AppShell({
             <LeaderboardView
               isProducer={isProducer}
               onOpenBeat={beatId => void openBeat(beatId)}
-              onOpenProducer={producerId => {
-                const producer = producers.find(p => p.id === producerId)
-                if (producer) void openProfile(producer.username)
-              }}
+              onOpenProducer={username => void openProfile(username)}
             />
           ) : view === 'settings' ? (
             <SettingsView
@@ -2334,6 +2421,9 @@ export function AppShell({
                 beats={beats}
                 library={libraryState}
                 savedBeats={savedBeats}
+                savedHasMore={savedNextOffset !== null}
+                savedLoadingMore={savedLoadingMore}
+                onLoadMoreSaved={() => void loadMoreSavedBeats()}
                 onOpenSavedBeat={id => void openCollectionPreview('saved', id)}
                 onOpenLibraryBeat={id => void openCollectionPreview('library', id)}
                 onPost={() => setPostOpen(true)}
@@ -2371,7 +2461,14 @@ export function AppShell({
                 onEditPlaylist={p => setEditingPlaylist(p)}
                 playlists={ownPlaylists}
                 savedBeats={savedBeats}
+                savedHasMore={savedNextOffset !== null}
+                savedLoadingMore={savedLoadingMore}
+                onLoadMoreSaved={() => void loadMoreSavedBeats()}
                 onOpenSavedBeat={id => void openCollectionPreview('saved', id)}
+                beatsHasMore={ownBeatsHasMore}
+                playlistsHasMore={ownPlaylistsHasMore}
+                onLoadMoreBeats={() => void loadMoreOwnBeats()}
+                onLoadMorePlaylists={() => void loadMoreOwnPlaylists()}
                 followerCount={user.followerCount ?? 0}
                 followingCount={user.followingCount ?? 0}
                 onOpenBeat={beatId => {

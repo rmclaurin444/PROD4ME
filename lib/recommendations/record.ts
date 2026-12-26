@@ -1,5 +1,5 @@
 import { prisma } from '../prisma.ts'
-import { rebuildUserVector } from './vectors.ts'
+import { enqueueTasteRebuild } from '../jobs/queue.ts'
 import type { EventTypeName } from './constants.ts'
 
 /**
@@ -20,7 +20,7 @@ export async function recordEngagementEvent(
   await prisma.engagementEvent.create({
     data: { userId, beatId, type },
   })
-  void rebuildUserVector(userId).catch(err =>
-    console.warn('rebuildUserVector failed for', userId, err)
+  await enqueueTasteRebuild(userId).catch(err =>
+    console.warn('enqueueTasteRebuild failed for', userId, err)
   )
 }

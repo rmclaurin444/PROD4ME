@@ -1,7 +1,7 @@
 import { prisma } from './prisma.ts'
 import { publicBeatWhere } from './beat-visibility.ts'
 import { avatarUrl, blockedEitherDirection } from './messaging.ts'
-import { rebuildUserVector } from './recommendations/vectors.ts'
+import { enqueueTasteRebuild } from './jobs/queue.ts'
 import { checkRateLimit } from './rate-limit.ts'
 
 /**
@@ -51,8 +51,8 @@ export async function followUser(followerId: string, followingId: string): Promi
     }
   }
 
-  await rebuildUserVector(followerId).catch(err =>
-    console.warn('rebuildUserVector failed for', followerId, err)
+  await enqueueTasteRebuild(followerId).catch(err =>
+    console.warn('enqueueTasteRebuild failed for', followerId, err)
   )
   return 'created'
 }
@@ -67,8 +67,8 @@ export async function unfollowUser(followerId: string, followingId: string): Pro
       beat: { producerId: followingId },
     },
   })
-  await rebuildUserVector(followerId).catch(err =>
-    console.warn('rebuildUserVector failed for', followerId, err)
+  await enqueueTasteRebuild(followerId).catch(err =>
+    console.warn('enqueueTasteRebuild failed for', followerId, err)
   )
 }
 

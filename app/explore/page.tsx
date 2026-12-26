@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { EXPLORE_PAGE_SIZE } from '@/lib/explore'
 import { prisma } from '@/lib/prisma'
 import { publicBeatWhere } from '@/lib/beat-visibility'
-import { scoreWeek } from '@/lib/leaderboard/score'
+import { getLiveLeaderboard } from '@/lib/leaderboard/live'
 import { weekStartFor } from '@/lib/leaderboard/week'
 import { GuestExplore, type GuestLeaderRow } from '@/components/app/guest-explore'
 
@@ -24,21 +24,19 @@ export default async function ExplorePage() {
   if (session?.user?.id) redirect('/')
   const { beats, total } = await getBeatsPage(0, EXPLORE_PAGE_SIZE)
 
-  // live-week leaderboard, guest-safe shape (no personal data)
+  // live-week leaderboard from the precomputed table (guest-safe shape)
   let leaderboard: GuestLeaderRow[] = []
   try {
-    const excludeDev = process.env.NODE_ENV === 'production'
-    const score = await scoreWeek(weekStartFor(new Date()), { excludeDev })
-    const top = score.beats.slice(0, 10)
+    const top = await getLiveLeaderboard(weekStartFor(new Date()), 'BEAT', 10)
     const rows = top.length
       ? await prisma.beat.findMany({
-          where: { id: { in: top.map(entry => entry.beatId) }, ...publicBeatWhere },
+          where: { id: { in: top.map(entry => entry.beatId).filter((id): id is string => id !== null) }, ...publicBeatWhere },
           select: { id: true, title: true, producer: { select: { username: true } } },
         })
       : []
     leaderboard = top
       .map((entry, index) => {
-        const row = rows.find(r => r.id === entry.beatId)
+        const row = entry.beatId ? rows.find(r => r.id === entry.beatId) : null
         if (!row) return null
         return {
           rank: index + 1,

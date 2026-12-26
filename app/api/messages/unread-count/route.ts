@@ -1,19 +1,15 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
-import { prisma } from '@/lib/prisma'
-import { unreadCountsByConversation } from '@/lib/messaging'
+import { unreadTotalForUser } from '@/lib/messaging'
 
 /**
  * GET /api/messages/unread-count — total unread messages across the user's
- * conversations (their messages after my lastReadAt). Drives the inbox nav
- * badge (added to the notifications unread count).
+ * conversations. Reads only the caller's ConversationParticipant rows.
  */
 export async function GET() {
   const verified = await requireVerifiedUser()
   if (verified instanceof NextResponse) return verified
 
-  const counts = await unreadCountsByConversation(verified.userId)
-  const count = [...counts.values()].reduce((sum, n) => sum + n, 0)
-
+  const count = await unreadTotalForUser(verified.userId)
   return NextResponse.json({ count })
 }

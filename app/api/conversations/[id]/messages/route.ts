@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { publicBeatWhere } from '@/lib/beat-visibility'
-import { blockedEitherDirection, getParticipant, sendRateLimited } from '@/lib/messaging'
+import { blockedEitherDirection, getParticipant, incrementUnreadForRecipients, sendRateLimited } from '@/lib/messaging'
 import { publicUrl, BUCKET_ARTWORK } from '@/lib/storage'
 import { MESSAGE_MAX_CHARS, MESSAGES_PER_PAGE } from '@/lib/messaging/constants'
 
@@ -178,20 +178,22 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   }
 
   const now = new Date()
-  const [message] = await prisma.$transaction([
-    prisma.message.create({
+  const [message] = await prisma.$transaction(async tx => {
+    const created = await tx.message.create({
       data: { conversationId: id, senderId: me, body: text, beatId: beat ? beat.id : null },
-    }),
-    prisma.conversation.update({
+    })
+    await tx.conversation.update({
       where: { id },
       data: { lastMessageAt: now },
-    }),
+    })
     // a deleted conversation comes back for both sides on new activity
-    prisma.conversationParticipant.updateMany({
+    await tx.conversationParticipant.updateMany({
       where: { conversationId: id },
       data: { hiddenAt: null },
-    }),
-  ])
+    })
+    await incrementUnreadForRecipients(tx, id, me)
+    return [created]
+  })
 
   return NextResponse.json({
     message: {

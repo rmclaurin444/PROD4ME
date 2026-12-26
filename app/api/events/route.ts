@@ -5,7 +5,8 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { publicBeatWhere } from '@/lib/beat-visibility'
 import { ALL_EVENT_TYPES, type EventTypeName } from '@/lib/recommendations/constants'
-import { rebuildUserVector } from '@/lib/recommendations/vectors.ts'
+import { enqueueTasteRebuild } from '@/lib/jobs/queue'
+import { checkRateLimit, EVENT_RATE_LIMIT } from '@/lib/rate-limit'
 
 /**
  * Engagement event ingestion for the recommendation system. All validation
@@ -53,6 +54,18 @@ export async function POST(request: Request) {
 
   if (!userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const rate = await checkRateLimit(
+    `events:${userId}`,
+    EVENT_RATE_LIMIT.limit,
+    EVENT_RATE_LIMIT.windowMs,
+  )
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } },
+    )
   }
 
   let body: { beatId?: unknown; type?: unknown; metadata?: unknown }
@@ -178,11 +191,10 @@ export async function POST(request: Request) {
   )
 
   if (outcome.created) {
-    // vector: rebuild before the response so a next-page request that follows
-    // this event sees the updated taste vector. A rebuild failure is logged and
-    // never fails the event request.
-    await rebuildUserVector(userId).catch(err =>
-      console.warn('rebuildUserVector failed for', userId, err)
+    // Vector: one deduplicated background rebuild per user per 30 seconds.
+    // Already-seen exclusions read events directly and are unaffected.
+    await enqueueTasteRebuild(userId).catch(err =>
+      console.warn('enqueueTasteRebuild failed for', userId, err)
     )
   }
 
@@ -206,6 +218,18 @@ export async function DELETE(request: Request) {
 
   if (!userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const rate = await checkRateLimit(
+    `events:${userId}`,
+    EVENT_RATE_LIMIT.limit,
+    EVENT_RATE_LIMIT.windowMs,
+  )
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } },
+    )
   }
 
   let body: { beatId?: unknown; type?: unknown }
@@ -254,8 +278,8 @@ export async function DELETE(request: Request) {
   )
 
   if (removed > 0) {
-    await rebuildUserVector(userId).catch(err =>
-      console.warn('rebuildUserVector failed for', userId, err)
+    await enqueueTasteRebuild(userId).catch(err =>
+      console.warn('enqueueTasteRebuild failed for', userId, err)
     )
   }
 

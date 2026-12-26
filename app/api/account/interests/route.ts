@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireVerifiedUser } from '@/lib/auth-guards'
-import { getOrCreateGenreTags, normalizeGenres } from '@/lib/tags'
+import { normalizeGenres } from '@/lib/genres'
+import { getOrCreateGenreTags } from '@/lib/tags'
 
 /** PATCH /api/account/interests — { genres: string[] } (Artist accounts only) */
 export async function PATCH(request: Request) {

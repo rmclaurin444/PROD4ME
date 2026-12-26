@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client'
 import { auth } from '@/lib/auth'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
-import { beatInclude, getBeats, getBeatsPage, shapeBeat } from '@/lib/beats'
+import { beatInclude, getBeats, getBeatsPage, getOwnBeatsPage, shapeBeat } from '@/lib/beats'
 import { BUCKET_ARTWORK, BUCKET_AUDIO, keyBelongsTo, objectExists } from '@/lib/storage'
 import { dollarsToCents } from '@/lib/offers'
 import { MAX_PRICE_DOLLARS } from '@/lib/money'
@@ -33,6 +33,17 @@ function isValidPeaks(p: unknown): p is number[] {
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
+  if (params.get('mine') === '1') {
+    const session = await auth()
+    if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (session.user.role !== 'PRODUCER') {
+      return NextResponse.json({ error: 'Only producers own beats' }, { status: 403 })
+    }
+    const offset = Number.parseInt(params.get('offset') ?? '0', 10)
+    const limit = Number.parseInt(params.get('limit') ?? '24', 10)
+    const page = await getOwnBeatsPage(session.user.id, offset, limit)
+    return NextResponse.json(page)
+  }
   const title = params.get('title')
   if (title) {
     const beat = await prisma.beat.findFirst({

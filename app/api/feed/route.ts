@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
+import { getReactionState } from '@/lib/reactions'
+import { checkRateLimit, FEED_RATE_LIMIT } from '@/lib/rate-limit'
 import { FeedTagNotFoundError, getFeedPage, getFollowingPage } from '@/lib/recommendations/feed.ts'
 
 /**
@@ -30,6 +32,18 @@ export async function GET(request: Request) {
   if (verified instanceof NextResponse) return verified
   const userId = verified.userId
 
+  const rate = await checkRateLimit(
+    `feed:${userId}`,
+    FEED_RATE_LIMIT.limit,
+    FEED_RATE_LIMIT.windowMs,
+  )
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } },
+    )
+  }
+
   const { searchParams } = new URL(request.url)
   const cursor = searchParams.get('cursor')
   const tag = searchParams.get('tag')
@@ -45,7 +59,15 @@ export async function GET(request: Request) {
         })
       )?.followingFeedSeenAt ?? null
       const page = await getFollowingPage(userId, { cursor, seenAt })
-      return NextResponse.json(page)
+      const reactions = await getReactionState(
+        userId,
+        page.beats.map(beat => beat.id),
+      )
+      return NextResponse.json({
+        ...page,
+        likedBeatIds: reactions.liked,
+        savedBeatIds: reactions.saved,
+      })
     }
 
     const page = await getFeedPage(userId, { cursor, tag, refresh })
@@ -57,7 +79,15 @@ export async function GET(request: Request) {
         .create({ data: { userId } })
         .catch(err => console.warn('feed refresh tracking failed', err))
     }
-    return NextResponse.json(page)
+    const reactions = await getReactionState(
+      userId,
+      page.beats.map(beat => beat.id),
+    )
+    return NextResponse.json({
+      ...page,
+      likedBeatIds: reactions.liked,
+      savedBeatIds: reactions.saved,
+    })
   } catch (error) {
     if (error instanceof FeedTagNotFoundError) {
       return NextResponse.json({ error: 'Tag not found' }, { status: 404 })

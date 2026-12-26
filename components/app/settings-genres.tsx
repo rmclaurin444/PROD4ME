@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Music4 } from 'lucide-react'
 import { TagInput } from '@/components/app/tag-input'
-import { MAX_GENRES } from '@/lib/tags'
+import { MAX_GENRES } from '@/lib/genres'
 
 /** Artist genre interests editor used from Settings. */
 export function GenresSection({

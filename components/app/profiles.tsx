@@ -31,8 +31,15 @@ export function ProducerProfile({
   onDeleteBeat,
   onEditBeat,
   onEditPlaylist,
+  beatsHasMore = false,
+  playlistsHasMore = false,
+  onLoadMoreBeats,
+  onLoadMorePlaylists,
   savedBeats,
   onOpenSavedBeat,
+  savedHasMore = false,
+  savedLoadingMore = false,
+  onLoadMoreSaved,
   /** visitor mode (viewing someone else's profile): Follow/Message instead of Edit */
   isOwner = true,
   following = false,
@@ -64,8 +71,15 @@ export function ProducerProfile({
   onEditBeat?: (beat: ShapedBeat) => void
   /** owner-only playlist editor */
   onEditPlaylist?: (playlist: ShapedPlaylist) => void
+  beatsHasMore?: boolean
+  playlistsHasMore?: boolean
+  onLoadMoreBeats?: () => void
+  onLoadMorePlaylists?: () => void
   /** owner-only saved beats (click opens the profile beat overlay) */
   savedBeats?: ShapedBeat[]
+  savedHasMore?: boolean
+  savedLoadingMore?: boolean
+  onLoadMoreSaved?: () => void
   onOpenSavedBeat?: (beatId: string) => void
   /** visitor mode flags */
   isOwner?: boolean
@@ -199,6 +213,15 @@ export function ProducerProfile({
                 )
               }
             />
+            {beatsHasMore && onLoadMoreBeats && (
+              <button
+                type="button"
+                onClick={onLoadMoreBeats}
+                className="mt-3 w-full rounded-xl border border-border py-2 text-xs font-black hover:bg-surface-2"
+              >
+                Load more beats
+              </button>
+            )}
           </div>
         </>
       ) : playlists.length > 0 ? (
@@ -315,6 +338,15 @@ export function ProducerProfile({
               )
             })}
           </div>
+          {playlistsHasMore && onLoadMorePlaylists && (
+            <button
+              type="button"
+              onClick={onLoadMorePlaylists}
+              className="mt-3 w-full rounded-xl border border-border py-2 text-xs font-black hover:bg-surface-2"
+            >
+              Load more playlists
+            </button>
+          )}
         </>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">No playlists yet.</p>
@@ -351,6 +383,16 @@ export function ProducerProfile({
                 </button>
               ))}
             </div>
+          )}
+          {savedHasMore && onLoadMoreSaved && (
+            <button
+              type="button"
+              onClick={onLoadMoreSaved}
+              disabled={savedLoadingMore}
+              className="mt-3 w-full rounded-xl border border-border py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
+            >
+              {savedLoadingMore ? 'Loading…' : 'Load more saved beats'}
+            </button>
           )}
         </section>
       )}
@@ -390,6 +432,9 @@ export function ArtistProfile({
   onMessage,
   onOpenBeat,
   savedBeats,
+  savedHasMore = false,
+  savedLoadingMore = false,
+  onLoadMoreSaved,
   onOpenSavedBeat,
   onOpenLibraryBeat,
   onOpenFollowList,
@@ -419,6 +464,9 @@ export function ArtistProfile({
   onOpenBeat?: (beatId: string) => void
   /** owner-only saved/licensed beat previews */
   savedBeats?: ShapedBeat[]
+  savedHasMore?: boolean
+  savedLoadingMore?: boolean
+  onLoadMoreSaved?: () => void
   onOpenSavedBeat?: (beatId: string) => void
   onOpenLibraryBeat?: (beatId: string) => void
   onOpenFollowList?: (list: 'followers' | 'following') => void
@@ -639,6 +687,16 @@ export function ArtistProfile({
             </button>
           ))}
         </div>
+      )}
+      {savedHasMore && onLoadMoreSaved && (
+        <button
+          type="button"
+          onClick={onLoadMoreSaved}
+          disabled={savedLoadingMore}
+          className="mt-3 w-full rounded-xl border border-border py-2 text-xs font-black hover:bg-surface-2 disabled:opacity-40"
+        >
+          {savedLoadingMore ? 'Loading…' : 'Load more saved beats'}
+        </button>
       )}
         </>
       )}

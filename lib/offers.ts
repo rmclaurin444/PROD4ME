@@ -1,8 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import type { Offer, Prisma } from '@prisma/client'
 import { dollarsToCents, formatMoney, isStripeSafeAmount, timeLeftLabel } from '@/lib/money'
-import { afterResponse } from '@/lib/emails/after'
-import { sendOfferExpiredEmails } from '@/lib/emails/send'
+import { enqueueEmailJob } from '@/lib/jobs/queue'
 
 export const OFFER_TTL_HOURS = 48
 export const OFFER_TTL_MS = OFFER_TTL_HOURS * 60 * 60 * 1000
@@ -22,9 +21,11 @@ export function isWaitingStatus(status: string): status is WaitingOfferStatus {
 }
 
 /**
- * Lazy expiry (called by every offer-reading route) and the hourly cron.
+ * Scheduled expiry (hourly cron) and opportunistic expiry at checkout only.
+ * Read paths never call this write; `offerExpired` marks overdue waiting
+ * offers as expired at read time instead.
  * Returns how many offers expired; the artists of exactly those offers get
- * an "offer expired" email after the response (each sent once).
+ * an "offer expired" email via the job queue (each sent once).
  */
 export async function expireStaleOffers(): Promise<{ count: number }> {
   const expired = await prisma.offer.updateManyAndReturn({
@@ -37,13 +38,20 @@ export async function expireStaleOffers(): Promise<{ count: number }> {
   })
   if (expired.length > 0) {
     const ids = expired.map(offer => offer.id)
-    afterResponse(() => sendOfferExpiredEmails(ids))
+    await enqueueEmailJob({ type: 'offer-expired', offerIds: ids }).catch(error =>
+      console.error('Offer expired email enqueue failed:', error),
+    )
   }
   return { count: expired.length }
 }
 
 export function offerExpired(offer: Pick<Offer, 'status' | 'expiresAt'>) {
   return offer.expiresAt !== null && offer.expiresAt < new Date() && isWaitingStatus(offer.status)
+}
+
+/** Read-time status: overdue waiting offers look expired without a write. */
+export function effectiveOfferStatus(offer: Pick<Offer, 'status' | 'expiresAt'>): string {
+  return offerExpired(offer) ? 'EXPIRED' : offer.status
 }
 
 const offerInclude = {
@@ -86,9 +94,10 @@ export type ShapedLicense = {
 }
 
 export function shapeOffer(offer: OfferWithJoins): ShapedOffer {
+  const expired = offerExpired(offer)
   return {
     id: offer.id,
-    status: offer.status,
+    status: expired ? 'EXPIRED' : offer.status,
     licenseType: offer.licenseType,
     listingPriceCents: offer.listingPriceCents,
     amountCents: offer.amountCents,
@@ -96,7 +105,7 @@ export function shapeOffer(offer: OfferWithJoins): ShapedOffer {
     agreedAmountCents: offer.agreedAmountCents,
     message: offer.message,
     counterMessage: offer.counterMessage,
-    expiresAt: offer.expiresAt ? offer.expiresAt.toISOString() : null,
+    expiresAt: expired || !offer.expiresAt ? null : offer.expiresAt.toISOString(),
     createdAt: offer.createdAt.toISOString(),
     beat: {
       id: offer.beat.id,

@@ -1,6 +1,6 @@
 import { prisma } from './prisma.ts'
 import { formatMoney } from './money.ts'
-import { expireStaleOffers } from './offers.ts'
+import { offerExpired } from './offers.ts'
 import { payoutFailedText, payoutPaidText } from './payouts.ts'
 
 /**
@@ -184,6 +184,7 @@ async function buildFollowItems(meId: string): Promise<Built[]> {
 
 /** One item per status transition the recipient couldn't have watched. */
 async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Promise<Built[]> {
+  // Read-time expiry: overdue offers must never read as active between cron runs.
   const offers = await prisma.offer.findMany({
     where: role === 'PRODUCER' ? { producerId: userId } : { artistId: userId },
     orderBy: { updatedAt: 'desc' },
@@ -191,6 +192,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
     select: {
       id: true,
       status: true,
+      expiresAt: true,
       amountCents: true,
       counterAmountCents: true,
       agreedAmountCents: true,
@@ -205,6 +207,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
   const items: Built[] = []
   for (const offer of offers) {
     const beatTitle = offer.beat.title
+    const status = offerExpired(offer) ? 'EXPIRED' : offer.status
     const wasCountered = offer.counterAmountCents !== null
     // the artist accepting a counter lands on AWAITING_PAYMENT with the
     // agreed amount equal to the counter — the only crossroads that matters
@@ -215,7 +218,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
 
     if (role === 'PRODUCER') {
       const artist = offer.artist.name
-      switch (offer.status) {
+      switch (status) {
         case 'PENDING':
           items.push({
             id: `offer:${offer.id}:PENDING`,
@@ -277,7 +280,7 @@ async function buildOfferItems(userId: string, role: 'PRODUCER' | 'ARTIST'): Pro
       }
     } else {
       const producer = offer.producer.name
-      switch (offer.status) {
+      switch (status) {
         case 'COUNTERED':
           items.push({
             id: `offer:${offer.id}:COUNTERED`,
@@ -397,9 +400,6 @@ export async function getNotifications(userId: string, role: string): Promise<{
     select: { notificationsSeenAt: true },
   })
   const seenAt = user?.notificationsSeenAt ?? null
-
-  // lazy expiry: overdue offers must never read as active between cron runs
-  await expireStaleOffers()
 
   const sources: Promise<Built[]>[] = [
     buildOfferItems(userId, role === 'ARTIST' ? 'ARTIST' : 'PRODUCER'),

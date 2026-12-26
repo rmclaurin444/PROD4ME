@@ -10,8 +10,7 @@ import {
   shapeOffer,
 } from '@/lib/offers'
 
-import { afterResponse } from '@/lib/emails/after'
-import { sendOfferEmail, sendOfferExpiredEmails } from '@/lib/emails/send'
+import { enqueueEmailJob } from '@/lib/jobs/queue'
 import { getMinPaidPriceCents, meetsMinPaidPrice, counterTooLowError } from '@/lib/platform-settings'
 
 import type { Prisma } from '@prisma/client'
@@ -60,7 +59,9 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       where: { id },
       data: { status: 'EXPIRED', expiresAt: null },
     })
-    afterResponse(() => sendOfferExpiredEmails([id]))
+    await enqueueEmailJob({ type: 'offer-expired', offerIds: [id] }).catch(error =>
+      console.error('Offer expired email enqueue failed:', error),
+    )
     return bad('This offer has expired', 409)
   }
 
@@ -142,7 +143,11 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
         : body.action === 'decline' && isProducerOwner
           ? 'DECLINED'
           : null
-  if (event) afterResponse(() => sendOfferEmail(event, id))
+  if (event) {
+    await enqueueEmailJob({ type: 'offer', event, offerId: id }).catch(error =>
+      console.error('Offer email enqueue failed:', error),
+    )
+  }
 
   return NextResponse.json({ offer: shapeOffer(updated) })
 }

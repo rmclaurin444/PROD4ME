@@ -4,8 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { getStripe } from '@/lib/stripe'
 import { retrieveBankAccount, savePayout, invalidateBalanceCache } from '@/lib/payouts'
 import { stripeErrorSummary } from '@/lib/payouts-route'
-import { sendPayoutFailedEmail } from '@/lib/emails/send'
-import { afterResponse } from '@/lib/emails/after'
+import { enqueueEmailJob } from '@/lib/jobs/queue'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -115,8 +114,10 @@ export async function POST(request: Request) {
         data: { payoutsStatus: 'ACTION_REQUIRED' },
       })
       invalidateBalanceCache(producer.id)
-      // email once per payout (EmailLog unique key), respecting emailSales
-      afterResponse(() => sendPayoutFailedEmail(saved.id))
+      // email once per payout (EmailLog unique key), queued persistently
+      await enqueueEmailJob({ type: 'payout-failed', payoutId: saved.id }).catch(error =>
+        console.error('Payout failed email enqueue failed:', error),
+      )
     }
 
     return NextResponse.json({ received: true, status: saved.status })

@@ -1,5 +1,9 @@
 import { prisma } from './prisma.ts'
 
+/** Per-user request limits for the hot write/read paths. */
+export const EVENT_RATE_LIMIT = { limit: 240, windowMs: 60_000 } as const
+export const FEED_RATE_LIMIT = { limit: 120, windowMs: 60_000 } as const
+
 /**
  * Postgres-backed fixed-window rate limiter. Counts survive restarts and
  * deploys and are shared across replicas (the old in-memory Maps were not).

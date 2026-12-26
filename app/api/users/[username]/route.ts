@@ -3,7 +3,7 @@ import { requireVerifiedUser } from '@/lib/auth-guards'
 import { prisma } from '@/lib/prisma'
 import { avatarUrl } from '@/lib/messaging'
 import { beatInclude, shapeBeat } from '@/lib/beats'
-import { getProducerPlaylists } from '@/lib/playlists'
+import { getProducerPlaylists, PLAYLISTS_PAGE_SIZE, PLAYLIST_BEATS_PAGE_SIZE } from '@/lib/playlists'
 
 /**
  * GET /api/users/[username] — public profile (verified users only): name,
@@ -46,7 +46,12 @@ export async function GET(_request: Request, ctx: { params: Promise<{ username: 
       orderBy: { createdAt: 'desc' },
       take: 50,
     }),
-    user.role === 'PRODUCER' ? getProducerPlaylists(user.id, isSelf) : Promise.resolve([]),
+    user.role === 'PRODUCER'
+      ? getProducerPlaylists(user.id, isSelf, {
+          take: PLAYLISTS_PAGE_SIZE,
+          beatsTake: PLAYLIST_BEATS_PAGE_SIZE,
+        })
+      : Promise.resolve([]),
   ])
 
   return NextResponse.json({

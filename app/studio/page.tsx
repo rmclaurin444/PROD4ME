@@ -62,7 +62,11 @@ export default async function StudioPage({
       getBeats(24),
       getArtistLibrary(user.id),
       prisma.offer.findMany({
-        where: { artistId: user.id, status: { in: [...WAITING_OFFER_STATUSES] } },
+        where: {
+          artistId: user.id,
+          status: { in: [...WAITING_OFFER_STATUSES] },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
         select: { beatId: true },
       }),
     ])

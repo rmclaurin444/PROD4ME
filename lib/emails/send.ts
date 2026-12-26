@@ -27,7 +27,7 @@ import type { EmailBody, LicenseKind } from './shared.ts'
  *    `saleNoticeSentAt` with a conditional update (null → now); everything
  *    else claims an `EmailLog` row (unique kind+refId+userId). A failed send
  *    releases the claim so a later retry (e.g. a Stripe redelivery) can send.
- *  - callers schedule these with `afterResponse()` (lib/emails/after.ts)
+ *  - callers enqueue them as persistent jobs (`lib/jobs/queue.ts`)
  *    after their database change has committed, and a failed email never
  *    fails the webhook, the offer action, or the claim.
  */

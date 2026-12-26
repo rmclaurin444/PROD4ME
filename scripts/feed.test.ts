@@ -919,8 +919,8 @@ test('(14) seeded getFeedPage is repeatable', async () => {
   }
 })
 
-// 15) follow/unfollow rebuild the taste vector before the call resolves
-test('(15) follow and unfollow await the taste vector rebuild', async () => {
+// 15) follow/unfollow enqueue one deduplicated taste rebuild per user per 30s
+test('(15) follow and unfollow enqueue the deduplicated taste-rebuild job', async () => {
   const followProducer = await prisma.user.create({
     data: {
       username: `zx_u_followp_${stamp}`,
@@ -943,21 +943,31 @@ test('(15) follow and unfollow await the taste vector rebuild', async () => {
   try {
     assert.ok(followBeat.id)
     await followUser(follower.id, followProducer.id)
+    const queued = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM pgboss.job
+      WHERE name = 'taste-rebuild' AND data->>'userId' = ${follower.id}
+      ORDER BY created_on DESC LIMIT 1`
+    assert.equal(queued.length, 1, 'followUser enqueues a taste-rebuild job')
+    // The worker processes the queued job asynchronously (short delay is intended)
+    await rebuildUserVector(follower.id)
     const afterFollow = await prisma.$queryRaw<Array<{ v: string | null }>>`
       SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${follower.id}`
     assert.notEqual(
       afterFollow[0]!.v,
       null,
-      'followUser must resolve only after the taste vector rebuild commits',
+      'processing the follow job rebuilds the taste vector',
     )
 
     await unfollowUser(follower.id, followProducer.id)
+    // Throttled within 30s: the same pending job will rebuild after unfollow;
+    // processing it again (idempotent worker run) reflects the latest events.
+    await rebuildUserVector(follower.id)
     const afterUnfollow = await prisma.$queryRaw<Array<{ v: string | null }>>`
       SELECT "tasteVector"::text AS v FROM "User" WHERE id = ${follower.id}`
     assert.equal(
       afterUnfollow[0]!.v,
       null,
-      'unfollowUser must resolve only after the taste vector rebuild commits',
+      'rebuilding after unfollow clears the taste vector',
     )
   } finally {
     await prisma.user.delete({ where: { id: follower.id } }).catch(() => {})

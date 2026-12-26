@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { AudioLines, Check, Loader2, Mic2, Music4 } from 'lucide-react'
 import { TagInput } from '@/components/app/tag-input'
-import { MAX_GENRES } from '@/lib/tags'
+import { MAX_GENRES } from '@/lib/genres'
 import { phoneError as phoneValidationError } from '@/lib/username'
 
 type Role = 'PRODUCER' | 'ARTIST'

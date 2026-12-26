@@ -9,8 +9,38 @@ export async function GET(request: Request) {
   const gate = await requireStaff()
   if (gate instanceof NextResponse) return gate
   const q = (new URL(request.url).searchParams.get('q') ?? '').trim()
+  const userSelect = {
+    id: true,
+    email: true,
+    username: true,
+    name: true,
+    role: true,
+    emailVerifiedAt: true,
+    suspendedAt: true,
+    createdAt: true,
+  } as const
   if (q.length < 1) {
-    return NextResponse.json({ users: [], beats: [], payments: [], feedback: [] })
+    const [users, totalUsers] = await Promise.all([
+      prisma.user.findMany({
+        select: userSelect,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      }),
+      prisma.user.count(),
+    ])
+    return NextResponse.json({
+      users: users.map(user => ({
+        ...user,
+        emailVerified: user.emailVerifiedAt !== null,
+        emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
+        suspendedAt: user.suspendedAt?.toISOString() ?? null,
+        createdAt: user.createdAt.toISOString(),
+      })),
+      totalUsers,
+      beats: [],
+      payments: [],
+      feedback: [],
+    })
   }
   const contains = { contains: q, mode: 'insensitive' as const }
   const [users, beats, payments, feedback] = await Promise.all([
@@ -18,16 +48,7 @@ export async function GET(request: Request) {
       where: {
         OR: [{ id: contains }, { email: contains }, { username: contains }, { name: contains }, { phone: contains }],
       },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        name: true,
-        role: true,
-        emailVerifiedAt: true,
-        suspendedAt: true,
-        createdAt: true,
-      },
+      select: userSelect,
       orderBy: { createdAt: 'desc' },
       take: 15,
     }),
@@ -84,6 +105,7 @@ export async function GET(request: Request) {
       suspendedAt: user.suspendedAt?.toISOString() ?? null,
       createdAt: user.createdAt.toISOString(),
     })),
+    totalUsers: users.length,
     beats: beats.map(beat => ({
       ...beat,
       removedAt: beat.removedAt?.toISOString() ?? null,
